@@ -9,6 +9,14 @@ module Supersonic
 
       ffi_lib ["#{lib_path}/sunvox.dylib"]
 
+      class SunvoxNote < FFI::Struct
+        layout :note, :uint8_t,
+               :vel, :uint8_t,
+               :module, :uint16_t,
+               :ctl, :uint16_t,
+               :ctl_val, :uint16_t
+      end
+
       attach_function :sv_init, [ :string, :int, :int, :uint32 ], :int
       attach_function :sv_deinit, [], :int
       attach_function :sv_open_slot, [ :int ], :int
@@ -25,6 +33,13 @@ module Supersonic
       attach_function :sv_disconnect_module, [ :int, :int, :int ], :int
       attach_function :sv_find_module, [ :int, :string ], :int
       attach_function :sv_send_event, [ :int, :int, :int, :int, :int, :int, :int ], :int
+      attach_function :sv_get_number_of_patterns, [ :int ], :int
+      attach_function :sv_get_pattern_data, [ :int, :int ], :pointer
+      attach_function :sv_get_pattern_x, [ :int, :int ], :int
+      attach_function :sv_get_pattern_y, [ :int, :int ], :int
+      attach_function :sv_get_pattern_tracks, [ :int, :int ], :int
+      attach_function :sv_get_pattern_lines, [ :int, :int ], :int
+      attach_function :sv_load_from_memory, [ :int, :pointer, :uint32_t ], :int
     end
 
     class Slot
@@ -36,7 +51,7 @@ module Supersonic
       end
 
       def with_module(**opts, &block)
-        set_module.tap do |the_module|
+        set_module(**opts).tap do |the_module|
           the_module.instance_eval(&block)
         end
       end
@@ -56,12 +71,42 @@ module Supersonic
         modules.last.connect
       end
 
+      def patterns_count
+        sv_get_number_of_patterns @slot_number
+      end
+
+      def pattern(number)
+        Supersonic::Sunvox::Pattern.new(@slot_number, number)
+      end
+
+      def load_song(filepath)
+        File.open(filepath) do |f|
+          sv_load_from_memory(
+            @slot_number, f.read, f.size
+          )
+        end
+      end
+
       private
 
       def open(&block)
         sv_open_slot @slot_number
         block.call self
         sv_close_slot @slot_number
+      end
+    end
+
+    class Pattern
+      include Supersonic::Sunvox::DLL
+
+      def initialize(slot, pattern_number)
+        @slot = slot
+        @pattern_number = pattern_number
+      end
+
+      def data
+        pointer = sv_get_pattern_data @slot, @pattern_number
+        FFI::Pointer.new(Supersonic::Sunvox::DLL::SunvoxNote, pointer)
       end
     end
 
@@ -173,20 +218,26 @@ extend Supersonic::Sunvox::DSL
 def play_me
   with_sunvox_init do
     with_slot 0 do
-      #with_module(name: 'beep', type: 'Generator') do
-        #connect
-        #send_event(track_num: 0, note: 64, vel: 128)
-        #sleep 1
-        #send_event(track_num: 0, note: 128, vel: 0)
+      #p "number of patterns: #{patterns_count}"
+
+      #filepath = File.expand_path(__dir__ << "/../../ext") << "/test.sunvox"
+
+      #load_song filepath
+
+      #note_letter = -> (note_num) { "CcDdEFfGgAaB"[ note_num % 12 ] }
+
+      #(0..20).to_a.each do |i|
+        #p "pattern data note #{i}: #{Supersonic::Sunvox::DLL::SunvoxNote.new(pattern(1).data[i])[:note]}"
       #end
 
       #sleep 1
 
-      #with_module(name: 'beep') do
-        #send_event(track_num: 0, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 25)
-        #sleep 1
-        #send_event(track_num: 0, note: 128, vel: 0)
-      #end
+      with_module(name: 'beep2', type: 'Analog generator') do
+        connect
+        send_event(track_num: 0, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 25)
+        sleep 1
+        send_event(track_num: 0, note: 128, vel: 0)
+      end
 
       #sleep 1
 
@@ -199,24 +250,26 @@ def play_me
         #send_event(track_num: 0, note: 128, vel: 0)
       #end
 
-      generator = set_module(name: 'beep2', type: 'Analog generator')
-      flanger = set_module(name: 'flanger', type: 'Flanger')
-      reverb = set_module(name: 'reverb', type: 'Reverb')
+      #generator = set_module(name: 'beep2', type: 'Analog generator')
+      #flanger = set_module(name: 'flanger', type: 'Flanger')
+      #reverb = set_module(name: 'reverb', type: 'Reverb')
 
-      chain(generator, reverb, flanger)
+      #chain(generator, reverb, flanger)
+      #chain(generator)
       #generator.connect(reverb)
       #reverb.connect(flanger)
       #flanger.connect
+      #generator.connect
 
-      generator.send_event(track_num: 0, note: 60, vel: 128)
-      reverb.send_event(track_num: 0, note: 0, vel: 0, ctl: 3, ctl_value: 100)
-      sleep 1
-      generator.send_event(track_num: 0, note: 128, vel: 0)
-      sleep 1
-      generator.send_event(track_num: 0, note: 64, vel: 128)
-      flanger.send_event(track_num: 0, note: 0, vel: 0, ctl: 2, ctl_value: 500)
-      sleep 3
-      generator.send_event(track_num: 0, note: 128, vel: 0)
+      #generator.send_event(track_num: 0, note: 60, vel: 128)
+      #reverb.send_event(track_num: 0, note: 0, vel: 0, ctl: 3, ctl_value: 100)
+      #sleep 1
+      #generator.send_event(track_num: 0, note: 128, vel: 0)
+      #sleep 1
+      #generator.send_event(track_num: 0, note: 64, vel: 128)
+      #flanger.send_event(track_num: 0, note: 0, vel: 0, ctl: 2, ctl_value: 500)
+      #sleep 3
+      #generator.send_event(track_num: 0, note: 128, vel: 0)
     end
   end
 end

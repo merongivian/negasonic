@@ -9,14 +9,6 @@ module Supersonic
 
       ffi_lib ["#{lib_path}/sunvox.dylib"]
 
-      class SunvoxNote < FFI::Struct
-        layout :note, :uint8_t,
-               :vel, :uint8_t,
-               :module, :uint16_t,
-               :ctl, :uint16_t,
-               :ctl_val, :uint16_t
-      end
-
       attach_function :sv_init, [ :string, :int, :int, :uint32 ], :int
       attach_function :sv_deinit, [], :int
       attach_function :sv_open_slot, [ :int ], :int
@@ -25,7 +17,6 @@ module Supersonic
       attach_function :sv_close_slot, [ :int ], :int
       attach_function :sv_new_module, [ :int, :string, :string, :int, :int, :int ], :int
       attach_function :sv_load_module_from_memory, [ :int, :pointer, :uint32_t, :int, :int, :int ], :int
-      attach_function :sv_connect_module, [ :int, :int, :int ], :int
       attach_function :sv_get_number_of_module_ctls, [ :int, :int ], :int
       attach_function :sv_get_module_ctl_name, [ :int, :int, :int ], :string
       attach_function :sv_get_module_ctl_value, [ :int, :int, :int, :int ], :int
@@ -33,12 +24,6 @@ module Supersonic
       attach_function :sv_disconnect_module, [ :int, :int, :int ], :int
       attach_function :sv_find_module, [ :int, :string ], :int
       attach_function :sv_send_event, [ :int, :int, :int, :int, :int, :int, :int ], :int
-      attach_function :sv_get_number_of_patterns, [ :int ], :int
-      attach_function :sv_get_pattern_data, [ :int, :int ], :pointer
-      attach_function :sv_get_pattern_x, [ :int, :int ], :int
-      attach_function :sv_get_pattern_y, [ :int, :int ], :int
-      attach_function :sv_get_pattern_tracks, [ :int, :int ], :int
-      attach_function :sv_get_pattern_lines, [ :int, :int ], :int
       attach_function :sv_load_from_memory, [ :int, :pointer, :uint32_t ], :int
     end
 
@@ -71,14 +56,6 @@ module Supersonic
         modules.last.connect
       end
 
-      def patterns_count
-        sv_get_number_of_patterns @slot_number
-      end
-
-      def pattern(number)
-        Supersonic::Sunvox::Pattern.new(@slot_number, number)
-      end
-
       def load_song(filepath)
         File.open(filepath) do |f|
           sv_load_from_memory(
@@ -93,20 +70,6 @@ module Supersonic
         sv_open_slot @slot_number
         block.call self
         sv_close_slot @slot_number
-      end
-    end
-
-    class Pattern
-      include Supersonic::Sunvox::DLL
-
-      def initialize(slot, pattern_number)
-        @slot = slot
-        @pattern_number = pattern_number
-      end
-
-      def data
-        pointer = sv_get_pattern_data @slot, @pattern_number
-        FFI::Pointer.new(Supersonic::Sunvox::DLL::SunvoxNote, pointer)
       end
     end
 
@@ -142,8 +105,14 @@ module Supersonic
         sv_get_module_ctl_name @slot_number, @module_number, ctl_num
       end
 
-      def ctl_num(ctl_name)
-        all_ctl_names.index(ctl_name) + 1
+      def ctl_num(name)
+        ctl_index = all_ctl_names.index(name)
+
+        if ctl_index.nil?
+          raise "controller #{name} not found in module, this are existing controllers: #{all_ctl_names.join(', ')}"
+        end
+
+        ctl_index + 1
       end
 
       def all_ctl_names
@@ -218,25 +187,12 @@ extend Supersonic::Sunvox::DSL
 def play_me
   with_sunvox_init do
     with_slot 0 do
-      #p "number of patterns: #{patterns_count}"
-
-      #filepath = File.expand_path(__dir__ << "/../../ext") << "/test.sunvox"
-
-      #load_song filepath
-
-      #note_letter = -> (note_num) { "CcDdEFfGgAaB"[ note_num % 12 ] }
-
-      #(0..20).to_a.each do |i|
-        #p "pattern data note #{i}: #{Supersonic::Sunvox::DLL::SunvoxNote.new(pattern(1).data[i])[:note]}"
-      #end
-
-      #sleep 1
-
       with_module(name: 'beep2', type: 'Analog generator') do
         connect
         send_event(track_num: 0, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 25)
-        sleep 1
-        send_event(track_num: 0, note: 128, vel: 0)
+        sleep 2
+        #send_event(track_num: 0, note: 20, vel: 128, ctl: 'Osc2 volume', ctl_value: 50)
+        sleep 2
       end
 
       #sleep 1

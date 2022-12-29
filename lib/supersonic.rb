@@ -10,14 +10,13 @@ require_relative "supersonic/dsl"
 extend Supersonic::DSL
 
 def play_me
-  with_sunvox_init do
-    with_slot 0 do
+  sunvox do
+    slot 0 do
       with_module(name: 'beep2', type: 'Analog generator') do
         connect
 
         send_event(track_num: 0, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 25)
-        sleep 2
-        #send_event(track_num: 0, note: 20, vel: 128, ctl: 'Osc2 volume', ctl_value: 50)
+        send_event(track_num: 1, note: 20, vel: 128, ctl: 'Osc2 volume', ctl_value: 50)
         sleep 2
       end
 
@@ -52,6 +51,28 @@ def play_me
       #flanger.send_event(track_num: 0, note: 0, vel: 0, ctl: 2, ctl_value: 500)
       #sleep 3
       #generator.send_event(track_num: 0, note: 128, vel: 0)
+    end
+  end
+end
+
+def play_other_stuff
+  universe do
+    with_module(name: 'beep2', type: 'DrumSynth') do
+      connect
+
+      #send_event(track_num: 1, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 7)
+      #sleep 1
+
+      all_ctl_names.each do |ctl_name|
+        p "effect name: #{ctl_name}"
+        send_event(track_num: 1, note: 60, vel: 100, ctl: ctl_name, ctl_value: 15000)
+        #send_event(track_num: 1, note: 60, vel: 128)
+        #send_event(track_num: 1, note: 60, vel: 128)
+        sleep 1
+      end
+
+      #send_event(track_num: 1, note: 70, vel: 128)
+      #sleep 1
     end
   end
 end

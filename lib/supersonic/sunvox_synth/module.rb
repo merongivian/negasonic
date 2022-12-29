@@ -33,17 +33,23 @@ module Supersonic
       end
 
       def ctl_num(name)
-        ctl_index = all_ctl_names.index(name)
+        number = all_ctls[name]
 
-        if ctl_index.nil?
+        if number.nil?
           raise "controller #{name} not found in module, this are existing controllers: #{all_ctl_names.join(', ')}"
         end
 
-        ctl_index + 1
+        number
       end
 
       def all_ctl_names
-        @all_ctl_names ||= (1..ctl_count).map(&method(:ctl_name))
+        all_ctls.keys
+      end
+
+      def all_ctls
+        @all_ctls ||= (1..ctl_count).each_with_object({}) do |number, names_with_numbers|
+          names_with_numbers[ctl_name(number)] = number
+        end
       end
 
       def get_ctl_value(ctl_num, scale: 0)

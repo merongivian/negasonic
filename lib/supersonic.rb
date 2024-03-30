@@ -57,7 +57,7 @@ end
 
 def play_other_stuff
   universe do
-    with_module(name: 'beep2', type: 'DrumSynth') do
+    with_module(name: 'beep2', type: 'Analog generator') do
       connect
 
       #send_event(track_num: 1, note: 60, vel: 128, ctl: 'Waveform', ctl_value: 7)
@@ -65,14 +65,35 @@ def play_other_stuff
 
       all_ctl_names.each do |ctl_name|
         p "effect name: #{ctl_name}"
-        send_event(track_num: 1, note: 60, vel: 100, ctl: ctl_name, ctl_value: 15000)
-        #send_event(track_num: 1, note: 60, vel: 128)
-        #send_event(track_num: 1, note: 60, vel: 128)
-        sleep 1
+        (0...30000).step(3000).each do |ctl_value|
+          p "ctl_value: #{ctl_value}"
+          (20...120).step(40).each do |note|
+            p "note: #{note}"
+            send_event(track_num: 1, note: note, vel: 0, ctl: ctl_name, ctl_value: ctl_value)
+            #send_event(track_num: 1, note: 20, vel: 100, ctl: ctl_name, ctl_value: 15000)
+            #send_event(track_num: 1, note: 60, vel: 128)
+            #send_event(track_num: 1, note: 60, vel: 128)
+            sleep 2
+          end
+        end
       end
 
       #send_event(track_num: 1, note: 70, vel: 128)
       #sleep 1
+    end
+  end
+end
+
+def play_specific_stuff
+  universe do
+    with_module(name: 'beep2', type: 'Analog generator') do
+      connect
+
+      #send_events_immediately
+      set_value(4, ctl: 'Waveform')
+      set_value(1, ctl: 'Sustain')
+      send_event(track_num: 1, note: 60, vel: 0)
+      sleep 2
     end
   end
 end

@@ -20,10 +20,14 @@ module Supersonic
       attach_function :sv_get_number_of_module_ctls, [ :int, :int ], :int
       attach_function :sv_get_module_ctl_name, [ :int, :int, :int ], :string
       attach_function :sv_get_module_ctl_value, [ :int, :int, :int, :int ], :int
+      attach_function :sv_get_module_ctl_min, [ :int, :int, :int, :int ], :int
+      attach_function :sv_get_module_ctl_max, [ :int, :int, :int, :int ], :int
+      attach_function :sv_set_module_ctl_value, [ :int, :int, :int, :int, :int ], :int
       attach_function :sv_connect_module, [ :int, :int, :int ], :int
       attach_function :sv_disconnect_module, [ :int, :int, :int ], :int
       attach_function :sv_find_module, [ :int, :string ], :int
       attach_function :sv_send_event, [ :int, :int, :int, :int, :int, :int, :int ], :int
+      attach_function :sv_set_event_t, [ :int, :int, :int], :int
       attach_function :sv_load_from_memory, [ :int, :pointer, :uint32_t ], :int
     end
   end

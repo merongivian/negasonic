@@ -68,6 +68,10 @@ module Supersonic
         end
       end
 
+      def send_events_immediately
+        sv_set_event_t(@slot_number, 2, 0)
+      end
+
       def send_event(track_num: , note: , vel: , ctl: 0, ctl_value: 0)
         controller_num = ctl.is_a?(String) ? ctl_num(ctl) : ctl
 
@@ -79,6 +83,20 @@ module Supersonic
           @module_number + 1,
           controller_num,
           ctl_value
+        )
+      end
+
+      def set_value(value, ctl: 0)
+        controller_num = ctl.is_a?(String) ? ctl_num(ctl) : ctl
+
+        # last parameter is the scale value. Is set to 2 so it
+        # uses the one displayed in the sunvox app
+        sv_set_module_ctl_value(
+          @slot_number,
+          @module_number,
+          controller_num,
+          value,
+          2
         )
       end
 

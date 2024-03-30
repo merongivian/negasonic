@@ -10,12 +10,12 @@ module Supersonic
     end
 
     def slot(slot_number, &block)
-      Supersonic::Sunvox::Slot.new(slot_number) do |slot|
-        slot.instance_eval(&block)
-      end
+      sv_open_slot slot_number
+      block.call
+      sv_close_slot slot_number
     end
 
-    def universe(slot_number = 0, &block)
+    def sunvox_universe(slot_number = 0, &block)
       sunvox do
         slot slot_number, &block
       end

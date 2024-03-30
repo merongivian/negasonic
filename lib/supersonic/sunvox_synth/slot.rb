@@ -8,16 +8,6 @@ module Supersonic
         open(&block)
       end
 
-      def with_module(**opts, &block)
-        set_module(**opts).tap do |the_module|
-          the_module.instance_eval(&block)
-        end
-      end
-
-      def set_module(**opts)
-        Module.new(slot_number: @slot_number, **opts)
-      end
-
       def chain(*modules)
         last_module_connected = modules.first
 

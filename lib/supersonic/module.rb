@@ -3,6 +3,7 @@ require 'forwardable'
 module Supersonic
   class Module
     extend Forwardable
+
     def_delegators :@sunvox_module, :connect, :disconnect, :send_event
 
     def initialize(slot_number, name:, type:)

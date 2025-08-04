@@ -10,15 +10,21 @@ module Supersonic
     end
 
     def slot(slot_number, &block)
-      sv_open_slot slot_number
-      block.call
-      sv_close_slot slot_number
+      Supersonic::Sunvox::Slot.new(slot_number, &block)
     end
 
     def sunvox_universe(slot_number = 0, &block)
       sunvox do
-        slot slot_number, &block
+        slot slot_number do |slot_instance|
+          block.call
+
+          Supersonic::DSL::SuperLoop.run_all
+        end
       end
+    end
+
+    def super_loop(name, &block)
+      Supersonic::DSL::SuperLoop.add(name, &block)
     end
   end
 end

@@ -32,9 +32,6 @@ module Supersonic
     end
 
     # Delegate sequencer methods
-    def debug_timing_comparison
-      sunvox_universe { sequencer.debug_timing_comparison }
-    end
 
     def phrase(name, notes_with_durations, **opts)
       sequencer.phrase(name, notes_with_durations, **opts)

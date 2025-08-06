@@ -57,4 +57,47 @@ sunvox_universe do
   
   puts "Drum sync test completed!"
   puts "Both sequences should have stayed in sync throughout the full minute."
+  
+  puts "\n" + "="*50
+  puts "Running timing comparison test..."
+  
+  # Debug timing comparison functionality
+  puts "\n=== Timing Comparison Demo ==="
+  
+  # Create modules for comparison
+  parallel_synth = sequencer.create_module("Analog generator", "parallel_synth", 100, 100)
+  sequential_synth = sequencer.create_module("Analog generator", "sequential_synth", 200, 100)
+  
+  # Same melody, different playback modes
+  melody_notes = [:C4, :E4, :G4, :C5]
+  
+  puts "Creating parallel melody (traditional sequencer style)..."
+  sequencer.create_sequence(:parallel_test, melody_notes, "4n", :parallel) do |note, time, index|
+    puts "  Parallel: #{note} at #{time.round(2)}s"
+    sequencer.trigger_note(note, 70, parallel_synth, 0.3, :parallel_test) # 0.3s duration but doesn't wait
+  end
+  
+  puts "Creating sequential melody (each note waits for previous to finish)..."
+  sequencer.create_sequence(:sequential_test, melody_notes, "4n", :sequential) do |event_data, time, index|
+    note = event_data.is_a?(Hash) ? event_data[:note] : event_data
+    duration = event_data.is_a?(Hash) ? event_data[:duration] : 0.8
+    puts "  Sequential: #{note} at #{time.round(2)}s for #{duration}s"
+    sequencer.trigger_note(note, 70, sequential_synth, duration, :sequential_test)
+  end
+  
+  puts "\nStarting both sequences simultaneously..."
+  puts "Watch the timing difference!\n"
+  
+  sequencer.start_sequence(:parallel_test)
+  sequencer.start_sequence(:sequential_test)
+  sequencer.start_playback
+  
+  puts "Parallel plays: C4 at 0s, E4 at 0.5s, G4 at 1s, C5 at 1.5s (regular intervals)"
+  puts "Sequential plays: C4 at 0s (0.8s), E4 at 0.8s (0.8s), G4 at 1.6s (0.8s), C5 at 2.4s (0.8s)"
+  puts "\nLet it play for 10 seconds to hear the difference..."
+  
+  sleep(10)
+  sequencer.stop_playback
+  
+  puts "\nTiming comparison test completed!"
 end

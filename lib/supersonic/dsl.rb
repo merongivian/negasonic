@@ -26,5 +26,18 @@ module Supersonic
     def super_loop(name, &block)
       Supersonic::DSL::SuperLoop.add(name, &block)
     end
+
+    def sequencer
+      @sequencer ||= Supersonic::Sequencer.new
+    end
+
+    # Delegate sequencer methods
+    def debug_timing_comparison
+      sunvox_universe { sequencer.debug_timing_comparison }
+    end
+
+    def phrase(name, notes_with_durations, **opts)
+      sequencer.phrase(name, notes_with_durations, **opts)
+    end
   end
 end

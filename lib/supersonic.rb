@@ -6,21 +6,12 @@ require_relative "supersonic/sunvox_synth/module"
 require_relative "supersonic/sunvox_synth/slot"
 
 require_relative "supersonic/version"
+require_relative "supersonic/transport"
+require_relative "supersonic/sequencer"
 require_relative "supersonic/dsl"
 require_relative "supersonic/dsl/super_loop"
 
 extend Supersonic::DSL
-
-def current_time_in_beats
-  bpm = 120
-  current_ticks = Supersonic::Sunvox::DLL.sv_get_ticks
-  ticks_per_second = Supersonic::Sunvox::DLL.sv_get_ticks_per_second
-  elapsed_seconds = (current_ticks - Supersonic::DSL::SuperLoop.start_tick).to_f / ticks_per_second
-
-  # Convert seconds to beats based on BPM
-  beats_per_second = bpm / 60.0
-  elapsed_seconds * beats_per_second
-end
 
 def play_stuff
   slot_number = 0
@@ -58,14 +49,14 @@ def play_stuff
     #end
 
 
-    super_loop 'drums' do
-      p "before loop time in beats #{current_time_in_beats}"
-      use_synth 'DrumSynth'
-      play 20
-      sleep 2
+    #super_loop 'drums' do
+      #p "before loop time in beats #{current_time_in_beats}"
+      #use_synth 'DrumSynth'
+      #play 20
+      #sleep 2
 
-      p "after loop time in beats: #{current_time_in_beats}"
-    end
+      #p "after loop time in beats: #{current_time_in_beats}"
+    #end
 
     #super_loop 'drums 2' do
       #use_synth 'DrumSynth'

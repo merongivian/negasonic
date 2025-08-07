@@ -124,17 +124,15 @@ module Supersonic
       sequence[:events].each_with_index do |event, index|
         if event.is_a?(Hash)
           duration = event[:duration] || subdivision_to_seconds(sequence[:subdivision])
-          @transport.schedule(
-            proc { |time| sequence[:callback].call(event, time, index) if sequence[:active] },
-            @transport.now + current_offset
-          )
+          @transport.schedule_once(@transport.now + current_offset) do |time|
+            sequence[:callback].call(event, time, index) if sequence[:active]
+          end
           current_offset += duration
         elsif event && event != "~" && event != :rest
           duration = subdivision_to_seconds(sequence[:subdivision])
-          @transport.schedule(
-            proc { |time| sequence[:callback].call(event, time, index) if sequence[:active] },
-            @transport.now + current_offset
-          )
+          @transport.schedule_once(@transport.now + current_offset) do |time|
+            sequence[:callback].call(event, time, index) if sequence[:active]
+          end
           current_offset += duration
         else
           # Rest - just advance time

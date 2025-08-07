@@ -84,9 +84,9 @@ module Supersonic
       schedule(block, time)
     end
 
-    def schedule_repeat(callback, interval, start_time = 0)
+    def schedule_repeat(interval, start_time = 0, &block)
       event = {
-        callback: callback,
+        callback: block,
         interval: interval,
         start_time: start_time,
         next_time: start_time,

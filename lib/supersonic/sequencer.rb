@@ -94,11 +94,9 @@ module Supersonic
       end
       
       # Schedule the pattern to repeat
-      sequence[:repeat_id] = @transport.schedule_repeat(
-        proc { play_sequential_cycle(name, sequence) },
-        cycle_duration,
-        0.0
-      )
+      sequence[:repeat_id] = @transport.schedule_repeat(cycle_duration, 0.0) do
+        play_sequential_cycle(name, sequence)
+      end
     end
 
     def start_parallel_transport_playback(name, sequence)
@@ -111,15 +109,11 @@ module Supersonic
         step_time = index * interval
         
         # Schedule this step to repeat every pattern cycle
-        @transport.schedule_repeat(
-          proc { |time| 
-            if sequence[:active] && event && event != "~" && event != :rest
-              sequence[:callback].call(event, time, index)
-            end
-          },
-          pattern_length,  # Repeat every pattern length
-          step_time        # Start at this step's offset
-        )
+        @transport.schedule_repeat(pattern_length, step_time) do |time|
+          if sequence[:active] && event && event != "~" && event != :rest
+            sequence[:callback].call(event, time, index)
+          end
+        end
       end
     end
 

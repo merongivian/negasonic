@@ -35,4 +35,5 @@ Gem::Specification.new do |spec|
   # For more information and examples about making a new gem, checkout our
   # guide at: https://bundler.io/guides/creating_gem.html
   spec.add_runtime_dependency 'ffi',              '~> 1.0'
+  spec.add_runtime_dependency 'async',            '~> 2.0'
 end

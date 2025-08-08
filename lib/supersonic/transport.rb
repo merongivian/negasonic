@@ -1,8 +1,10 @@
+require 'async'
+
 module Supersonic
   class Transport
     include Supersonic::Sunvox::DLL
 
-    attr_reader :bpm, :state, :ticks_per_second, :update_thread
+    attr_reader :bpm, :state, :ticks_per_second, :scheduler_task
 
     def initialize
       @bpm = 120.0
@@ -12,7 +14,7 @@ module Supersonic
       @scheduled_events = []
       @repeating_events = []
       @ticks_per_second = sv_get_ticks_per_second
-      @update_thread = nil
+      @scheduler_task = nil
     end
 
     # Time conversion methods (like Tone.js)
@@ -154,13 +156,13 @@ module Supersonic
     end
 
     def start_scheduler
-      return if @update_thread&.alive?
+      return if @scheduler_task&.running?
 
-      @update_thread = Thread.new do
+      @scheduler_task = Async do
         while @state == :started
           begin
             process_scheduled_events
-            sleep(0.001) # 1ms precision - much tighter than before
+            Async::Task.current.sleep(0.001) # 1ms precision - much tighter than before
           rescue => e
             puts "Scheduler error: #{e.message}"
           end
@@ -169,8 +171,8 @@ module Supersonic
     end
 
     def stop_scheduler
-      @update_thread&.kill
-      @update_thread = nil
+      @scheduler_task&.stop
+      @scheduler_task = nil
     end
 
     def process_scheduled_events
@@ -200,8 +202,8 @@ module Supersonic
       else
         # For future execution, calculate precise delay
         delay = scheduled_time - current_time
-        Thread.new do
-          sleep(delay)
+        Async do
+          Async::Task.current.sleep(delay)
           callback.call(scheduled_time) if callback.respond_to?(:call)
         end
       end

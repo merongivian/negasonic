@@ -157,7 +157,7 @@ module Supersonic
     end
 
     def transport_thread
-      @transport.update_thread
+      @transport.scheduler_task
     end
 
     def start_playback

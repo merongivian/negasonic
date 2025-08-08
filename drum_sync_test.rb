@@ -43,14 +43,15 @@ sunvox_universe do
   sequencer.start_sequence(:snare_seq)
   sequencer.start_sequence(:tom_seq)
   sequencer.start_playback
+  sequencer.transport_thread.join
 
   # Let them play for 1 minute
   #start_time = Time.now
-  60.times do |second|
-    remaining = 60 - second
-    print "\rPlaying... #{remaining} seconds remaining"
-    sleep(1)
-  end
+  #60.times do |second|
+    #remaining = 60 - second
+    #print "\rPlaying... #{remaining} seconds remaining"
+    #sleep(1)
+  #end
 
   #puts "\n\nStopping sequences..."
   #sequencer.stop_playback

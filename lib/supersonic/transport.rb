@@ -2,7 +2,7 @@ module Supersonic
   class Transport
     include Supersonic::Sunvox::DLL
 
-    attr_reader :bpm, :state, :ticks_per_second
+    attr_reader :bpm, :state, :ticks_per_second, :update_thread
 
     def initialize
       @bpm = 120.0
@@ -135,16 +135,16 @@ module Supersonic
       @pause_ticks = 0
       stop_scheduler
       sv_set_autostop(0, 1)
-      
+
       # Reset all repeating events
       @repeating_events.each { |event| event[:next_time] = event[:start_time] }
-      
+
       puts "Transport stopped"
     end
 
     def internal_pause
       return unless @state == :started
-      
+
       @state = :paused
       current_ticks = sv_get_ticks
       @pause_ticks = current_ticks - @start_ticks - @pause_ticks
@@ -155,7 +155,7 @@ module Supersonic
 
     def start_scheduler
       return if @update_thread&.alive?
-      
+
       @update_thread = Thread.new do
         while @state == :started
           begin

@@ -14,29 +14,29 @@ module Supersonic
     def phrase(name, notes_with_durations, **opts)
       # notes_with_durations = [
       #   {note: :C4, duration: 0.5},  # Half second
-      #   {note: :E4, duration: 0.25}, # Quarter second  
+      #   {note: :E4, duration: 0.25}, # Quarter second
       #   {note: :G4, duration: 1.0}   # Full second
       # ]
       module_id = opts[:synth] || 1
-      
+
       sequence = create_sequential_sequence(name, notes_with_durations) do |event_data, time, index|
         note = event_data[:note]
         duration = event_data[:duration]
-        
+
         next if note.nil? || note == "~" || note == :rest
-        
+
         velocity = opts[:velocity] || 70
         trigger_note(note, velocity, module_id, duration, name)
       end
-      
+
       start_sequence(name) if opts[:start] != false
       sequence
     end
 
     def create_module(type, name, x = 0, y = 0)
       module_obj = Supersonic::Sunvox::Module.new(
-        type: type, 
-        slot_number: 0, 
+        type: type,
+        slot_number: 0,
         name: name
       )
       module_obj.connect
@@ -44,7 +44,7 @@ module Supersonic
     end
 
     def connect_modules(from_module, to_module)
-      Supersonic::Sunvox::DLL.sv_connect_module(0, from_module.to_i, to_module.to_i)  
+      Supersonic::Sunvox::DLL.sv_connect_module(0, from_module.to_i, to_module.to_i)
       puts "Connected module #{from_module} to #{to_module}"
     end
 
@@ -66,23 +66,23 @@ module Supersonic
 
     def start_sequence(name)
       return unless @sequences[name]
-      
+
       sequence = @sequences[name]
       sequence[:active] = true
-      
+
       if sequence[:mode] == :sequential
         start_sequential_transport_playback(name, sequence)
       else
         start_parallel_transport_playback(name, sequence)
       end
-      
+
       puts "Started sequence: #{name}"
     end
 
     def start_sequential_transport_playback(name, sequence)
       # For sequential playback, schedule events with cumulative timing
       current_time = 0.0
-      
+
       # Create a repeating cycle
       cycle_duration = 0.0
       sequence[:events].each do |event|
@@ -92,7 +92,7 @@ module Supersonic
           cycle_duration += subdivision_to_seconds(sequence[:subdivision])
         end
       end
-      
+
       # Schedule the pattern to repeat
       sequence[:repeat_id] = @transport.schedule_repeat(cycle_duration, 0.0) do
         play_sequential_cycle(name, sequence)
@@ -103,11 +103,11 @@ module Supersonic
       # For parallel playback, schedule events at regular intervals
       interval = subdivision_to_seconds(sequence[:subdivision])
       pattern_length = sequence[:events].length * interval
-      
+
       # Schedule each step in the pattern
       sequence[:events].each_with_index do |event, index|
         step_time = index * interval
-        
+
         # Schedule this step to repeat every pattern cycle
         @transport.schedule_repeat(pattern_length, step_time) do |time|
           if sequence[:active] && event && event != "~" && event != :rest
@@ -119,7 +119,7 @@ module Supersonic
 
     def play_sequential_cycle(name, sequence)
       return unless sequence[:active]
-      
+
       current_offset = 0.0
       sequence[:events].each_with_index do |event, index|
         if event.is_a?(Hash)
@@ -143,17 +143,21 @@ module Supersonic
 
     def trigger_note(note, velocity, module_obj, duration, sequence_name = nil)
       note_num = note_name_to_number(note.to_s)
-      
+
       # Track which modules are used in this sequence
       if sequence_name && @sequences[sequence_name]
         @sequences[sequence_name][:modules_used] << module_obj unless @sequences[sequence_name][:modules_used].include?(module_obj)
       end
-      
+
       # Send note off for any previous note on this module
       module_obj.send_event(track_num: 0, note: 128, vel: 0)
-      
+
       # Send note on
       module_obj.send_event(track_num: 0, note: note_num, vel: velocity)
+    end
+
+    def transport_thread
+      @transport.update_thread
     end
 
     def start_playback
@@ -162,9 +166,9 @@ module Supersonic
 
     def stop_playback
       @transport.stop
-      
+
       # Stop all sequences and send note-off events to their specific modules
-      @sequences.each do |name, seq| 
+      @sequences.each do |name, seq|
         seq[:active] = false
         @transport.cancel(seq[:repeat_id]) if seq[:repeat_id]
         seq[:modules_used].each do |module_obj|
@@ -201,10 +205,10 @@ module Supersonic
         'E' => 4, 'F' => 5, 'F#' => 6, 'GB' => 6, 'G' => 7, 'G#' => 8,
         'AB' => 8, 'A' => 9, 'A#' => 10, 'BB' => 10, 'B' => 11
       }
-      
+
       match = note_name.upcase.match(/([A-G][#B]?)(\d+)/)
       return 60 unless match
-      
+
       note, octave = match[1], match[2].to_i
       base_note = note_map[note] || 0
       (octave + 1) * 12 + base_note

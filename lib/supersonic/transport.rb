@@ -30,18 +30,6 @@ module Supersonic
       puts "BPM set to #{@bpm}"
     end
 
-    def beats_to_seconds(beats)
-      beats * 60.0 / @bpm
-    end
-
-    def seconds_to_beats(seconds)
-      seconds * @bpm / 60.0
-    end
-
-    def bars_to_seconds(bars, time_signature = 4)
-      beats_to_seconds(bars * time_signature)
-    end
-
     # Transport control (like Tone.Transport)
     def start(time = nil)
       return if @state == :started

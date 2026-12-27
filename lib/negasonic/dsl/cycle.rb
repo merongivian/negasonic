@@ -13,8 +13,9 @@ module Negasonic
     class Cycle
       include Scales
 
-      # A note's place in the pattern. Position and length are measured in cycles, not seconds.
-      Step = Data.define(:position, :length, :note)
+      # A note in the pattern, and the place in the code where it is written. Position and length are
+      # measured in cycles, not seconds.
+      Step = Data.define(:position, :length, :note, :place)
 
       LOUDEST = 129
       HUMAN_DELAY = 0.02 # seconds
@@ -30,11 +31,13 @@ module Negasonic
 
       # Several notes in one `play` share its slot.
       def play(*notes)
-        notes = notes.flatten
-        raise SongError, "play needs at least one note" if notes.empty?
+        raise SongError, "play needs at least one note" if notes.flatten.empty?
 
-        @slots << notes.map { |note| rest?(note) ? nil : @synth.sunvox_note(note) }
+        place = SongText.place(caller_locations(1, 4))
+        @slots << notes.each_with_index.flat_map { |note, argument| steps_for(note, place.with(argument: argument)) }
       end
+
+      def places = @slots.flatten.map(&:place).uniq
 
       def empty? = @slots.empty?
 
@@ -52,6 +55,11 @@ module Negasonic
 
       private
 
+      # `play` also takes lists of notes.
+      def steps_for(note, place)
+        [note].flatten.map { |one| Step.new(0, 0, rest?(one) ? nil : @synth.sunvox_note(one), place) }
+      end
+
       def rest?(note) = [nil, 0, :rest].include?(note)
 
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
@@ -62,16 +70,19 @@ module Negasonic
 
       def all_steps
         slot = Rational(@options.expand, @slots.size)
-        @slots.each_with_index.flat_map { |notes, index| steps_in_slot(notes, slot * index, slot / notes.size) }
+        @slots.each_with_index.flat_map { |steps, index| spread(steps, slot * index, slot / steps.size) }
       end
 
-      def steps_in_slot(notes, start, length)
-        notes.each_with_index.map { |note, index| Step.new(start + (length * index), length * @options.sustain, note) }
+      def spread(steps, start, length)
+        steps.each_with_index.map do |step, index|
+          step.with(position: start + (length * index), length: length * @options.sustain)
+        end
       end
 
       def message(step, start, length)
         time = start + (step.position * length).to_f + human_delay
-        { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f }
+        { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f,
+          place: step.place }
       end
 
       def human_delay = @options.humanize ? rand * HUMAN_DELAY : 0

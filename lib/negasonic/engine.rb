@@ -21,9 +21,7 @@ module Negasonic
       song = SongReader.new(code).read
       assign_tracks(song.cycles)
       restart(now) unless @song
-      @song = song
-      { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start,
-        instruments: song.instruments.keys.map(&:to_s) }
+      switch_to(song, SongText.new(code))
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -51,6 +49,13 @@ module Negasonic
       cycles.each_with_index { |cycle, track| cycle.track = track }
     end
 
+    def switch_to(song, text)
+      @song = song
+      @written = text.ranges(song.cycles.flat_map(&:places))
+      { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start, places: @written.values.uniq,
+        instruments: song.instruments.keys.map(&:to_s) }
+    end
+
     def restart(now)
       @number = 0
       @next_start = now + FIRST_NOTE_DELAY
@@ -74,7 +79,9 @@ module Negasonic
 
     def notes(chain_id, instrument)
       instrument.cycles.flat_map do |cycle|
-        cycle.messages(@number, @next_start, @song.cycle_length).map { |message| { id: chain_id, **message } }
+        cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
+          { id: chain_id, **message.except(:place), written: @written[message[:place]] }
+        end
       end
     end
   end

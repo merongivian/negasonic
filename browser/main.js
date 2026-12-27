@@ -43,6 +43,29 @@ function markMistake(line) {
 }
 editor.on("change", () => markMistake(null));
 
+// Every place where a note is written gets an invisible mark, which moves along when the song is edited.
+// While a note sounds, the text of its mark is underlined.
+let places = new Map(), notes = [];
+const markText = ([from, to], options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
+
+function markPlaces(ranges) {
+  places.forEach(mark => { if (!notes.some(note => note.mark === mark)) mark.clear(); });
+  places = new Map(ranges.map(range => [String(range), markText(range)]));
+}
+const followNotes = messages => notes.push(...messages.filter(m => m.written).map(({ at, off, written }) => ({ at, off, mark: places.get(String(written)) })));
+
+function underline(note) {
+  const text = note.mark.find();
+  return text && editor.markText(text.from, text.to, { className: "sounding" });
+}
+function underlineNotes(now) {
+  editor.operation(() => {
+    notes.filter(note => note.at <= now && now < note.off).forEach(note => note.underline ??= underline(note));
+    notes.filter(note => note.off <= now).forEach(note => note.underline?.clear());
+  });
+  notes = notes.filter(note => now < note.off);
+}
+
 // negasonic.rb lists the engine's files, so the list lives in one place.
 async function librarySources() {
   const list = await get(LIB + "negasonic.rb").then(r => r.text());
@@ -83,7 +106,9 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
 
   // A worker's timer keeps running on time when the tab is in the background.
   const timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"])));
-  timer.onmessage = () => { const m = ruby(`ENGINE.tick(${context.currentTime})`); if (m.length) node.port.postMessage(m); };
+  timer.onmessage = () => { const m = ruby(`ENGINE.tick(${context.currentTime})`); if (m.length) node.port.postMessage(m); followNotes(m); };
+  const draw = () => { underlineNotes(context.currentTime - (context.outputLatency || 0)); requestAnimationFrame(draw); };
+  draw();
   return { context, node, limiter };
 }
 
@@ -98,6 +123,7 @@ async function run() {
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
+    markPlaces(result.places);
     setPlaying(true);
     say(result.instruments.length ? "" : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
@@ -107,6 +133,7 @@ async function stop() {
   if (!audio) return;
   const { context, node } = await audio;
   node.port.postMessage(ruby(`ENGINE.stop(${context.currentTime})`));
+  underlineNotes(Infinity);
   setPlaying(false);
   say("");
 }

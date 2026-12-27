@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in supersonic.gemspec
+# Specify your gem's dependencies in negasonic.gemspec
 gemspec
 
 gem "rake", "~> 13.0"

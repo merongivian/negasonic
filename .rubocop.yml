@@ -1,13 +1,38 @@
 AllCops:
-  TargetRubyVersion: 2.4
+  TargetRubyVersion: 4.0
+  NewCops: enable
+  SuggestExtensions: false
+  Include:
+    - "**/*.rb"
+    - "**/Gemfile"
+    - "**/Rakefile"
+    - "**/*.gemspec"
+    - "bin/console"
+    - ".claude/hooks/*.rb"
+  Exclude:
+    - "lib/negasonic/dsl/notes/**/*" # copied from Sonic Pi, through the original Negasonic
+    - "vendor/**/*"
 
 Style/StringLiterals:
-  Enabled: true
   EnforcedStyle: double_quotes
 
 Style/StringLiteralsInInterpolation:
-  Enabled: true
-  EnforcedStyle: double_quotes
+  EnforcedStyle: single_quotes
 
 Layout/LineLength:
   Max: 120
+
+Naming/MethodParameterName:
+  AllowedNames: [fx]
+
+# The catalog is one long list, and test classes grow with what they test.
+Metrics/ClassLength:
+  Exclude: ["test/**/*"]
+Metrics/ModuleLength:
+  Exclude: ["lib/negasonic/catalog.rb"]
+Style/Documentation:
+  Exclude: ["test/**/*"]
+
+# Songs are typed by hand in the editor.
+Style/FrozenStringLiteralComment:
+  Exclude: ["browser/example.rb"]

@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# When the notes in a cycle play, and what each cycle option does.
+class CycleTest < Minitest::Test
+  include SongHelpers
+
+  def test_plays_share_the_cycle = assert_equal([[0, 37], [0.5, 41]], notes("play 60; play 64"))
+
+  def test_notes_in_one_play_split_their_slot
+    assert_equal([[0, 37], [0.5, 41], [0.75, 44]], notes("play 60; play 64, 67"))
+  end
+
+  def test_rests = assert_equal([[0.25, 37]], notes("play 0; play 60; play :rest; play nil"))
+  def test_cycles_play_together = assert_equal([[0, 37], [0, 41]], notes("cycle { play 60 }; cycle { play 64 }"))
+
+  def test_expand_stretches_over_several_cycles
+    assert_equal([[0, 37], [1, 41]], notes("cycle(expand: 2) { play 60; play 64 }", cycles: 2))
+  end
+
+  def test_expand_loops
+    assert_equal([0, 1, 2, 3], notes("cycle(expand: 2) { play 60; play 64 }", cycles: 4).map(&:first))
+  end
+
+  def test_every_skips_cycles = assert_equal([[0, 37], [3, 37]], notes("cycle(every: 3) { play 60 }", cycles: 4))
+
+  def test_every_with_expand
+    assert_equal([0, 4], notes("cycle(expand: 2, every: 2) { play 60 }", cycles: 6).map(&:first))
+  end
+
+  def test_probability_zero_is_silent = assert_empty(notes("cycle(probability: 0) { play 60 }"))
+
+  def test_probability_plays_some
+    assert_includes(50..150, notes("cycle(probability: 0.5) { 200.times { play 60 } }").size)
+  end
+
+  def test_sustain_is_a_share_of_the_slot
+    note = note_messages("cycle(sustain: 0.25) { play 60; play 64 }").first
+    assert_in_delta 0.25, note[:off] - note[:at], 1e-6
+  end
+
+  def test_humanize_stays_close_to_the_beat
+    note_messages("cycle(humanize: true) { 50.times { play 60 } }").each_with_index do |m, i|
+      assert_includes 0.0..0.0201, (m[:at] - @start - (i * CYCLE / 50)).round(6)
+      assert_operator m[:off], :>, m[:at]
+    end
+  end
+
+  def test_an_option_that_cannot_work_is_a_mistake
+    result = error_from("play 60\ncycle(expand: 0) { play 60 }")
+
+    assert_equal ["divided by 0 (ZeroDivisionError)", 2], result.values_at(:error, :line)
+  end
+
+  def test_an_option_of_the_wrong_kind_keeps_the_old_song
+    start = run!("play 60")[:startsAt]
+    error_from('cycle(sustain: "long") { play 64 }')
+
+    assert_equal([37], engine.tick(start - 0.1).map { |m| m[:note] })
+  end
+
+  def test_an_empty_cycle_is_fine = assert_equal([[0, 37]], notes("play 60; cycle {}"))
+
+  def test_rejects_an_unknown_option
+    assert_equal "unknown keyword: :evry (ArgumentError)", error_from("cycle(evry: 2) { play 60 }")[:error]
+  end
+
+  def test_play_needs_a_note = assert_equal("play needs at least one note", error_from("play")[:error])
+
+  def test_cycle_needs_a_block
+    assert_equal "cycle needs a block, like cycle { play :c4 }", error_from("cycle")[:error]
+  end
+end

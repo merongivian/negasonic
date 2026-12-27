@@ -10,9 +10,8 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: 3.0.0
+        ruby-version: 4.1.0
     - name: Run the default task
       run: |
-        gem install bundler -v 2.2.5
         bundle install
         bundle exec rake

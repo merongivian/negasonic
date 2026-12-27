@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "open3"
+
+# Loads the whole library in a fresh Ruby, the way a user would.
+class NegasonicTest < Minitest::Test
+  ROOT = File.expand_path("..", __dir__)
+
+  def in_fresh_ruby(code)
+    out, status = Open3.capture2e(RbConfig.ruby, "-I", "#{ROOT}/lib", "-e",
+                                  "before = private_methods + methods; require 'negasonic'; #{code}")
+    assert status.success?, out.lines.first(3).join
+    out.strip
+  end
+
+  def test_has_a_version = assert_match(/\d+\.\d+\.\d+/, in_fresh_ruby("puts Negasonic::VERSION"))
+
+  def test_the_dsl_contains_only_what_songs_use
+    assert_equal("[:Cycle, :CycleOptions, :EffectsSet, :Instrument, :Scales, :Song]",
+                 in_fresh_ruby("p Negasonic::DSL.constants.sort"))
+  end
+
+  def test_adds_no_methods_to_every_script
+    assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle fx with_instrument]"))
+  end
+
+  # Gems with C code don't work in the browser.
+  def test_needs_no_gems
+    assert_equal "[]", in_fresh_ruby("p $LOADED_FEATURES.grep(/ffi|async/)")
+    refute_match(/add_(runtime_)?dependency/, File.read("#{ROOT}/negasonic.gemspec").gsub(/^\s*#.*/, ""))
+  end
+end

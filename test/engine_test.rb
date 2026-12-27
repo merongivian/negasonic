@@ -107,18 +107,7 @@ class EngineTest < Minitest::Test
 
   def test_stop
     run!("play 60")
-    engine.stop(0)
+    assert_equal [{ do: "stop", fade: 0.15 }], engine.stop
     assert_empty engine.tick(10)
   end
-
-  def test_the_song_goes_on_while_it_fades_out
-    run!("bpm 120; play 60")
-    engine.tick(0)
-    messages = engine.stop(2)
-    assert_equal %w[note stop], actions(messages)
-    assert_in_delta 2.3, messages.first[:at]
-    assert_in_delta 0.5, messages.last[:fade]
-  end
-
-  def test_stop_without_a_song = assert_equal(%w[stop], actions(engine.stop(0)))
 end

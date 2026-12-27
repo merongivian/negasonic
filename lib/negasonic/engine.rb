@@ -9,7 +9,7 @@ module Negasonic
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
-    FADE = 0.5 # seconds. The song goes on while it fades out
+    FADE = 0.15 # seconds. Shorter than LOOKAHEAD, so the song goes on while it fades out
     TRACKS = 32 # SunVox can play this many cycles at once
 
     def initialize
@@ -33,14 +33,15 @@ module Negasonic
       return [] unless @song
 
       skip_missed_cycles(now)
-      notes_until(now + LOOKAHEAD)
+      messages = []
+      messages.concat(next_cycle) while @next_start < now + LOOKAHEAD
+      messages
     end
 
-    def stop(now)
-      last_notes = @song ? notes_until(now + FADE) : []
+    def stop
       @song = nil
       @rack.clear
-      [*last_notes, { do: "stop", fade: FADE }]
+      [{ do: "stop", fade: FADE }]
     end
 
     private
@@ -63,12 +64,6 @@ module Negasonic
       missed = ((now - @next_start) / @song.cycle_length).ceil
       @number += missed
       @next_start += missed * @song.cycle_length
-    end
-
-    def notes_until(time)
-      messages = []
-      messages.concat(next_cycle) while @next_start < time
-      messages
     end
 
     def next_cycle

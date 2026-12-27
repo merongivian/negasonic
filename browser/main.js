@@ -105,8 +105,7 @@ async function run() {
 
 async function stop() {
   if (!audio) return;
-  const { context, node } = await audio;
-  node.port.postMessage(ruby(`ENGINE.stop(${context.currentTime})`));
+  (await audio).node.port.postMessage(ruby("ENGINE.stop"));
   setPlaying(false);
   say("");
 }

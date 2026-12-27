@@ -47,6 +47,8 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 | Cmd+. (or Ctrl+.) | Stop |
 | Cmd+/ (or Ctrl+/) | Comment or uncomment lines, with Ruby's `#` |
 
+Running a song puts it in the page's address. Copy the address to share or save the song.
+
 If there is a mistake in the song, the page shows it and the old song keeps playing.
 
 ## Writing songs

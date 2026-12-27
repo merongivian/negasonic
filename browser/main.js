@@ -14,8 +14,19 @@ const editor = CodeMirror.fromTextArea($("code"), {
   },
 });
 
-// A song can be inside the link: browser/#code=play%20%3Ac4
-const linkedSong = location.hash.startsWith("#code=") && decodeURIComponent(location.hash.slice(6));
+// The song is kept in the page's address, so copying the address shares it: browser/#code=play%20%3Ac4
+const songInAddress = () => location.hash.startsWith("#code=") ? decodeURIComponent(location.hash.slice(6)) : null;
+function putInAddress(song) {
+  // Chat apps and Markdown cut links at some characters that encodeURIComponent leaves alone.
+  const code = encodeURIComponent(song).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  history.replaceState(null, "", "#code=" + code);
+}
+// Songs used to be saved in the browser. This moves the last one to the address.
+function moveSavedSong() {
+  const keys = ["negasonic-song", "supersonic-song"], song = keys.map(key => localStorage.getItem(key)).find(Boolean);
+  if (song) putInAddress(song);
+  keys.forEach(key => localStorage.removeItem(key));
+}
 
 let vm, audio, badLine;
 
@@ -75,11 +86,11 @@ async function run() {
     const { context, node } = await audio;
     await context.resume();
     window.songCode = editor.getValue();
+    putInAddress(window.songCode);
     const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, ${context.currentTime})`);
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
-    if (!linkedSong) localStorage.setItem("negasonic-song", window.songCode);
     say(result.instruments.length ? "Playing: " + result.instruments.join(", ") : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
 }
@@ -98,8 +109,12 @@ document.addEventListener("keydown", e => {
   if (e.key === ".") { e.preventDefault(); stop(); }
 });
 
+// Opening another song's link in the same tab doesn't reload the page.
+window.addEventListener("hashchange", () => { if (songInAddress()) editor.setValue(songInAddress()); });
+
 const loaded = Promise.all([loadRuby(), get("example.rb").then(r => r.text())]).then(([, example]) => {
-  editor.setValue(linkedSong || localStorage.getItem("negasonic-song") || localStorage.getItem("supersonic-song") || example); // its old name
+  if (!songInAddress()) moveSavedSong();
+  editor.setValue(songInAddress() || example);
   editor.clearHistory();
   $("run").disabled = $("stop").disabled = false;
   say("Ready");

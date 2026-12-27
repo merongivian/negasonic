@@ -7,8 +7,11 @@
 <style>
   body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
   header { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #2c3038; }
-  button { font: inherit; padding: 7px 16px; border: 1px solid #4a505c; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
-  #run { background: #f0b429; border-color: #f0b429; color: #16181d; font-weight: 600; }
+  button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #f0b429; color: #16181d; cursor: pointer; }
+  button:hover { background: #ffc94d; }
+  button:focus-visible { outline: 2px solid #e8e6e1; outline-offset: 2px; }
+  svg { width: 24px; height: 24px; fill: currentColor; }
+  button:not(.playing) .stop, button.playing .play { display: none; }
   button:disabled { opacity: .4; cursor: default; }
   #status { margin-left: 8px; color: #a5abb8; white-space: pre-wrap; }
   #status.bad { color: #ff8f7a; }
@@ -32,8 +35,10 @@
   .mistake { background: #4a2422; }
 </style>
 <header>
-  <button id="run" title="Cmd or Ctrl + Enter" disabled>Run</button>
-  <button id="stop" title="Cmd or Ctrl + ." disabled>Stop</button>
+  <button id="toggle" title="Play (Cmd or Ctrl + Enter)" aria-label="Play" disabled>
+    <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+    <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg>
+  </button>
   <span id="status" role="status">Loading Ruby...</span>
 </header>
 <textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Song code"></textarea>

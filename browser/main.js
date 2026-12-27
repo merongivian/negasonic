@@ -28,7 +28,14 @@ function moveSavedSong() {
   keys.forEach(key => localStorage.removeItem(key));
 }
 
-let vm, audio, badLine;
+let vm, audio, badLine, playing = false;
+
+function setPlaying(value) {
+  playing = value;
+  $("toggle").classList.toggle("playing", playing);
+  $("toggle").ariaLabel = playing ? "Stop" : "Play";
+  $("toggle").title = playing ? "Stop (Cmd or Ctrl + .)" : "Play (Cmd or Ctrl + Enter)";
+}
 
 function markMistake(line) {
   if (badLine) editor.removeLineClass(badLine, "background", "mistake");
@@ -91,18 +98,19 @@ async function run() {
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
-    say(result.instruments.length ? "Playing: " + result.instruments.join(", ") : "Nothing to play");
+    setPlaying(true);
+    say(result.instruments.length ? "" : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
 }
 
 async function stop() {
   if (!audio) return;
   (await audio).node.port.postMessage(ruby("ENGINE.stop"));
-  say("Stopped");
+  setPlaying(false);
+  say("");
 }
 
-$("run").onclick = run;
-$("stop").onclick = stop;
+$("toggle").onclick = () => playing ? stop() : run();
 document.addEventListener("keydown", e => {
   if (!e.metaKey && !e.ctrlKey) return;
   if (e.key === "Enter") { e.preventDefault(); run(); }
@@ -116,7 +124,7 @@ const loaded = Promise.all([loadRuby(), get("example.rb").then(r => r.text())]).
   if (!songInAddress()) moveSavedSong();
   editor.setValue(songInAddress() || example);
   editor.clearHistory();
-  $("run").disabled = $("stop").disabled = false;
-  say("Ready");
+  $("toggle").disabled = false;
+  say("");
 }).catch(e => { say(e.message, true); throw e; });
 window.negasonic = { loaded, editor, run, stop, audio: () => audio };

@@ -2,17 +2,9 @@
 
 module Negasonic
   # Turns the code in the editor into a Song.
-  # It protects the page from the code: it stops endless loops, turns `exit` into a mistake, and
-  # finds the line where an error happened.
+  # It protects the page from the code: it stops endless loops and turns `exit` into a mistake.
   class SongReader
     MOST_STEPS = 300_000
-    LINE = /\bsong:(\d+)/
-
-    # The line of the song where an error happened, if it is known.
-    def self.line_of(error)
-      [error.message, *error.backtrace].each { |text| return Regexp.last_match(1).to_i if text =~ LINE }
-      nil
-    end
 
     def initialize(code)
       @code = code

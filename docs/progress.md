@@ -51,7 +51,7 @@ Cmd+Enter runs a song and Cmd+. stops it. The page downloads Ruby, so it needs i
 ## Versions
 
 Ruby 4.1.0 (`.tool-versions`, `browser/main.js` and the GitHub workflow must match), SunVox 2.1.4,
-ruby.wasm 2.11.1. SunVox's license requires keeping `ext/license/`.
+ruby.wasm 2.11.1, CodeMirror 5.65.21 (the editor, version 5 because it needs no build step). SunVox's license requires keeping `ext/license/`.
 
 ## Rules for Claude
 

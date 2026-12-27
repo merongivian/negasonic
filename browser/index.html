@@ -3,15 +3,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Negasonic</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.css">
 <style>
-  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
   header { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #2c3038; }
   button { font: inherit; padding: 7px 16px; border: 1px solid #4a505c; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
   #run { background: #f0b429; border-color: #f0b429; color: #16181d; font-weight: 600; }
   button:disabled { opacity: .4; cursor: default; }
   #status { margin-left: 8px; color: #a5abb8; white-space: pre-wrap; }
   #status.bad { color: #ff8f7a; }
-  textarea { border: 0; outline: 0; resize: none; padding: 20px; background: none; color: inherit; font: 16px/1.6 ui-monospace, Menlo, monospace; tab-size: 2; }
+  .CodeMirror { height: 100%; background: none; color: inherit; font: 16px/1.6 ui-monospace, Menlo, monospace; }
+  .CodeMirror-lines { padding: 16px 0; }
+  .CodeMirror-gutters { background: none; border: 0; padding: 0 8px; }
+  .CodeMirror-linenumber { color: #7d8492; }
+  .CodeMirror-cursor { border-left: 2px solid #f0b429; }
+  .CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: #343b49; }
+  .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: #343b49; }
+  .cm-s-default .cm-comment { color: #8b93a3; }
+  .cm-s-default .cm-keyword { color: #f0b429; }
+  .cm-s-default .cm-atom { color: #7fd1b9; }
+  .cm-s-default .cm-number { color: #e3a6d8; }
+  .cm-s-default .cm-string { color: #b5d67a; }
+  .cm-s-default .cm-variable, .cm-s-default .cm-variable-2, .cm-s-default .cm-variable-3, .cm-s-default .cm-def,
+  .cm-s-default .cm-tag, .cm-s-default .cm-property, .cm-s-default .cm-operator { color: inherit; }
+  .cm-s-default .cm-string-2 { color: #b5d67a; }
+  .cm-s-default .cm-error { color: #ff8f7a; }
+  div.CodeMirror span.CodeMirror-matchingbracket { color: inherit; outline: 1px solid #7d8492; }
+  .mistake { background: #4a2422; }
 </style>
 <header>
   <button id="run" title="Cmd or Ctrl + Enter" disabled>Run</button>
@@ -20,5 +38,10 @@
 </header>
 <textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Song code"></textarea>
 <script src="https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.11.1/dist/browser.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/mode/ruby/ruby.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/comment/comment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/closebrackets.min.js"></script>
 <script type="module" src="main.js"></script>
 </html>

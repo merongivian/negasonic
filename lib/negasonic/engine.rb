@@ -24,7 +24,8 @@ module Negasonic
       { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start,
         instruments: song.instruments.keys.map(&:to_s) }
     rescue StandardError, ScriptError, SystemStackError => e
-      { ok: false, error: explain(e), line: SongReader.line_of(e) }
+      mistake = Mistake.new(e)
+      { ok: false, error: mistake.message, line: mistake.line }
     end
 
     def tick(now)
@@ -42,11 +43,6 @@ module Negasonic
     end
 
     private
-
-    # Ruby's own error, with its "Did you mean?" but without pieces of this library's code.
-    def explain(error)
-      error.detailed_message(highlight: false, error_highlight: false).lines.first(4).join.strip
-    end
 
     def assign_tracks(cycles)
       raise SongError, "That's #{cycles.size} cycles at once. SunVox can play #{TRACKS}." if cycles.size > TRACKS

@@ -1,6 +1,6 @@
 // Plays songs in a real, muted Chrome window (Mac only) and measures the sound. Takes about 30 seconds.
 //   node test/browser/chrome/check.mjs
-// Look for: no PAGE ERROR, a "Did you mean?" in the mistake, silence after stop 0.0000, and kicks about 500 ms apart.
+// Look for: no PAGE ERROR, a "Did you mean?" in the mistake, markedLine 3, silence after stop 0.0000, and kicks about 500 ms apart.
 import http from "http"; import os from "os"; import { fileURLToPath } from "url"; import fs from "fs"; import path from "path"; import { spawn } from "child_process";
 const HERE=fileURLToPath(new URL(".",import.meta.url)),P=path.join(HERE,"../../.."),PROFILE=fs.mkdtempSync(path.join(os.tmpdir(),"negasonic-chrome-")),T={html:"text/html",js:"text/javascript",wasm:"application/wasm",rb:"text/plain"}; let chrome; const end=c=>setTimeout(()=>{chrome?.kill();process.exit(c)},500);
 const srv=http.createServer((q,r)=>{const u=new URL(q.url,"http://x"),p=u.pathname;

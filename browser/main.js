@@ -4,7 +4,23 @@ const $ = id => document.getElementById(id);
 const say = (text, bad = false) => { $("status").textContent = text; $("status").className = bad ? "bad" : ""; };
 const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`); return r; };
 
-let vm, audio;
+const comment = cm => cm.toggleComment({ indent: true });
+const editor = CodeMirror.fromTextArea($("code"), {
+  mode: "ruby", lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, tabSize: 2, indentUnit: 2,
+  screenReaderLabel: "Song code",
+  extraKeys: {
+    "Cmd-/": comment, "Ctrl-/": comment, "Shift-Tab": "indentLess",
+    Tab: cm => cm.execCommand(cm.somethingSelected() ? "indentMore" : "insertSoftTab"),
+  },
+});
+
+let vm, audio, badLine;
+
+function markMistake(line) {
+  if (badLine) editor.removeLineClass(badLine, "background", "mistake");
+  badLine = line && editor.addLineClass(line - 1, "background", "mistake");
+}
+editor.on("change", () => markMistake(null));
 
 // negasonic.rb lists the engine's files, so the list lives in one place.
 async function librarySources() {
@@ -55,8 +71,9 @@ async function run() {
     audio ??= startAudio();
     const { context, node } = await audio;
     await context.resume();
-    window.songCode = $("code").value;
+    window.songCode = editor.getValue();
     const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, ${context.currentTime})`);
+    markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
     localStorage.setItem("negasonic-song", window.songCode);
@@ -72,14 +89,16 @@ async function stop() {
 
 $("run").onclick = run;
 $("stop").onclick = stop;
-$("code").onkeydown = e => {
-  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); }
-  if (e.key === "." && (e.metaKey || e.ctrlKey)) { e.preventDefault(); stop(); }
-};
+document.addEventListener("keydown", e => {
+  if (!e.metaKey && !e.ctrlKey) return;
+  if (e.key === "Enter") { e.preventDefault(); run(); }
+  if (e.key === ".") { e.preventDefault(); stop(); }
+});
 
 const loaded = Promise.all([loadRuby(), get("example.rb").then(r => r.text())]).then(([, example]) => {
-  $("code").value = localStorage.getItem("negasonic-song") || localStorage.getItem("supersonic-song") || example; // its old name
+  editor.setValue(localStorage.getItem("negasonic-song") || localStorage.getItem("supersonic-song") || example); // its old name
+  editor.clearHistory();
   $("run").disabled = $("stop").disabled = false;
   say("Ready");
 }).catch(e => { say(e.message, true); throw e; });
-window.negasonic = { loaded, run, stop, audio: () => audio };
+window.negasonic = { loaded, editor, run, stop, audio: () => audio };

@@ -59,7 +59,21 @@ class EngineTest < Minitest::Test
   end
 
   def test_says_which_line_has_the_mistake = assert_equal(2, error_from("play 60\nplayy 64")[:line])
-  def test_says_which_line_has_a_syntax_error = assert_equal(1, error_from("play (")[:line])
+
+  def test_a_syntax_error_says_what_is_wrong_and_where
+    result = error_from("play 60\nplay (")
+
+    assert_equal ["expected a matching `)` (SyntaxError)", 2], result.values_at(:error, :line)
+  end
+
+  def test_a_missing_end_points_to_where_the_block_starts
+    assert_equal 2, error_from("bpm 120\ncycle do\n  play 60\n")[:line]
+  end
+
+  # Ruby colors some errors for a terminal, and the page isn't one.
+  def test_errors_have_no_terminal_colors
+    assert_equal "loud (RuntimeError)", error_from('raise "\e[1;31mloud\e[m"')[:error]
+  end
 
   def test_stops_endless_loops = assert_match(/endless loop/, error_from("loop { 1 }")[:error])
 

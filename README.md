@@ -35,6 +35,7 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 | --- | --- |
 | Cmd+Enter (or Ctrl+Enter) | Play the song, or switch to your changes on the next bar |
 | Cmd+. (or Ctrl+.) | Stop |
+| Cmd+/ (or Ctrl+/) | Comment or uncomment lines, with Ruby's `#` |
 
 If there is a mistake in the song, the page shows it and the old song keeps playing.
 

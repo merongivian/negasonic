@@ -2,15 +2,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)), $=id=>document.getElementById(i
 addEventListener("unhandledrejection",e=>post("/error",String(e.reason?.stack||e.reason)));
 (async()=>{try{
   while(!window.negasonic)await wait(20); await negasonic.loaded; log.loadMs=Math.round(performance.now());
-  const play=async c=>{if(c!==null)$("code").value=c; $("run").click(); await wait(80); return $("status").textContent};
+  const play=async c=>{if(c!==null)negasonic.editor.setValue(c); $("run").click(); await wait(80); return $("status").textContent};
   log.example=await play(null); await wait(200); const {context:x,node,limiter}=await negasonic.audio(); while(x.state!=="running")await wait(20);
   await x.audioWorklet.addModule("/tap.js"); const tap=new AudioWorkletNode(x,"tap",{channelCount:1,channelCountMode:"explicit"}); node.connect(tap); tap.connect(x.destination);
   const rec=[]; tap.port.onmessage=e=>rec.push(e.data); const marks=[]; const mark=n=>marks.push([n,x.currentTime]);
   await wait(300); log.example=$("status").textContent; mark("example"); await wait(5000);
   $("stop").click(); await wait(1200); mark("stopped"); await wait(500); 
   const kick="bpm 120\nwith_instrument(:d, synth: :drums) { 4.times { play :kick } }\n";
+  const ed=negasonic.editor; ed.setValue(kick); ed.execCommand("selectAll"); const key=()=>ed.getInputField().dispatchEvent(new KeyboardEvent("keydown",{key:"/",keyCode:191,metaKey:true,bubbles:true,cancelable:true})); key(); log.commented=ed.getValue(); key(); log.uncommented=ed.getValue()===kick;
   log.kick=await play(kick); mark("kick"); await wait(6000);
   log.mistake=await play(kick+"playy 60"); mark("mistake"); await wait(3000); const e=performance.now()+300; while(performance.now()<e); await wait(1000);
+  log.syntax=await play(kick+"//play :e2"); log.markedLine=document.querySelector(".mistake")?.parentNode.querySelector(".CodeMirror-linenumber")?.textContent;
   log.live=await play(kick+"with_instrument(:b, synth: :fm, fx: fx { reverb wet: 200 }) { play :c4 }"); mark("live"); await wait(3500);
   log.control=await play(kick+"with_instrument(:b, synth: :fm, fx: fx { reverb wet: 20 }) { play :c4 }"); mark("control"); await wait(2500);
   const fx="amplifier compressor dc_blocker delay distortion echo eq filter filter_pro flanger lfo pitch_shifter reverb vibrato vocal_filter wave_shaper".split(" "), sy="analog_generator fm fmx generator kicker spectra_voice".split(" ");

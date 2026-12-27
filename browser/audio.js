@@ -1,10 +1,11 @@
 // Runs on the browser's audio thread, in the same file as ext/js/sunvox.js (see main.js).
 const BASE = 1e6, FRAMES = 128, NOTE_OFF = 128, ALL_NOTES_OFF = 129, CLEAN_SYNTHS = 130, SET_BPM = 0x1f;
+const QUICK_FADE = 0.1; // seconds. Ends before the first note of a new song
 
 registerProcessor("sunvox", class extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
-    this.queue = []; this.chains = new Map();
+    this.queue = []; this.chains = new Map(); this.level = 1; this.fadeStep = 0; this.ending = [];
     this.port.onmessage = e => { try { e.data.forEach(m => this.receive(m)); } catch (err) { this.fail(err); } };
     this.start(processorOptions.wasm).catch(err => this.fail(err));
   }
@@ -29,7 +30,7 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
 
   receive(m) {
     if (m.do === "build") return this.build(m);
-    if (m.do === "stop") return this.silence();
+    if (m.do === "stop") return this.fadeOut(m.fade);
     if (m.do === "note") { this.add({ ...m, do: "on" }); this.add({ ...m, do: "off", at: m.off }); } else this.add(m);
   }
 
@@ -37,6 +38,7 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
   add(m) { let i = this.queue.length; while (i > 0 && this.queue[i - 1].at > m.at) i--; this.queue.splice(i, 0, m); }
 
   build({ id, devices }) {
+    if (this.fadeStep) this.fadeStep = 1 / (QUICK_FADE * sampleRate);
     const sv = this.sv, modules = [];
     this.edit(() => {
       for (const { type } of devices) {
@@ -52,8 +54,16 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
     this.chains.set(id, modules);
   }
 
+  // The song goes on while its volume goes down. Then its modules are removed.
+  fadeOut(seconds) { this.ending = [...this.chains.keys()]; this.fadeStep = 1 / (seconds * sampleRate); }
+
+  // Notes of the old song that are still in the queue have no modules now, so `perform` skips them.
+  endFade() {
+    this.silence(); this.ending.forEach(id => this.perform({ do: "release", id }));
+    this.level = 1; this.fadeStep = 0;
+  }
+
   silence() {
-    this.queue = [];
     this.sv._sv_set_event_t(0, 1, this.time(currentTime));
     this.sv._sv_send_event(0, 0, ALL_NOTES_OFF, 0, 0, 0, 0); this.sv._sv_send_event(0, 0, CLEAN_SYNTHS, 0, 0, 0, 0);
   }
@@ -79,7 +89,12 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
       // Always ask for "now" on the browser's clock. Counting samples would drift after a dropout.
       this.sv._sv_audio_callback(this.buffer, FRAMES, 0, this.time(currentFrame / sampleRate));
       const heap = this.sv.HEAPF32, at = this.buffer >> 2;
-      for (let i = 0; i < FRAMES; i++) { left[i] = heap[at + 2 * i]; right[i] = heap[at + 2 * i + 1]; }
+      for (let i = 0; i < FRAMES; i++) {
+        const volume = this.level ** 2; // squared, because that sounds like an even fade
+        left[i] = heap[at + 2 * i] * volume; right[i] = heap[at + 2 * i + 1] * volume;
+        this.level = Math.max(0, this.level - this.fadeStep);
+      }
+      if (this.level === 0) this.endFade();
     } catch (err) { this.fail(err); return false; }
     return true;
   }

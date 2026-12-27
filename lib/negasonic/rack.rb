@@ -22,11 +22,8 @@ module Negasonic
       changes + replaced(old).map { |chain| chain.release(time + TAIL) }
     end
 
-    def clear
-      messages = @chains.values.map { |chain| chain.release(0) }
-      @chains = {}
-      messages
-    end
+    # Forgets the chains. browser/audio.js removes them when the song has faded out.
+    def clear = @chains = {}
 
     private
 

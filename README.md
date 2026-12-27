@@ -44,7 +44,7 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 | Press | To |
 | --- | --- |
 | Cmd+Enter (or Ctrl+Enter) | Play the song, or switch to your changes on the next bar |
-| Cmd+. (or Ctrl+.) | Stop |
+| Cmd+. (or Ctrl+.) | Stop, fading out |
 | Cmd+/ (or Ctrl+/) | Comment or uncomment lines, with Ruby's `#` |
 
 Playing a song puts it in the page's address. Copy the address to share or save the song.

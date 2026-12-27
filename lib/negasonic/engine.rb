@@ -4,11 +4,12 @@ module Negasonic
   # Decides which note plays when. This is what the browser talks to.
   #
   # `run` reads a song and switches to it, `tick` returns the notes that are due soon, and `stop`
-  # ends everything. They return plain messages that say what SunVox should do and at what time.
+  # fades the song out. They return plain messages that say what SunVox should do and at what time.
   # Something else has to carry them out: in the browser, that's browser/audio.js.
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
+    FADE = 2 # seconds. The song goes on while it fades out
     TRACKS = 32 # SunVox can play this many cycles at once
 
     def initialize
@@ -32,14 +33,14 @@ module Negasonic
       return [] unless @song
 
       skip_missed_cycles(now)
-      messages = []
-      messages.concat(next_cycle) while @next_start < now + LOOKAHEAD
-      messages
+      notes_until(now + LOOKAHEAD)
     end
 
-    def stop
+    def stop(now)
+      last_notes = @song ? notes_until(now + FADE) : []
       @song = nil
-      [{ do: "stop" }, *@rack.clear]
+      @rack.clear
+      [*last_notes, { do: "stop", fade: FADE }]
     end
 
     private
@@ -62,6 +63,12 @@ module Negasonic
       missed = ((now - @next_start) / @song.cycle_length).ceil
       @number += missed
       @next_start += missed * @song.cycle_length
+    end
+
+    def notes_until(time)
+      messages = []
+      messages.concat(next_cycle) while @next_start < time
+      messages
     end
 
     def next_cycle

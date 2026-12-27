@@ -9,7 +9,7 @@ module Negasonic
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
-    FADE = 2 # seconds. The song goes on while it fades out
+    FADE = 0.5 # seconds. The song goes on while it fades out
     TRACKS = 32 # SunVox can play this many cycles at once
 
     def initialize

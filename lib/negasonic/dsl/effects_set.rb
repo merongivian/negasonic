@@ -14,11 +14,11 @@ module Negasonic
       end
 
       EFFECTS.each_key do |name|
-        define_method(name) { |**settings| add(name, settings) }
+        define_method(name) { |**settings| add(name, settings, SongText.calls(name, caller_locations)) }
       end
 
-      def add(name, settings = {})
-        @devices << EFFECTS.fetch(name).with(settings)
+      def add(name, settings = {}, calls = [])
+        @devices << EFFECTS.fetch(name).with(settings, calls)
       end
     end
   end

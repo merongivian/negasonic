@@ -51,8 +51,10 @@ module Negasonic
 
     def switch_to(song, text)
       @song = song
-      @written = text.ranges(song.cycles.flat_map(&:places))
-      { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start, places: @written.values.uniq,
+      ranges = text.ranges(song.calls)
+      places = ranges.values.flatten(1).uniq
+      @written = ranges.transform_values { |pieces| pieces.map { |piece| places.index(piece) } }
+      { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start, places: places,
         instruments: song.instruments.keys.map(&:to_s) }
     end
 
@@ -80,9 +82,12 @@ module Negasonic
     def notes(chain_id, instrument)
       instrument.cycles.flat_map do |cycle|
         cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-          { id: chain_id, **message.except(:place), written: @written[message[:place]] }
+          { id: chain_id, **message.except(:calls), written: written(message[:calls] + instrument.calls) }
         end
       end
     end
+
+    # The numbers of the places in the code that these calls are written in.
+    def written(calls) = calls.flat_map { |call| @written.fetch(call, []) }.uniq
   end
 end

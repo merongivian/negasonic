@@ -34,7 +34,7 @@ module Negasonic
       end
 
       # A synth with its own settings: with_instrument(:bass, synth: synth(:fm, m_volume: 90))
-      def synth(name, **settings) = SYNTHS.fetch(name).with(settings)
+      def synth(name, **settings) = SYNTHS.fetch(name).with(settings, SongText.calls(:synth, caller_locations))
 
       def fx(&block)
         raise SongError, "fx needs a block, like fx { reverb wet: 80 }" unless block
@@ -46,6 +46,7 @@ module Negasonic
       def cycle(...) = default_instrument.cycle(...)
 
       def cycles = @instruments.values.flat_map(&:cycles)
+      def calls = [*@instruments.values, *cycles].flat_map(&:calls).uniq
 
       # In seconds.
       def cycle_length = BEATS_PER_CYCLE * 60.0 / @tempo

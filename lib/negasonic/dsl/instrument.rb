@@ -36,6 +36,9 @@ module Negasonic
 
       def cycles = @cycles.reject(&:empty?)
 
+      # The song's calls that made the synth and the effects.
+      def calls = devices.flat_map(&:calls)
+
       private
 
       # `fx` is a name, a list of names, or an EffectsSet.

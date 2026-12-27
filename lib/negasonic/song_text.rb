@@ -1,58 +1,79 @@
 # frozen_string_literal: true
 
 module Negasonic
-  # Knows where each note is written in a song's code, so that the editor can underline the notes
-  # that are sounding.
+  # Knows where each call is written in a song's code, so that the editor can underline the code
+  # behind the notes that are sounding.
   # Ruby tells which line and which call a `play` comes from, but not its column. Ruby's own syntax
   # tree has the columns, so this looks up one in the other.
   class SongText
-    # One argument of a `play`. `call` is Ruby's number for that call, which grows along the code.
-    Place = Data.define(:line, :call, :argument)
+    # A call made by the song, such as `cycle(every: 2)`. `id` is Ruby's number for it. For a `play`,
+    # `argument` says which of its notes.
+    Call = Data.define(:line, :name, :id, :argument)
 
-    # The place that called the DSL, from its `caller_locations`.
-    def self.place(locations)
-      location = locations.find { |caller| caller.path == "song" }
-      Place.new(location.lineno, RubyVM::AbstractSyntaxTree.node_id_for_backtrace_location(location), 0)
+    # The song's calls that led to calling `method`, from its `caller_locations`.
+    def self.calls(method, locations)
+      names = [method, *locations.map { |location| location.base_label.to_sym }]
+      locations.zip(names).select { |location, _| location.path == "song" }.map do |location, name|
+        Call.new(location.lineno, name, RubyVM::AbstractSyntaxTree.node_id_for_backtrace_location(location), nil)
+      end
     end
 
     def initialize(code)
       @lines = code.lines
-      @plays = plays_in(RubyVM::AbstractSyntaxTree.parse(code)).group_by(&:first_lineno)
+      @nodes = calls_in(RubyVM::AbstractSyntaxTree.parse(code)).group_by { |node| [line_of(node), name_of(node)] }
     end
 
-    # Where each place starts and ends, as [[line, column], [line, column]]. They count from 0, like
-    # the editor. It leaves out the lines where it can't tell which `play` is which.
-    def ranges(places)
-      places.group_by(&:line).values.map { |on_line| ranges_on_line(on_line) }.reduce({}, :merge)
+    # The pieces of code of each call, as [[line, column], [line, column]]. They count from 0, like
+    # the editor. It leaves out calls with the same name on one line if it can't tell which is which.
+    def ranges(calls)
+      same_name = calls.group_by { |call| [call.line, call.name] }
+      same_name.map { |key, group| ranges_of(group, @nodes[key]) }.reduce({}, :merge)
     end
 
     private
 
-    # Several plays on one line are in the same order in both.
-    def ranges_on_line(places)
-      calls = places.map(&:call).uniq.sort
-      plays = plays_on(places.first.line)
-      return {} if calls.size != plays.size
+    def ranges_of(calls, nodes)
+      ids = calls.map(&:id).uniq.sort
+      return {} if ids.size != nodes&.size
 
-      play_of = calls.zip(plays).to_h
-      places.to_h { |place| [place, range(argument(play_of[place.call], place.argument))] }
+      node_of = ids.zip(nodes).to_h
+      calls.to_h { |call| [call, pieces(node_of[call.id], call.argument)] }
     end
 
-    def plays_on(line) = @plays.fetch(line, []).sort_by(&:first_column)
-
-    def plays_in(node)
-      children = node.children.grep(RubyVM::AbstractSyntaxTree::Node).flat_map { |child| plays_in(child) }
-      node.type == :FCALL && node.children.first == :play ? [node, *children] : children
+    # The calls in the order in which Ruby numbers them: those with a receiver, like `notes.each`,
+    # come after their block, and the others before it.
+    def calls_in(node)
+      call, block = node.type == :ITER ? node.children : [node, nil]
+      inside = [*call.children, block].grep(RubyVM::AbstractSyntaxTree::Node).flat_map { |child| calls_in(child) }
+      case call.type
+      when :CALL then [*inside, call]
+      when :FCALL, :VCALL then [call, *inside]
+      else inside
+      end
     end
 
-    # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
-    def argument(play, number)
-      arguments = play.children.last
-      arguments.type == :LIST ? arguments.children[number] : arguments
+    def name_of(node) = node.children.grep(Symbol).first
+
+    # The line of the name, because the receiver can start on an earlier one.
+    def line_of(node) = node.type == :CALL && !node.children.last ? node.last_lineno : node.first_lineno
+
+    def pieces(node, argument)
+      argument ? [name_range(node), range(argument_of(node, argument))] : [range(node)]
+    end
+
+    def name_range(node)
+      line, column = range(node).first
+      [[line, column], [line, column + name_of(node).size]]
     end
 
     def range(node)
       [position(node.first_lineno, node.first_column), position(node.last_lineno, node.last_column)]
+    end
+
+    # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
+    def argument_of(play, number)
+      arguments = play.children.last
+      arguments.type == :LIST ? arguments.children[number] : arguments
     end
 
     # Ruby counts columns in bytes, and the editor in UTF-16.

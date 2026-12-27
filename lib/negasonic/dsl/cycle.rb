@@ -13,9 +13,9 @@ module Negasonic
     class Cycle
       include Scales
 
-      # A note in the pattern, and the place in the code where it is written. Position and length are
-      # measured in cycles, not seconds.
-      Step = Data.define(:position, :length, :note, :place)
+      # A note in the pattern, and the song's calls that led to it. Position and length are measured in
+      # cycles, not seconds.
+      Step = Data.define(:position, :length, :note, :calls)
 
       LOUDEST = 129
       HUMAN_DELAY = 0.02 # seconds
@@ -33,11 +33,13 @@ module Negasonic
       def play(*notes)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
-        place = SongText.place(caller_locations(1, 4))
-        @slots << notes.each_with_index.flat_map { |note, argument| steps_for(note, place.with(argument: argument)) }
+        play, *around = SongText.calls(:play, caller_locations)
+        @slots << notes.each_with_index.flat_map do |note, number|
+          steps_for(note, [play.with(argument: number), *around])
+        end
       end
 
-      def places = @slots.flatten.map(&:place).uniq
+      def calls = @slots.flatten.flat_map(&:calls)
 
       def empty? = @slots.empty?
 
@@ -56,8 +58,8 @@ module Negasonic
       private
 
       # `play` also takes lists of notes.
-      def steps_for(note, place)
-        [note].flatten.map { |one| Step.new(0, 0, rest?(one) ? nil : @synth.sunvox_note(one), place) }
+      def steps_for(note, calls)
+        [note].flatten.map { |one| Step.new(0, 0, rest?(one) ? nil : @synth.sunvox_note(one), calls) }
       end
 
       def rest?(note) = [nil, 0, :rest].include?(note)
@@ -82,7 +84,7 @@ module Negasonic
       def message(step, start, length)
         time = start + (step.position * length).to_f + human_delay
         { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f,
-          place: step.place }
+          calls: step.calls }
       end
 
       def human_delay = @options.humanize ? rand * HUMAN_DELAY : 0

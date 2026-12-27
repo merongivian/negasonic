@@ -43,27 +43,32 @@ function markMistake(line) {
 }
 editor.on("change", () => markMistake(null));
 
-// Every place where a note is written gets an invisible mark, which moves along when the song is edited.
-// While a note sounds, the text of its mark is underlined.
-let places = new Map(), notes = [];
-const markText = ([from, to], options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
+// The code behind the notes gets invisible marks, which move along when the song is edited. While a
+// note sounds, the text of its marks is underlined.
+let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
+const underlined = new Map();
+const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
 
 function markPlaces(ranges) {
-  places.forEach(mark => { if (!notes.some(note => note.mark === mark)) mark.clear(); });
-  places = new Map(ranges.map(range => [String(range), markText(range)]));
+  const used = new Set(notes.flatMap(note => note.marks));
+  marks.filter(mark => !used.has(mark)).forEach(mark => mark.clear());
+  places = ranges.map(([from, to]) => markText(from, to));
+  marks = [...marks.filter(mark => used.has(mark)), ...places];
 }
-const followNotes = messages => notes.push(...messages.filter(m => m.written).map(({ at, off, written }) => ({ at, off, mark: places.get(String(written)) })));
-
-function underline(note) {
-  const text = note.mark.find();
-  return text && editor.markText(text.from, text.to, { className: "sounding" });
+function followNotes(messages) {
+  messages.filter(m => m.do === "note").forEach(({ at, off, written }) => notes.push({ at, off, marks: written.map(number => places[number]) }));
+}
+function underline(mark) {
+  const text = mark.find();
+  if (text) underlined.set(mark, editor.markText(text.from, text.to, { className: "sounding" }));
 }
 function underlineNotes(now) {
-  editor.operation(() => {
-    notes.filter(note => note.at <= now && now < note.off).forEach(note => note.underline ??= underline(note));
-    notes.filter(note => note.off <= now).forEach(note => note.underline?.clear());
-  });
   notes = notes.filter(note => now < note.off);
+  const sounding = new Set(notes.filter(note => note.at <= now).flatMap(note => note.marks));
+  editor.operation(() => {
+    underlined.forEach((line, mark) => { if (!sounding.has(mark)) { line.clear(); underlined.delete(mark); } });
+    sounding.forEach(mark => { if (!underlined.has(mark)) underline(mark); });
+  });
 }
 
 // negasonic.rb lists the engine's files, so the list lives in one place.

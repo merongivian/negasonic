@@ -5,10 +5,11 @@ module Negasonic
   # SunvoxModule describes what SunVox offers; a Device is one use of it. It holds the value of
   # every control, and can tell which ones differ from another Device.
   class Device
-    attr_reader :values
+    attr_reader :values, :calls
 
-    def initialize(sunvox_module, settings)
+    def initialize(sunvox_module, settings, calls)
       @sunvox_module = sunvox_module
+      @calls = calls
       @values = sunvox_module.controls.values.to_h { |control| [control.index, control.default] }
       settings.each { |name, value| set(name, value) }
     end

@@ -1,14 +1,11 @@
-# Every feature of Negasonic, in one song.
+# Synthwave, using every feature of Negasonic.
 # Change something and press Cmd+Enter. It switches on the next bar.
 bpm 100
 
 # DRUMS. fx takes a list of effects: %i[a b] is a short way to write [:a, :b].
 # Every `play` takes an equal share of the bar, and notes in one `play` split that share.
 with_instrument(:drums, synth: :drums, fx: %i[compressor eq], volume: 130) do
-  play :kick
-  play :rest, :kick
-  play :kick
-  play :rest
+  4.times { play :kick }
 
   # Cycles play at the same time as each other.
   cycle do
@@ -19,95 +16,108 @@ with_instrument(:drums, synth: :drums, fx: %i[compressor eq], volume: 130) do
   end
 
   # probability: how often each note plays. humanize: a little uneven, like a person.
-  cycle(probability: 0.8, humanize: true) do
-    8.times { play :hat, :hat }
+  cycle(probability: 0.9, humanize: true) do
+    8.times { play :rest, :hat }
   end
 
-  # every: plays only one bar in 2, or one in 4.
-  cycle(every: 2) { play :rest, :rest, :rest, :open_hat }
-  cycle(every: 4) do
+  # every: plays only one bar in 2.
+  cycle(every: 2) { play :rest, :rest, :rest, :rest, :rest, :rest, :rest, :open_hat }
+
+  # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
+  cycle(expand: 4) do
     3.times { play :rest }
-    play :tom, :tom, :tom
+    play :rest, :rest, :rest, :rest, :rest, :rest, :tom, :tom
   end
 end
 
-# One effect can be just its name.
-with_instrument(:boom, synth: :kicker, fx: :dc_blocker, volume: 130) do
+# An effect's settings go after its name, inside fx.
+deep = fx do
+  pitch_shifter pitch: -60 # half an octave down
+  dc_blocker
+end
+
+with_instrument(:boom, synth: :kicker, fx: deep, volume: 150) do
   cycle(every: 4) { play :a1, :rest, :rest, :rest }
 end
 
 # BASS. synth(...) changes the synth's own settings, and fx { ... } the effects'.
-bass = synth(:analog, waveform: 2, release: 20)
-dirt = fx do
-  distortion power: 40
-  filter freq: 900, resonance: 400
+warm = fx do
+  distortion power: 20
+  filter freq: 700, resonance: 100
 end
 
-with_instrument(:bass, synth: bass, fx: dirt, volume: 60) do
-  # expand: stretches the cycle over 4 bars. sustain: how much of its share each note sounds for.
-  cycle(expand: 4, sustain: 0.8) do
-    # It's all Ruby, so lists and loops work.
-    %i[a1 f1 c2 g1].each { |root| play root, :rest, root, root }
+with_instrument(:bass, synth: synth(:analog, waveform: 1), fx: warm, volume: 100) do
+  # sustain: how much of its share each note sounds for.
+  cycle(expand: 4, sustain: 0.7) do
+    # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
+    [33, 29, 36, 31].each do |root|
+      4.times { play root, root + 12 }
+    end
   end
 end
 
-# CHORDS. For notes at the same time, give each one its own cycle.
-chords = [chord(:a3, :minor), chord(:f3, :major), chord(:c4, :major), chord(:g3, :major)]
+# CHORDS. invert moves the lowest notes up, so the hands move less between chords.
+chords = [
+  chord(:a3, :minor),
+  chord(:f3, :major, invert: 1),
+  chord(:c3, :major, invert: 2),
+  chord(:g3, :major)
+]
 
-shimmer = fx do
-  flanger wet: 90
-  vibrato amplitude: 6, freq: 200
-  lfo freq: 30, type: 1, amplitude: 120
-  reverb wet: 90, room_size: 60
+wide = fx do
+  flanger wet: 50
+  lfo freq: 20, type: 1, amplitude: 60
+  reverb wet: 60, room_size: 40
+  amplifier stereo_width: 200
 end
 
-with_instrument(:pad, synth: synth(:generator, attack: 200, release: 300), fx: shimmer, volume: 28) do
+# For notes at the same time, give each one its own cycle.
+with_instrument(:pad, synth: synth(:generator, attack: 40, release: 60), fx: wide, volume: 30) do
   3.times do |voice|
     cycle(expand: 4, sustain: 0.9) { chords.each { |notes| play notes[voice] } }
   end
 end
 
-# More ways to make chords: seventh chords, more octaves, inversions, and steps of a scale.
+# ARPEGGIO. At 100 bpm a beat lasts 600 milliseconds, so these echoes land on the beat.
 bounce = fx do
-  filter_pro freq: 3000
-  delay wet: 90
+  filter_pro freq: 4000
+  delay wet: 90, delay_unit: 1, delay_multiplier: 3, delay_l: 100, delay_r: 200
 end
 
-with_instrument(:arpeggio, synth: :fmx, fx: bounce, volume: 50) do
-  cycle(expand: 4) do
-    play chord(:a3, :minor7, num_octaves: 2)
-    play chord(:f3, :maj7, num_octaves: 2)
-    play chord(:c4, :major, invert: 1), chord(:c4, :major)
-    play chord_degree(:vii, :a3, :minor, 4), chord_degree("VII", :a3, :minor, 4).reverse
+with_instrument(:arpeggio, synth: :fmx, fx: bounce, volume: 45) do
+  cycle(expand: 4, sustain: 0.4) do
+    chords.each do |notes|
+      up = [*notes, notes.first + 12]
+      2.times { play up, up.reverse }
+    end
   end
 end
 
-voices = fx do
-  vocal_filter vowel: 60
-  amplifier stereo_width: 200
-end
-
-with_instrument(:choir, synth: :spectra_voice, fx: voices, volume: 60) do
-  cycle(expand: 8, sustain: 0.9) { play :e4, :c4, :g4, :d4 }
-end
-
-# MELODY. Scales are lists of notes: turn them around, shuffle them, or take a few.
-notes = scale(:a4, :minor_pentatonic)
-
-space = fx do
-  wave_shaper mix: 60
-  pitch_shifter pitch: 120 # an octave up
-  echo wet: 80
-end
-
-with_instrument(:lead, synth: synth(:fm, m_volume: 90, c_release: 200), fx: space, volume: 75) do
-  cycle(expand: 4, every: 2, sustain: 0.4, humanize: true) do
-    play notes.first(4)
-    play notes.reverse.first(3), :rest
-    play notes.sample(4)
-    play scale(:a3, :minor_pentatonic, num_octaves: 2).last(4).reverse
+# CHOIR. chord_degree builds a chord on a step of a scale. One effect can be just its name.
+with_instrument(:choir, synth: :spectra_voice, fx: :vocal_filter, volume: 280) do
+  cycle(expand: 4, sustain: 0.9) do
+    %w[I VI III VII].each { |step| play chord_degree(step, :a3, :minor, 3)[1] }
   end
 end
 
-# Outside an instrument, the analog synth plays. Notes can also be MIDI numbers or text, and 0 is a rest.
-cycle(every: 8, sustain: 0.1) { play 81, 0, "E5", 0 }
+# MELODY. One bar on each line. It plays for 4 bars and rests for 4.
+sing = fx do
+  wave_shaper mix: 40
+  vibrato amplitude: 3, freq: 200
+  echo wet: 60, delay: 154 # one beat, in 256ths of a second
+end
+
+with_instrument(:lead, synth: synth(:fm, m_volume: 70, c_release: 120), fx: sing, volume: 80) do
+  cycle(expand: 4, every: 2, sustain: 0.9) do
+    play :a4, :rest, :c5, :rest, :e5, :rest, :d5, :c5
+    play :c5, :rest, :a4, :rest, :rest, :rest, :c5, :d5
+    play :e5, :rest, :d5, :rest, :c5, :rest, :g4, :rest
+    play :d5, :rest, :b4, :rest, :g4, :rest, :rest, :rest
+  end
+end
+
+# Outside an instrument, the analog synth plays. scale is a list of notes: here, a run back to the start.
+cycle(expand: 8, sustain: 0.6) do
+  7.times { play :rest }
+  play scale(:g3, :mixolydian, num_octaves: 2), :rest
+end

@@ -14,6 +14,9 @@ const editor = CodeMirror.fromTextArea($("code"), {
   },
 });
 
+// A song can be inside the link: browser/#code=play%20%3Ac4
+const linkedSong = location.hash.startsWith("#code=") && decodeURIComponent(location.hash.slice(6));
+
 let vm, audio, badLine;
 
 function markMistake(line) {
@@ -76,7 +79,7 @@ async function run() {
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
-    localStorage.setItem("negasonic-song", window.songCode);
+    if (!linkedSong) localStorage.setItem("negasonic-song", window.songCode);
     say(result.instruments.length ? "Playing: " + result.instruments.join(", ") : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
 }
@@ -96,7 +99,7 @@ document.addEventListener("keydown", e => {
 });
 
 const loaded = Promise.all([loadRuby(), get("example.rb").then(r => r.text())]).then(([, example]) => {
-  editor.setValue(localStorage.getItem("negasonic-song") || localStorage.getItem("supersonic-song") || example); // its old name
+  editor.setValue(linkedSong || localStorage.getItem("negasonic-song") || localStorage.getItem("supersonic-song") || example); // its old name
   editor.clearHistory();
   $("run").disabled = $("stop").disabled = false;
   say("Ready");

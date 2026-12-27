@@ -4,12 +4,12 @@ module Negasonic
   # Decides which note plays when. This is what the browser talks to.
   #
   # `run` reads a song and switches to it, `tick` returns the notes that are due soon, and `stop`
-  # fades the song out. They return plain messages that say what SunVox should do and at what time.
+  # ends the notes and lets the effects ring out. They return plain messages that say what SunVox
+  # should do and at what time.
   # Something else has to carry them out: in the browser, that's browser/audio.js.
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
-    FADE = 0.15 # seconds. Shorter than LOOKAHEAD, so the song goes on while it fades out
     TRACKS = 32 # SunVox can play this many cycles at once
 
     def initialize
@@ -38,10 +38,9 @@ module Negasonic
       messages
     end
 
-    def stop
+    def stop(now)
       @song = nil
-      @rack.clear
-      [{ do: "stop", fade: FADE }]
+      [{ do: "stop" }, *@rack.clear(now)]
     end
 
     private

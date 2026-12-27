@@ -57,25 +57,31 @@ test("ends notes", async () => {
 
 const organ = id => ({ do: "build", id, devices: [{ type: "Analog generator", values: [] }] });
 
-test("stop fades out, and then everything is silent and removed", async () => {
-  const { p, play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 }), note(4, { note: 49 })); play(0.3);
-  const before = loudness(play(0.2)); send({ do: "stop", fade: 1 });
-  const fade = [0, 1, 2, 3].map(() => loudness(play(0.25)) / before);
-  [0.77, 0.4, 0.15, 0.03].forEach((level, i) => assert.ok(Math.abs(fade[i] - level) < 0.05, `part ${i}: ${fade[i]}`));
-  play(0.05); assert.equal(p.chains.size, 0); assert.ok(loudness(play(4)) < 0.001);
+test("stop ends the notes at once, including notes not played yet", async () => {
+  const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 }), note(1, { note: 49 })); play(0.3);
+  assert.ok(loudness(play(0.1)) > 0.01); send({ do: "stop" }); play(0.1); assert.ok(loudness(play(2)) < 0.001);
 });
 
-test("a song started during the fade plays on time and at full volume", async () => {
-  const { p, play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 })); play(0.5);
-  const full = loudness(play(0.3)); send({ do: "stop", fade: 2 }); play(0.2);
-  send(organ(2), note(1.3, { id: 2, note: 49, off: 9 }));
-  play(0.15); assert.ok(loudness(play(0.1)) < 0.001); assert.deepEqual([...p.chains.keys()], [2]);
-  play(0.1); assert.ok(Math.abs(loudness(play(0.3)) / full - 1) < 0.1);
+const echo = { do: "build", id: 1, devices: [{ type: "Analog generator", values: [] }, { type: "Echo", values: [[1, 200], [2, 250], [3, 64]] }, { type: "Amplifier", values: [] }] };
+
+test("the effects ring out after stop, and end smoothly", async () => {
+  const { p, play, send } = await start(); send(echo, note(0.1, { note: 49, off: 9 })); play(1);
+  send({ do: "stop" }, { do: "release", id: 1, at: currentTime, fade: 1 }); play(0.1);
+  const parts = [0, 1, 2, 3].map(() => loudness(play(0.2)));
+  assert.ok(parts[0] > 0.005, `starts at ${parts[0]}`);
+  parts.slice(1).forEach((part, i) => assert.ok(part < parts[i], `not quieter: ${parts}`));
+  play(0.05); assert.ok(loudness(play(0.05)) < 0.001); play(0.05); assert.equal(p.chains.size, 0);
+});
+
+test("a song started right after stop plays on time and at full volume", async () => {
+  const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 })); play(0.5);
+  const full = loudness(play(0.3)); send({ do: "stop" }, organ(2), note(1.1, { id: 2, note: 49, off: 9 }));
+  play(0.1); assert.ok(loudness(play(0.15)) < 0.001); play(0.1); assert.ok(Math.abs(loudness(play(0.3)) / full - 1) < 0.1);
 });
 
 test("release removes the modules", async () => {
-  const { p, play, send } = await start(); send(synth, { do: "release", id: 1, at: 0.1 });
-  play(0.05); assert.equal(p.chains.size, 1); play(0.1); assert.equal(p.chains.size, 0);
+  const { p, play, send } = await start(); send(synth, { do: "release", id: 1, at: 0.1, fade: 0.1 });
+  play(0.15); assert.equal(p.chains.size, 1); play(0.1); assert.equal(p.chains.size, 0);
 });
 
 test("reports a module SunVox doesn't have", async () => {

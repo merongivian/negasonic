@@ -19,7 +19,7 @@ module Negasonic
       end
     end
 
-    def release(time) = { do: "release", id: id, at: time }
+    def release(time, fade) = { do: "release", id: id, at: time, fade: fade }
 
     private
 

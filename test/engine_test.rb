@@ -107,7 +107,7 @@ class EngineTest < Minitest::Test
 
   def test_stop
     run!("play 60")
-    assert_equal [{ do: "stop", fade: 0.15 }], engine.stop
+    assert_equal [{ do: "stop" }, { do: "release", id: 1, at: 1, fade: 3 }], engine.stop(1)
     assert_empty engine.tick(10)
   end
 end

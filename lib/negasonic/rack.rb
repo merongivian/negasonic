@@ -3,9 +3,9 @@
 module Negasonic
   # The modules that are loaded in SunVox now, one Chain for each instrument.
   # When a new song arrives, it keeps the chains that only need new settings, builds the missing
-  # ones, and releases the ones that are no longer used after their sound has died away.
+  # ones, and releases the ones that are no longer used, which fade out while their effects ring.
   class Rack
-    TAIL = 4 # seconds that an old sound may ring on after it is replaced
+    TAIL = 3 # seconds that echo and reverb may ring on after an instrument ends
 
     def initialize
       @chains = {}
@@ -19,11 +19,14 @@ module Negasonic
       old = @chains
       @chains = song.instruments.to_h { |name, instrument| [name, chain_for(instrument.devices, old[name])] }
       changes = @chains.flat_map { |name, chain| chain.changes_from(old[name], time) }
-      changes + replaced(old).map { |chain| chain.release(time + TAIL) }
+      changes + replaced(old).map { |chain| chain.release(time, TAIL) }
     end
 
-    # Forgets the chains. browser/audio.js removes them when the song has faded out.
-    def clear = @chains = {}
+    def clear(time)
+      messages = @chains.values.map { |chain| chain.release(time, TAIL) }
+      @chains = {}
+      messages
+    end
 
     private
 

@@ -7,7 +7,7 @@ addEventListener("unhandledrejection",e=>post("/error",String(e.reason?.stack||e
   await x.audioWorklet.addModule("/tap.js"); const tap=new AudioWorkletNode(x,"tap",{channelCount:1,channelCountMode:"explicit"}); node.connect(tap); tap.connect(x.destination);
   const rec=[]; tap.port.onmessage=e=>rec.push(e.data); const marks=[]; const mark=n=>marks.push([n,x.currentTime]);
   await wait(300); log.example=state(); mark("example"); await wait(5000);
-  $("toggle").click(); mark("fading"); await wait(600); mark("stopped"); await wait(500); 
+  $("toggle").click(); mark("ringing"); await wait(3300); mark("stopped"); await wait(500); 
   const kick="bpm 120\nwith_instrument(:d, synth: :drums) { 4.times { play :kick } }\n";
   const ed=negasonic.editor; ed.setValue(kick); ed.execCommand("selectAll"); const key=()=>ed.getInputField().dispatchEvent(new KeyboardEvent("keydown",{key:"/",keyCode:191,metaKey:true,bubbles:true,cancelable:true})); key(); log.commented=ed.getValue(); key(); log.uncommented=ed.getValue()===kick;
   log.kick=await play(kick); mark("kick"); await wait(6000);

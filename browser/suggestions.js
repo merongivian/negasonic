@@ -1,5 +1,6 @@
 // Decides what the editor suggests: the words that fit at the cursor. It reads the code itself, and never runs it.
 const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.\w+|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
+const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const CALLS = ["with_synth", "with_fx", "cycle", "play", "scale", "chord", "chord_degree"];
 
@@ -12,12 +13,13 @@ function callAt(code) {
     const { symbol, key, word, mark, line } = token;
     if (symbol) here.names.push(symbol);
     if (key) { here.keys.push(key); here.key = key; }
-    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets };
+    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets, around: here };
     if (mark === ",") { here.commas++; here.key = null; }
     if (mark === ";" || word === "do" || (line && before.mark !== "," && !here.inBrackets)) here = nothing();
     if (mark && "([{".includes(mark)) {
-      outer.push(here);
-      if (mark === "(" && before.word === here.call) here = { ...here, inBrackets: true };
+      const itsBrackets = mark === "(" && here.call && before.word === here.call;
+      outer.push(itsBrackets ? here.around : here);
+      if (itsBrackets) here = { ...here, inBrackets: true };
       else if (mark === "[" && here.call === "play") here = { ...here, inBrackets: true };
       else if (mark === "{" && before.key && here.call === "with_fx") here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
@@ -26,6 +28,31 @@ function callAt(code) {
     if (!line || before.mark !== ",") before = token;
   }
   return here;
+}
+
+// The synth that plays the notes at the end of the code, from the with_synth around it. Without one, there is none.
+// It follows the blocks: each `do`, `{`, `if` or `def` that hasn't ended yet, with the synth inside it.
+const NEEDS_END = ["if", "unless", "while", "until", "for", "case", "def", "begin"];
+function synthAt(code) {
+  const blocks = []; let next, before = {}, loop = false;
+  const open = synth => { blocks.push(synth); next = undefined; };
+  for (const { groups: token, index } of code.matchAll(TOKEN)) {
+    const { word, mark, symbol, line } = token, inside = blocks.at(-1);
+    if (word === "with_synth") next = { name: null };
+    else if (next && symbol && (before.word === "with_synth" || before.mark === "(")) next.name = symbol;
+    if (word === "do" && !loop) open(next ? next.name : inside);
+    if (word === "do" || line) loop = false;
+    if (mark === "{") open(next && !before.key ? next.name : inside);
+    if (NEEDS_END.includes(word) && opens(code, index)) { open(inside); loop = ["while", "until", "for"].includes(word); }
+    if (word === "end" || mark === "}") blocks.pop();
+    before = token;
+  }
+  return blocks.at(-1);
+}
+// `play :c4 if x` and `def hit = 1` have no `end`.
+function opens(code, index) {
+  const start = code.slice(code.lastIndexOf("\n", index - 1) + 1, index), rest = code.slice(index);
+  return /(^|[=(;|{]|\bdo)\s*$/.test(start) && !/^def\s+[\w.?!]+(\([^)]*\))?\s*=/.test(rest);
 }
 
 // Whether the code ends inside a string or a comment.
@@ -38,12 +65,18 @@ const named = list => list.map(name => ({ name, text: ":" + name }));
 const option = ({ name, about }) => ({ name, about, text: name + ": " });
 const effect = name => ({ name, text: name + ": {  }", about: "effect" });
 
-function afterColon({ call, names, commas }, start, words) {
+const SHORT = ["r", "h"].map(name => ({ name, hidden: true })); // for :rest and :hold. Finished words, but not worth suggesting
+const isDrums = synth => synth === "drums" || synth === "drum_synth";
+
+function afterColon({ call, names, commas }, start, words, code) {
+  const notes = start ? words.notes : []; // too many to show them all
   if (call === "with_synth") return commas === 0 ? named(words.synths) : [];
   if (call === "with_fx") return named(words.effects);
-  if (call === "scale" || call === "chord") return commas === 1 ? named(words[call + "s"]) : [];
-  if (call === "chord_degree") return commas === 2 ? named(words.scales) : [];
-  return call === "play" && start.length > 1 ? named(words.notes) : [];
+  if (call === "scale" || call === "chord") return named([notes, words[call + "s"]][commas] ?? []);
+  if (call === "chord_degree") return named([[], notes, words.scales][commas] ?? []);
+  if (call !== "play") return [];
+  const drums = isDrums(synthAt(code));
+  return drums || start ? [...named([...(drums ? words.drums : notes), ...words.rests]), ...SHORT] : [];
 }
 
 function withoutColon({ call, names, keys, commas }, start, words) {
@@ -56,20 +89,36 @@ function withoutColon({ call, names, keys, commas }, start, words) {
     const effects = start && !(alone && keys.length) ? words.effects.filter(name => !keys.includes(name)).map(effect) : [];
     return alone && commas > 0 ? [...free(own), ...effects] : effects;
   }
-  return start.length > 1 ? words.methods.map(({ name, about }) => ({ name, about, text: name })) : [];
+  return start.length > 1 ? plain(words.methods) : [];
+}
+
+const plain = list => list.map(({ name, about }) => ({ name, about, text: name }));
+
+// After a dot: what a list can do, or `times` for a number. A name could be anything, so it needs a letter first.
+function afterDot(object, start, words) {
+  if (/^\d/.test(object)) return start ? [{ name: "times", text: "times", about: "repeats a block" }] : [];
+  return start || /[)\]]/.test(object) ? plain(words.list_methods) : [];
 }
 
 // What to suggest after `code`, the code before the cursor. The chosen one's text goes from `from` to the cursor.
 // `started` is whether a word is there that needs finishing.
 export function suggest(code, words) {
-  const typing = TYPING.exec(code), nothing = { from: code.length, items: [], started: false };
-  if (!typing || inText(code)) return nothing;
-  const { colon, start } = typing.groups, here = callAt(code.slice(0, typing.index));
+  const nothing = { from: code.length, items: [], started: false };
+  if (inText(code)) return nothing;
+  const method = METHOD.exec(code);
+  if (method) return choose(afterDot(method.groups.object, method.groups.start, words), method.groups.start, code.length - method.groups.start.length);
+  const typing = TYPING.exec(code);
+  if (!typing) return nothing;
+  const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
   if (here.key) return nothing;
-  const fitting = (colon ? afterColon : withoutColon)(here, start, words);
+  return choose((colon ? afterColon : withoutColon)(here, start, words, before), start, typing.index);
+}
+
+// Of the words that fit, the ones that match what is typed.
+function choose(fitting, start, from) {
   const finished = fitting.some(({ name }) => name === start);
-  let items = fitting.filter(({ name }) => name.startsWith(start) && name !== start);
+  let items = fitting.filter(({ name, hidden }) => !hidden && name.startsWith(start) && name !== start);
   // An option can also be found by the middle of its name: reso finds f_resonance.
-  if (!items.length && !finished && start.length > 1) items = fitting.filter(({ name, text }) => name.includes(start) && text.endsWith(": "));
-  return { from: typing.index, items, started: start !== "" && !finished };
+  if (!items.length && !finished && start.length > 1) items = fitting.filter(({ name, text }) => name.includes(start) && text?.endsWith(": "));
+  return { from, items, started: start !== "" && !finished };
 }

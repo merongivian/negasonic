@@ -23,6 +23,22 @@ module Negasonic
       humanize: "true for a little uneven"
     }.freeze
 
+    LIST_METHODS = {
+      reverse: "backwards",
+      shuffle: "in a random order",
+      rotate: "starts from the second",
+      take: "the first ones: take(3)",
+      drop: "without the first ones: drop(3)",
+      first: "the first one",
+      last: "the last one",
+      sample: "one at random",
+      each: "does something with each one",
+      map: "a list with each one changed"
+    }.freeze
+
+    PITCHES = %i[c cs d ds db e eb f fs g gs gb a as ab b bb].freeze
+    OCTAVES = [4, 3, 5, 2, 6, 1, 7, 8].freeze # the ones that every synth can play, from the middle
+
     def to_h
       {
         methods: described(METHODS), cycle_options: described(CYCLE_OPTIONS),
@@ -30,11 +46,14 @@ module Negasonic
         synth_options: SYNTHS.transform_values { |synth| synth_options(synth) },
         effects: EFFECTS.keys, effect_options: EFFECTS.transform_values { |effect| options(effect.controls.values) },
         scales: names(NotesGeneration::Scale::SCALE), chords: names(NotesGeneration::Chord::CHORD_LOOKUP),
-        notes: [*DrumSynth::DRUMS.keys, :rest, :hold]
+        drums: DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes, list_methods: described(LIST_METHODS)
       }
     end
 
     private
+
+    # :c4 and the rest, and then the short ones, such as :c
+    def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
 
     def described(words) = words.map { |name, about| { name: name, about: about } }
 

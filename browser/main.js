@@ -19,9 +19,8 @@ const editor = CodeMirror.fromTextArea($("code"), {
 
 // Suggests names and options while typing. `words` comes from Ruby, once.
 let words;
-const LINES_BEFORE = 50; // enough to find the start of any call
 function hints(cm) {
-  const cursor = cm.getCursor(), before = cm.getRange({ line: Math.max(0, cursor.line - LINES_BEFORE), ch: 0 }, cursor);
+  const cursor = cm.getCursor(), before = cm.getRange({ line: 0, ch: 0 }, cursor);
   const { from, items, started } = suggest(before, words);
   const list = items.map(({ text, about = "" }) => ({
     text, hint: choose,

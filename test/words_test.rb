@@ -4,6 +4,8 @@ require "test_helper"
 
 # The words that the editor suggests.
 class WordsTest < Minitest::Test
+  include SongHelpers
+
   WORDS = Negasonic::Words.new.to_h
 
   # What a song can call, but only the engine uses.
@@ -44,5 +46,24 @@ class WordsTest < Minitest::Test
     assert_includes WORDS[:chords], :minor
   end
 
-  def test_drums_and_rests = assert_equal(%i[kick tom hat open_hat snare rest hold], WORDS[:notes])
+  def test_drums_and_rests
+    assert_equal %i[kick tom hat open_hat snare], WORDS[:drums]
+    (WORDS[:drums] + WORDS[:rests]).each { |name| run!("with_synth(:drums) { play #{name.inspect} }") }
+  end
+
+  def test_every_note_works_on_every_other_synth
+    notes = (WORDS[:notes] + WORDS[:rests]).map(&:inspect).join(", ")
+
+    (WORDS[:synths] - [:drums]).each { |synth| run!("with_synth(:#{synth}) { play #{notes} }") }
+  end
+
+  def test_the_nearest_octave_comes_first
+    assert_equal %i[c4 c3 c5 c2 c6 c1 c7 c8 cs4], WORDS[:notes].first(9)
+  end
+
+  def test_list_methods_work_on_scales_and_lists
+    WORDS[:list_methods].each do |method|
+      ["scale(:c, :major)", "[60, 64]"].each { |list| run!("play 60; #{list}.respond_to?(:#{method[:name]}) or raise") }
+    end
+  end
 end

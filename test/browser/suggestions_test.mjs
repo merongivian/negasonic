@@ -14,7 +14,8 @@ cases("names of synths, effects, scales and chords", [
   ["with_fx :eq, :rev|", ["reverb"]],
   ["play scale(:c4, :minor_p|", ["minor_pentatonic"]],
   ["chord(:a3, :maj|", words.chords.filter(name => name.startsWith("maj") && name !== "maj")],
-  ["scale(:|", []], // the first note
+  ["play scale(:c4, :major), :minor_p|", []],
+  ["play chord(:c4, :major), scale(:c4, :minor_p|", ["minor_pentatonic"]],
   ["chord_degree(:i, :a3, :dor|", ["dorian"]],
 ]);
 
@@ -48,16 +49,54 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize"]);
 });
 
-cases("methods and drums, after two letters", [
+cases("methods, after two letters", [
   ["wi|", ["with_synth", "with_fx"]],
   ["with_fx(:eq) { pl|", ["play"]],
   ["with_synth :fm do\n  cy|", ["cycle"]],
   ["w|", []],
-  ["with_synth(:drums) { play :ki|", ["kick"]],
-  ["play :kick, [:op|", ["open_hat"]],
-  ["play :r|", []],
   ["play sc|", ["scale"]],
 ]);
+
+const DRUMS = ["kick", "tom", "hat", "open_hat", "snare", "rest", "hold"], C = ["c4", "c3", "c5", "c2", "c6", "c1", "c7", "c8"];
+const drums = code => [code + "play :|", DRUMS], notes = code => [code + "play :sna|", []];
+
+cases("drums inside with_synth :drums, and notes everywhere else", [
+  drums("with_synth :drums do\n  "), drums("with_synth(:drums) { "), drums("with_synth :drum_synth, volume: 50 do\n"),
+  drums("with_synth :drums do\n  cycle do\n    play :kick\n    "), drums("with_synth :drums do\n  4.times { play :kick }\n  "),
+  drums("with_synth :drums do\n  if rand > 0.5\n    play :hat\n  end\n  play :hat if rand > 0.5\n  "),
+  drums("with_synth :drums do\n  beat = if true\n    1\n  end\n  def hit = 1\n  def two\n    2\n  end\n  while rand > 0.5 do\n    1\n  end\n  "),
+  drums("with_synth :drums do\n  with_fx reverb: { wet: 50 } do\n    "), drums("with_synth :fm do\n  with_synth(:drums) { "),
+  drums("with_synth :drums do\n  # end\n  puts 'end'\n  "),
+  notes(""), notes("with_synth :fm do\n  "), notes("with_synth :drums do\n  play :kick\nend\n"), notes("with_synth(:drums) { play :kick }\n"),
+  notes("with_synth(:drums) { with_synth(:fm) { "), notes("with_synth(sound) { "), notes("with_synth(:drums) { with_synth(sound) { "),
+  ["with_synth(:drums) { play :kick, [:op|", ["open_hat"]],
+  ["with_synth(:drums) { play :c|", []],
+]);
+
+cases("notes, after a letter", [
+  ["play :|", []],
+  ["with_synth(:fm) { play :c4, [:g4|", []],
+  ["play :re|", ["rest"]],
+  ["scale(:gs|", ["gs4", "gs3", "gs5", "gs2", "gs6", "gs1", "gs7", "gs8"]], ["scale(:re|", []],
+  ["with_synth(:drums) { play scale(:gs|", ["gs4", "gs3", "gs5", "gs2", "gs6", "gs1", "gs7", "gs8"]],
+  ["chord_degree(:i, :bb|", ["bb4", "bb3", "bb5", "bb2", "bb6", "bb1", "bb7", "bb8"]],
+]);
+
+test("the nearest octave comes first, and short names are finished", () => {
+  const typed = code => [names(code).slice(0, 8), at(code).started];
+  assert.deepEqual(typed("play :c|"), [C, false]);
+  for (const letter of "abcdefg") assert.equal(names(`play :${letter}|`)[0], letter + "4");
+  assert.deepEqual([at("play :r|").started, at("play :h|").started, at("play :c4|").started], [false, false, false]);
+});
+
+test("methods of a list", () => {
+  const all = words.list_methods.map(method => method.name);
+  for (const code of ["scale(:c4, :major).|", "play chord(:c4, :major).|", "[:c4, :e4].|"]) assert.deepEqual(names(code), all, code);
+  assert.deepEqual(names("play notes.rev|"), ["reverse"]);
+  assert.deepEqual(names("4.ti|"), ["times"]);
+  assert.deepEqual([names("notes.|"), names("0.|"), names("4.|"), names("4.rev|"), names("play(0.5|")], [[], [], [], [], []]);
+  const { from, items } = at("[:c4].rev|"); assert.deepEqual([from, items[0].text], [6, "reverse"]);
+});
 
 cases("nothing where it would get in the way", [
   ["|", []], ["play |", []], ["play :c4, |", []], ["play :c4\n|", []],
@@ -66,7 +105,7 @@ cases("nothing where it would get in the way", [
   ["with_fx :reverb do\n  |", []], ["with_fx(:reverb) { |", []],
   ["# with_fx :re|", []], ["puts \"with_fx :re|", []], ["puts \"# with\"; with_fx :rev|", ["reverb"]],
   ["with_synth :nope, |", []],
-  ["notes.wi|", []], ["x = wit|", ["with_synth", "with_fx"]],
+  ["notes.wi|", []], ["wait..re|", []], ["x = wit|", ["with_synth", "with_fx"]],
   ["with_fx :reverb, wet: rand(|", []],
 ]);
 

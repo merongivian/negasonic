@@ -40,11 +40,12 @@ module Negasonic
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
-      # Or through several, with the outer ones first: with_fx(reverb: { wet: 80 }, echo: {}) { play :c4 }
-      def with_fx(name = nil, **settings, &block)
+      # Or through several, with the outer ones first: with_fx(:reverb, echo: { wet: 80 }) { play :c4 }
+      def with_fx(*names, **settings, &block)
         raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
 
-        effects = name ? { name => settings } : settings
+        one = names.one? && settings.values.grep(Hash).empty?
+        effects = one ? [[names.first, settings]] : [*names.product([{}]), *settings]
         within(effect: effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }, &block)
       end
 

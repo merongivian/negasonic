@@ -3,9 +3,9 @@
 bpm 100
 
 # DRUMS. with_fx sends everything inside it through effects. The last effect comes first: here, the
-# drums go to the compressor, and then to the eq. {} means the effect's usual settings.
+# drums go to the compressor, and then to the eq. The eq keeps its usual settings.
 # Every `play` takes an equal share of the bar, and notes in one `play` split that share.
-with_fx eq: {}, compressor: { volume: 333 } do
+with_fx :eq, compressor: { volume: 333 } do
   with_synth :drums do
     4.times { play :kick }
 
@@ -34,8 +34,7 @@ with_fx eq: {}, compressor: { volume: 333 } do
 end
 
 # A synth's settings go after its name. `volume` is in percent.
-with_fx dc_blocker: {},
-        pitch_shifter: { pitch: -60 } do # half an octave down
+with_fx :dc_blocker, pitch_shifter: { pitch: -60 } do # half an octave down
   with_synth :kicker, volume: 150 do
     cycle(every: 4) { play :a1, :rest, :rest, :rest }
   end

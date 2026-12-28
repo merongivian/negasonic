@@ -39,15 +39,24 @@ class BlocksTest < Minitest::Test
   end
 
   def test_several_effects_are_like_nested_ones
-    several = "with_fx(reverb: { wet: 9 }, echo: {}) { with_synth(:fm) { play 60 } }"
-    nested = "with_fx(:reverb, wet: 9) { with_fx(:echo) { with_synth(:fm) { play 60 } } }"
+    several = "with_fx(reverb: { wet: 9 }, echo: { wet: 7 }) { with_synth(:fm) { play 60 } }"
+    nested = "with_fx(:reverb, wet: 9) { with_fx(:echo, wet: 7) { with_synth(:fm) { play 60 } } }"
     assert_equal ["FM > Echo > Reverb"], paths(several)
     assert_equal added(nested), added(several)
   end
 
+  def test_several_effects_by_name
+    assert_equal ["FM > Echo > Echo > Reverb"], paths("with_fx(:reverb, :echo, :echo) { with_synth(:fm) { play 60 } }")
+  end
+
+  def test_effects_with_and_without_settings
+    several = "with_fx(:reverb, echo: { wet: 7 }) { play 60 }"
+    assert_equal added("with_fx(:reverb) { with_fx(:echo, wet: 7) { play 60 } }"), added(several)
+  end
+
   def test_suggests_an_effect_among_several
     assert_equal "key not found: :ecko (KeyError)\nDid you mean?  :echo",
-                 error_from("with_fx(reverb: {}, ecko: {}) { play 60 }")[:error]
+                 error_from("with_fx(:reverb, :ecko) { play 60 }")[:error]
   end
 
   def test_an_effect_inside_a_synth

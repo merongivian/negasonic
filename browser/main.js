@@ -120,10 +120,10 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined. Blocks turn purple and underlined when they start over, and fade.
+// note sounds, the text of its marks is underlined. Cycles with expand or every turn purple when they start over, and fade.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
-const FADE = 0.6; // seconds that a with_synth, with_fx or cycle takes to fade after it starts over
+const FADE = 0.6; // seconds that a long cycle takes to fade after it starts over
 const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
 
 function markPlaces(ranges) {

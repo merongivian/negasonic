@@ -8,24 +8,28 @@ module Negasonic
   class SongText
     # A call made by the song, such as `cycle(every: 2)`. `id` is Ruby's number for it. For a `play`,
     # `argument` says which of its notes.
-    Call = Data.define(:line, :name, :id, :argument) do
-      # Whether it holds cycles, instead of following the notes.
-      def block? = %i[with_synth with_fx cycle].include?(name)
-    end
+    Call = Data.define(:line, :name, :id, :argument)
 
     # A value in a list, such as the 60 in [60, 64]. `places` are its own, and those of the brackets around it.
-    Listed = Data.define(:places) do
-      def block? = false
-    end
+    Listed = Data.define(:places)
     LISTED = %i[INTEGER SYM STR].freeze
 
-    # The song's calls that led to calling `method`, from its `caller_locations`.
+    # They hold the parts of a song, and sound for as long as any note inside.
+    BLOCKS = %i[with_synth with_fx cycle].freeze
+
+    # The song's calls that led to calling `method`, from its `caller_locations`, without the blocks around it.
     def self.calls(method, locations)
+      call, *around = all_calls(method, locations)
+      [call, *around.reject { |outer| BLOCKS.include?(outer.name) }].compact
+    end
+
+    def self.all_calls(method, locations)
       names = [method, *locations.map { |location| location.base_label.to_sym }]
       locations.zip(names).select { |location, _| location.path == "song" }.map do |location, name|
         Call.new(location.lineno, name, RubyVM::AbstractSyntaxTree.node_id_for_backtrace_location(location), nil)
       end
     end
+    private_class_method :all_calls
 
     def initialize(code)
       @lines = code.lines
@@ -97,7 +101,7 @@ module Negasonic
 
     def code_of(call, node)
       ends = block_ends(node)
-      call.block? ? @places.first_and_last(node, ends) : [*pieces(node, call.argument), *ends]
+      call.name == :cycle ? @places.first_and_last(node, ends) : [*pieces(node, call.argument), *ends]
     end
 
     def block_ends(call) = @blocks.key?(call.node_id) ? @places.block_ends(@blocks[call.node_id]) : []

@@ -81,16 +81,15 @@ module Negasonic
       messages
     end
 
-    # Tells the editor which blocks start over.
+    # Tells the editor which long cycles start over.
     def starts
-      blocks = @song.cycles.select { |cycle| cycle.starts_in?(@number) }.flat_map(&:blocks)
-      blocks.empty? ? [] : [{ do: "start", at: @next_start, written: written(blocks) }]
+      calls = @song.cycles.select { |cycle| cycle.starts_over?(@number) }.filter_map(&:call)
+      calls.empty? ? [] : [{ do: "start", at: @next_start, written: written(calls) }]
     end
 
     def notes(cycle)
       cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-        calls = message[:calls].reject(&:block?)
-        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(calls) }
+        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
       end
     end
 

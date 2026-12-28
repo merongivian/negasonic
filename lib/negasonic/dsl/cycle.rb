@@ -24,7 +24,11 @@ module Negasonic
 
       attr_accessor :track
 
-      def initialize(**)
+      # The song's `cycle` call that made it, if one did.
+      attr_reader :call
+
+      def initialize(call: nil, **)
+        @call = call
         @options = CycleOptions.new(**)
         @slots = []
       end
@@ -56,11 +60,11 @@ module Negasonic
         steps_to_play(phase).map { |step| message(step, pattern_start, length) }
       end
 
-      # Whether cycle `number` is the first one of the pattern.
-      def starts_in?(number) = plays_in?(number) && (number % @options.expand).zero?
-
-      # The with_synth, with_fx and cycle blocks around its notes. They stay the same while it plays.
-      def blocks = @blocks ||= calls.uniq.select(&:block?)
+      # Whether it starts over in cycle `number`. If it does so in every one, that says nothing.
+      def starts_over?(number)
+        every = @options.expand * @options.every
+        every > 1 && (number % every).zero?
+      end
 
       private
 

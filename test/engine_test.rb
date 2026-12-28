@@ -13,7 +13,7 @@ class EngineTest < Minitest::Test
     refute run!("play 60")[:silent]
   end
 
-  # The bars, counted from 0, in which a block starts: with_synth, with_fx or cycle.
+  # The bars, counted from 0, in which a long cycle starts over.
   def bars_that_start(code, bars = 8)
     @engine = nil
     start = run!("bpm 120\n#{code}")[:startsAt]
@@ -21,20 +21,17 @@ class EngineTest < Minitest::Test
     messages.select { |message| message[:do] == "start" }.map { |message| ((message[:at] - start) / CYCLE).round }
   end
 
-  def test_blocks_start_with_their_cycles
-    assert_equal [0, 1, 2], bars_that_start("with_synth(:fm) { play 60 }", 3)
+  def test_long_cycles_start_over
     assert_equal [0, 4], bars_that_start("with_fx(:eq) { cycle(expand: 4) { play 60 } }")
     assert_equal [0, 2, 4, 6], bars_that_start("cycle(every: 2) { play 60 }")
+    assert_equal [0, 4], bars_that_start("cycle(expand: 2, every: 2) { play 60 }")
     assert_equal [0, 3, 4, 6], bars_that_start("cycle(expand: 4) { play 60 }; cycle(every: 3) { play 60 }", 7)
   end
 
-  def test_a_song_without_blocks_has_no_starts = assert_empty(bars_that_start("2.times { play 60 }"))
-
-  def test_blocks_that_start_together_come_once
-    start = run!("with_fx(:eq) { with_synth(:fm) { play 60 }; cycle { play 60 } }")[:startsAt]
-    starts = engine.tick(start).select { |message| message[:do] == "start" }
-
-    assert_equal([6], starts.map { |message| message[:written].uniq.size })
+  def test_what_plays_every_bar_does_not_start_over
+    ["2.times { play 60 }", "with_fx(:eq) { with_synth(:fm) { play 60 } }", "cycle(sustain: 1) { play 60 }",
+     "cycle(expand: 1, every: 1) { play 60 }", "cycle(every: 2) { with_synth(:fm) { play 60 } }"]
+      .each { |code| assert_empty bars_that_start(code), code }
   end
 
   def test_new_code_starts_on_the_next_cycle

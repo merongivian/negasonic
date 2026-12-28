@@ -53,7 +53,7 @@ module Negasonic
       def cycle(**, &block)
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
-        cycle = add_cycle(**)
+        cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **)
         within(cycle: cycle, &block)
         cycle.rehearse
       end
@@ -61,7 +61,7 @@ module Negasonic
       def play(*notes) = @scope.cycle.play(synth, notes, SongText.calls(:play, caller_locations))
 
       def cycles = @cycles.reject(&:empty?)
-      def calls = cycles.flat_map(&:calls).uniq
+      def calls = [*@cycles.filter_map(&:call), *cycles.flat_map(&:calls)].uniq
 
       # In seconds.
       def cycle_length = BEATS_PER_CYCLE * 60.0 / @tempo

@@ -12,7 +12,7 @@ module Negasonic
     def initialize(name, type, controls, note_offset: 0, envelope: nil)
       super(name, type, controls)
       @note_offset = note_offset
-      %i[attack release].each { |one| @controls[one] = @controls[:"#{envelope}_#{one}"].with(name: one) } if envelope
+      %i[attack release].each { |one| @controls[one] = @controls[:"#{envelope}_#{one}"].called(one) } if envelope
     end
 
     def sunvox_note(note)

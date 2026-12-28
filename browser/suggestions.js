@@ -86,6 +86,13 @@ function withoutColon(here, start, words, code) {
   return start.length > 1 ? plain(words.methods) : [];
 }
 
+// What a setting can be, if its values have names: :saw for a waveform, or true and false.
+function valuesFor({ call, names, key }, words) {
+  const options = call === "cycle" ? words.cycle_options : (call === "with_synth" ? words.synth_options : words.effect_options)[names[0]] ?? [];
+  const values = options.find(({ name }) => name === key)?.values ?? [];
+  return values.map(value => typeof value === "string" ? { name: value, text: ":" + value } : { name: String(value), text: String(value) });
+}
+
 const plain = list => list.map(({ name, about }) => ({ name, about, text: name }));
 
 // After a dot: what a list can do, or `times` for a number. A name could be anything, so it needs a letter first.
@@ -105,7 +112,7 @@ export function suggest(code, words) {
   if (!typing) return nothing;
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
   if (here.call === "with_synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
-  if (here.key) return nothing;
+  if (here.key) return new RegExp(`\\b${here.key}:\\s*$`).test(before) ? choose(valuesFor(here, words), start, typing.index) : nothing;
   return choose((colon ? afterColon : withoutColon)(here, start, words, before), start, typing.index);
 }
 

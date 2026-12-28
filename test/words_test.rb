@@ -29,8 +29,17 @@ class WordsTest < Minitest::Test
   end
 
   def test_what_is_on_or_off_says_so
-    assert_equal "0 or 1 (false or true), normally 0", options(:effect_options, :reverb)[:freeze]
+    assert_equal "true or false, normally false", options(:effect_options, :reverb)[:freeze]
+    assert_equal [true, false], values(:effect_options, :reverb, :freeze)
   end
+
+  def test_the_names_of_the_values
+    assert_equal "normally :triangle", options(:synth_options, :generator)[:waveform]
+    assert_equal %i[triangle square sin], values(:synth_options, :kicker, :waveform)
+    assert_nil values(:effect_options, :reverb, :wet)
+  end
+
+  def values(list, name, option) = WORDS[list][name].find { |one| one[:name] == option }[:values]
 
   # with_synth has a volume of its own, in place of SunVox's.
   def test_the_options_of_a_synth

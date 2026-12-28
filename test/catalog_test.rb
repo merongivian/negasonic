@@ -25,10 +25,55 @@ class CatalogTest < Minitest::Test
     assert_equal('wet must be a number from 0 to 256, not "loud"', message_from { wet.check("loud") })
   end
 
-  def test_what_is_on_or_off_also_takes_true_and_false
-    freeze, wet = EFFECTS.fetch(:reverb).controls.values_at(:freeze, :wet)
+  def test_values_can_have_sunvox_names
+    waveform = SYNTHS.fetch(:generator).controls.fetch(:waveform)
 
-    assert_equal([1, 0, 1, 0], [true, false, 1, 0].map { |value| freeze.check(value) })
+    assert_equal %i[triangle saw square noise drawn sin hsin asin psin], waveform.names
+    assert_equal([1, 1, 5], [:saw, 1, :sin].map { |value| waveform.check(value) })
+  end
+
+  def test_names_belong_to_their_own_module
+    assert_equal %i[lp hp bp notch], names(EFFECTS[:filter], :type)
+    assert_equal %i[amplitude panning], names(EFFECTS[:lfo], :type)
+    assert_equal %i[stereo mono], names(SYNTHS[:generator], :mode)
+    assert_equal %i[hq hq_mono lq lq_mono], names(EFFECTS[:reverb], :mode)
+  end
+
+  def names(sunvox_module, control) = sunvox_module.controls.fetch(control).names
+
+  def test_every_value_has_a_name_of_its_own_that_a_song_can_write
+    assert_operator named_controls.size, :>, 90
+    named_controls.each do |control|
+      assert_equal control.range.to_a, control.names.map { |name| control.check(name) }, control.name
+      assert_empty control.names.grep_v(/\A[a-z]\w*\z/), control.name
+    end
+  end
+
+  def named_controls
+    controls = [*SYNTHS.values, *EFFECTS.values].flat_map { |one| one.controls.values }
+    controls.reject { |control| control.names.empty? }
+  end
+
+  def test_a_name_from_a_list_of_the_song
+    assert_equal 1, SYNTHS.fetch(:generator).controls.fetch(:waveform).check(WrittenNote.new(:saw, []))
+  end
+
+  def test_an_unknown_name_shows_the_ones_there_are
+    vowel = EFFECTS.fetch(:vocal_filter).controls.fetch(:vowel1)
+
+    [:y, 1.5].each do |wrong|
+      message = message_from { vowel.check(wrong) }
+
+      assert_equal "vowel1 must be :a, :e, :i, :o, :u or a number from 0 to 4, not #{wrong.inspect}", message
+    end
+  end
+
+  def test_what_can_be_on_or_off_also_takes_true_and_false
+    freeze, wet, filter = EFFECTS.fetch(:reverb).controls.values_at(:freeze, :wet, :all_pass_filter)
+
+    assert_equal([1, 0, 1, 0, 1, 0], [true, false, 1, 0, :on, :off].map { |value| freeze.check(value) })
+    assert_equal([1, 0, 2], [true, false, :on_improved].map { |value| filter.check(value) })
+    assert_equal("freeze must be true, false, 1 or 0, not 0.5", message_from { freeze.check(0.5) })
     assert_equal("wet must be a number from 0 to 256, not true", message_from { wet.check(true) })
   end
 

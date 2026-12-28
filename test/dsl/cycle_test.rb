@@ -97,6 +97,13 @@ class CycleTest < Minitest::Test
                  lengths("[1, 0.5].each { |share| play 60, sustain: share }"))
   end
 
+  def test_sustain_and_probability_take_true_and_false
+    assert_equal(lengths("play 60, sustain: 1"), lengths("play 60, sustain: true"))
+    assert_equal([[0, 0]], lengths("play 60, sustain: false"))
+    assert_equal(lengths("cycle(sustain: 1) { play 60 }"), lengths("cycle(sustain: true) { play 60 }"))
+    assert_equal([0, 1], [false, true].map { |on| notes("cycle(probability: #{on}) { play 60 }").size })
+  end
+
   def test_a_sustain_of_the_wrong_kind_is_a_mistake
     assert_equal 2, error_from("play 60\nplay 64, sustain: 'long'")[:line]
   end

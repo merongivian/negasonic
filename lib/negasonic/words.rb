@@ -58,7 +58,7 @@ module Negasonic
 
     def to_h
       {
-        methods: described(METHODS), cycle_options: described(CYCLE_OPTIONS), play_options: described(PLAY_OPTIONS),
+        methods: described(METHODS), cycle_options: cycle_options, play_options: described(PLAY_OPTIONS),
         synths: SYNTHS.invert.values, # the short names, such as :analog
         synth_options: SYNTHS.transform_values { |synth| synth_options(synth) },
         effects: EFFECTS.keys, effect_options: EFFECTS.transform_values { |effect| options(effect.controls.values) },
@@ -80,13 +80,30 @@ module Negasonic
     # :c4 and the rest, and then the short ones, such as :c
     def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
 
+    def cycle_options
+      described(CYCLE_OPTIONS).map { |option| option[:name] == :humanize ? { **option, values: [true, false] } : option }
+    end
+
     def described(words) = words.map { |name, about| { name: name, about: about } }
 
     def options(controls)
       controls.map do |control|
-        values = control.on_or_off? ? "0 or 1 (false or true)" : "#{control.range.min} to #{control.range.max}"
-        { name: control.name, about: "#{values}, normally #{control.default}" }
+        { name: control.name, about: about(control), values: values(control) }.compact
       end
+    end
+
+    # The ones to choose from, if they have names.
+    def values(control)
+      return [true, false] if control.on_or_off?
+
+      control.names unless control.names.empty?
+    end
+
+    def about(control)
+      return "true or false, normally #{control.default == 1}" if control.on_or_off?
+      return "normally #{control.names[control.default].inspect}" unless control.names.empty?
+
+      "#{control.range.min} to #{control.range.max}, normally #{control.default}"
     end
 
     # Its volume is with_synth's, and not SunVox's. So is fx.

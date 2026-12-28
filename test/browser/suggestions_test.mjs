@@ -172,3 +172,10 @@ cases("the options of a play", [
   ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["with_synth(:fm) { play [:c4, :e4], rel|", ["release"]],
   ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["with_synth(:drums) { play :kick, re|", []], ["with_synth(:drums) { play :kick, su|", ["sustain"]],
 ]);
+
+cases("the names of a value", [
+  ["with_synth(:kicker, waveform: |", ["triangle", "square", "sin"]], ["with_synth(:kicker, waveform: :s|", ["square", "sin"]], ["with_synth :kicker, waveform: sq|", ["square"]],
+  ["with_fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["with_fx reverb: { freeze: |", ["true", "false"]], ["with_synth(:fm, fx: { filter: { type: :n|", ["notch"]],
+  ["with_synth(:kicker, waveform: :sin |", []], ["with_fx :reverb, wet: |", []], ["with_fx :reverb, freeze: true|", []],
+  ["cycle(humanize: |", ["true", "false"]], ["cycle(expand: 2, humanize: t|", ["true"]], ["cycle(expand: |", []],
+]);

@@ -4,6 +4,7 @@
 # It has no dependencies, so it runs in the browser too. browser/main.js loads the files listed here.
 require_relative "negasonic/version"
 require_relative "negasonic/song_error"
+require_relative "negasonic/control"
 require_relative "negasonic/sunvox_module"
 require_relative "negasonic/synth"
 require_relative "negasonic/device"

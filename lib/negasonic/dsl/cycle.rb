@@ -39,7 +39,8 @@ module Negasonic
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
         play, *around = calls
-        step = Step.new(0, 1 * (sustain || @options.sustain), synth, nil, nil)
+        sustain = @options.sustain if sustain.nil?
+        step = Step.new(0, 1 * share(sustain), synth, nil, nil)
         @slots << notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end
@@ -86,7 +87,7 @@ module Negasonic
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
       def steps_to_play(phase)
-        all_steps.select { |step| step.position.floor == phase && sounds?(step) && rand < @options.probability }
+        all_steps.select { |step| step.position.floor == phase && sounds?(step) && rand < share(@options.probability) }
       end
 
       def all_steps = hold(spread(@slots, 0, Rational(@options.expand, 1)))
@@ -117,6 +118,9 @@ module Negasonic
         { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f,
           synth: step.synth, calls: step.calls }
       end
+
+      # An option from 0 to 1 can also be true or false.
+      def share(value) = { true => 1, false => 0 }.fetch(value, value)
 
       # In Ruby, 0 counts as true.
       def humanize? = @options.humanize && @options.humanize != 0

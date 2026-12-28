@@ -43,7 +43,7 @@ end
 
 # BASS
 with_fx filter: { freq: 700, resonance: 100 }, distortion: { power: 20 } do
-  with_synth :analog, waveform: 1 do
+  with_synth :analog, waveform: :saw do
     # sustain: how much of its share each note sounds for.
     cycle(expand: 4, sustain: 0.7) do
       # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
@@ -65,7 +65,7 @@ chords = [
 # For notes at the same time, give each one its own cycle.
 with_fx amplifier: { stereo_width: 200 },
         reverb: { wet: 60, room_size: 40 },
-        lfo: { freq: 20, type: 1, amplitude: 60 },
+        lfo: { freq: 20, type: :panning, amplitude: 60 },
         flanger: { wet: 50 } do
   with_synth :generator, attack: 40, release: 60, volume: 30 do
     3.times do |voice|
@@ -75,7 +75,7 @@ with_fx amplifier: { stereo_width: 200 },
 end
 
 # ARPEGGIO. At 100 bpm a beat lasts 600 milliseconds, so these echoes land on the beat.
-with_fx delay: { wet: 90, delay_unit: 1, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
+with_fx delay: { wet: 90, delay_unit: :ms, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
         filter_pro: { freq: 4000 } do
   with_synth :fmx, volume: 45 do
     cycle(expand: 4, sustain: 0.4) do

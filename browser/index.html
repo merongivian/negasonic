@@ -12,7 +12,8 @@
   button:focus-visible { outline: 2px solid #e8e6e1; outline-offset: 2px; }
   svg { width: 24px; height: 24px; fill: currentColor; }
   button:not(.playing) .stop, button.playing .play { display: none; }
-  #update { background: #2c3038; color: #f0b429; }
+  #update { background: #2c3038; color: #a5abb8; }
+  #update.changed { color: #f0b429; }
   #update:enabled:hover { background: #3a404b; }
   button:disabled { opacity: .4; cursor: default; }
   #status { margin-left: 8px; color: #a5abb8; white-space: pre-wrap; }
@@ -35,6 +36,7 @@
   .cm-s-default .cm-error { color: #ff8f7a; }
   div.CodeMirror span.CodeMirror-matchingbracket { color: inherit; outline: 1px solid #7d8492; }
   .mistake { background: #4a2422; }
+  .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
   .cm-s-default .sounding[class*="cm-"]:not(.cm-operator, .cm-comment) { color: #ffcf3f; text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 </style>

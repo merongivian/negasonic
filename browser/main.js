@@ -37,14 +37,23 @@ function setPlaying(value) {
   $("toggle").title = playing ? "Stop (Cmd or Ctrl + .)" : "Play (Cmd or Ctrl + Enter)";
   offerUpdate();
 }
-// Update is for when the code isn't what is playing.
-function offerUpdate() { $("update").disabled = !playing || editor.getValue() === playedSong; }
+// Update works whenever a song plays, and turns yellow when the code isn't what is playing.
+function offerUpdate() {
+  $("update").disabled = !playing;
+  $("update").classList.toggle("changed", playing && editor.getValue() !== playedSong);
+}
 
 function markMistake(line) {
   if (badLine) editor.removeLineClass(badLine, "background", "mistake");
   badLine = line && editor.addLineClass(line - 1, "background", "mistake");
 }
 editor.on("change", () => { markMistake(null); offerUpdate(); });
+
+// Like Strudel, the whole song lights up for a moment when its code is loaded.
+function flash() {
+  const mark = editor.markText({ line: 0, ch: 0 }, { line: editor.lineCount(), ch: 0 }, { className: "flash" });
+  setTimeout(() => mark.clear(), 200);
+}
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
 // note sounds, the text of its marks is underlined.
@@ -134,6 +143,7 @@ async function run() {
     markPlaces(result.places);
     playedSong = window.songCode;
     setPlaying(true);
+    flash();
     say(result.instruments.length ? "" : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
 }

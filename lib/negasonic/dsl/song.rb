@@ -33,10 +33,12 @@ module Negasonic
       end
 
       # Plays the notes in the block with a synth, in a cycle of their own: with_synth(:fm, volume: 80) { play :c4 }
-      def with_synth(name, volume: 100, **settings, &block)
+      # Its effects go from left to right: with_synth(:fm, fx: [:distortion, reverb: { wet: 80 }]) { play :c4 }
+      def with_synth(name, volume: 100, fx: [], **settings, &block)
         raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
 
-        within(synth: SYNTHS.fetch(name).with(settings, volume: volume), cycle: add_cycle, &block)
+        synth = SYNTHS.fetch(name).with(settings, volume: volume)
+        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: add_cycle, &block)
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
@@ -45,8 +47,7 @@ module Negasonic
         raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
 
         one = names.one? && settings.values.grep(Hash).empty?
-        effects = one ? [[names.first, settings]] : [*names.product([{}]), *settings]
-        within(effect: effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }, &block)
+        within(effect: add_effects(one ? [[names.first, settings]] : effects_in([*names, settings])), &block)
       end
 
       def cycle(**, &block)
@@ -76,6 +77,12 @@ module Negasonic
       end
 
       def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
+
+      # Each effect with its settings: [:eq, { echo: { wet: 80 } }] is [[:eq, {}], [:echo, { wet: 80 }]].
+      def effects_in(list) = [list].flatten.flat_map { |fx| fx.is_a?(Hash) ? fx.to_a : [[fx, {}]] }
+
+      # The outer ones first.
+      def add_effects(effects) = effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }
 
       def add_effect(name, settings, outer)
         EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }

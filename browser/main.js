@@ -48,6 +48,7 @@ function hints(cm) {
 // After `reverb: {  }`, the cursor goes between the braces, where reverb's options come next.
 function choose(cm, { from, to }, { text }) {
   cm.replaceRange(text, from, to, "complete");
+  if (text === "fx: ") setTimeout(showSuggestions);
   if (text.endsWith("{  }")) { cm.setCursor({ line: from.line, ch: from.ch + text.length - 2 }); setTimeout(showSuggestions); }
 }
 // Enter finishes a word that was started, or takes one chosen with the arrows. Otherwise it makes a new line.

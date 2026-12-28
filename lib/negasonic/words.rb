@@ -80,9 +80,10 @@ module Negasonic
       end
     end
 
-    # Its volume is with_synth's, and not SunVox's.
+    # Its volume is with_synth's, and not SunVox's. So is fx.
     def synth_options(synth)
       [{ name: :volume, about: "percent, 0 to #{Device::LOUDEST}, normally 100" },
+       { name: :fx, about: "its effects: :reverb or [:echo, :reverb]" },
        *options(synth.controls.except(:volume).values)]
     end
 

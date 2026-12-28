@@ -59,6 +59,31 @@ class BlocksTest < Minitest::Test
                  error_from("with_fx(:reverb, :ecko) { play 60 }")[:error]
   end
 
+  def test_a_synth_with_effects_goes_through_them_from_left_to_right
+    assert_equal ["FM > Distortion > Reverb"], paths("with_synth(:fm, fx: [:distortion, :reverb]) { play 60 }")
+    assert_equal ["FM > Echo"], paths("with_synth(:fm, fx: :echo) { play 60 }")
+    assert_equal ["FM"], paths("with_synth(:fm, fx: []) { play 60 }")
+  end
+
+  def test_the_effects_of_a_synth_with_settings
+    nested = added("with_fx(:reverb, wet: 9) { with_fx(:echo, wet: 7) { with_synth(:fm, volume: 50) { play 60 } } }")
+
+    ["{ echo: { wet: 7 }, reverb: { wet: 9 } }", "[echo: { wet: 7 }, reverb: { wet: 9 }]"].each do |fx|
+      assert_equal nested, added("with_synth(:fm, volume: 50, fx: #{fx}) { play 60 }")
+    end
+    assert_equal ["FM > Echo > Reverb"], paths("with_synth(:fm, fx: [:echo, reverb: { wet: 9 }]) { play 60 }")
+  end
+
+  def test_the_effects_of_a_synth_come_before_the_ones_around_it
+    assert_equal ["FM > Echo > Reverb"], paths("with_fx(:reverb) { with_synth(:fm, fx: :echo) { play 60 } }")
+    assert_equal ["Analog generator", "FM > Echo"], paths("with_synth(:fm, fx: :echo) { play 60 }; play 60").sort
+  end
+
+  def test_suggests_an_effect_of_a_synth
+    assert_equal "key not found: :ecko (KeyError)\nDid you mean?  :echo",
+                 error_from("with_synth(:fm, fx: [:ecko]) { play 60 }")[:error]
+  end
+
   def test_an_effect_inside_a_synth
     assert_equal ["FM > Echo"], paths("with_synth(:fm) { with_fx(:echo) { play 60 } }")
   end

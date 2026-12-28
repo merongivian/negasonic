@@ -41,6 +41,27 @@ cases("options", [
   ["cycle(expand: 2, |) do", ["every", "sustain", "probability", "humanize"]],
 ]);
 
+const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
+
+cases("the effects of a synth", [
+  ["with_synth :analog, f|", ["fx", ...words.synth_options.analog.map(option => option.name).filter(name => name[0] === "f" && name !== "fx")]],
+  ["with_synth :fm, fx: |", FX], ["with_synth :fm, fx: :|", FX], ["with_synth(:fm, fx: :rev|", ["reverb"]], ["with_synth(:fm, fx: rev|", ["reverb"]],
+  ["with_synth :fm, fx: [|", FX], ["with_synth :fm, fx: [:|", FX], ["with_synth :fm, volume: 50, fx: [:eq, :rev|", ["reverb"]],
+  ["with_synth :fm, fx: [:eq, rev|", ["reverb"]], ["with_synth :fm, fx: [:eq,\n  reverb: { we|", ["wet"]],
+  ["with_synth :fm, fx: { |", FX], ["with_synth :fm, fx: { rev|", ["reverb"]], ["with_synth :fm, fx: { reverb: { |", reverb],
+  ["with_synth :fm, fx: { reverb: { wet: 50, |", reverb.filter(name => name !== "wet")],
+  ["with_synth :fm, fx: { reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")], ["with_synth :fm, fx: { :|", []],
+  ["with_synth :fm, fx: [reverb: { wet: 50 }, :|", []], ["with_synth :fm, fx: [reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")],
+  ["with_synth :fm, fx: [:eq] |", []], ["with_synth :fm, fx: :eq |", []], ["with_synth :fm, volume: |", []],
+  ["with_synth :fm, fx: [:eq], vol|", ["volume"]], ["with_synth :fm, fx: { eq: {} }, fx|", []],
+]);
+
+test("an effect of a synth gets braces when it can have settings", () => {
+  const text = code => at(code).items[0].text;
+  assert.deepEqual([text("with_synth :fm, fx: rev|"), text("with_synth :fm, fx: [:rev|"), text("with_synth :fm, fx: [|")], [":reverb", ":reverb", ":amplifier"]);
+  assert.deepEqual([text("with_synth :fm, fx: [rev|"), text("with_synth :fm, fx: { rev|")], ["reverb: {  }", "reverb: {  }"]);
+});
+
 test("every option, without the ones already there", () => {
   const reverb = words.effect_options.reverb.map(option => option.name);
   assert.deepEqual(names("with_fx reverb: { |"), reverb);
@@ -65,6 +86,8 @@ cases("drums inside with_synth :drums, and notes everywhere else", [
   drums("with_synth :drums do\n  cycle do\n    play :kick\n    "), drums("with_synth :drums do\n  4.times { play :kick }\n  "),
   drums("with_synth :drums do\n  if rand > 0.5\n    play :hat\n  end\n  play :hat if rand > 0.5\n  "),
   drums("with_synth :drums do\n  beat = if true\n    1\n  end\n  def hit = 1\n  def two\n    2\n  end\n  while rand > 0.5 do\n    1\n  end\n  "),
+  drums("with_synth :drums, fx: { reverb: { wet: 50 } } do\n  "), drums("with_synth(:drums, fx: [:eq, reverb: { wet: 50 }]) { "),
+  drums("with_synth(:drums, fx: [{ eq: {} }]) { "), notes("with_synth(:fm, fx: { eq: {} }) { "),
   drums("with_synth :drums do\n  with_fx reverb: { wet: 50 } do\n    "), drums("with_synth :fm do\n  with_synth(:drums) { "),
   drums("with_synth :drums do\n  # end\n  puts 'end'\n  "),
   notes(""), notes("with_synth :fm do\n  "), notes("with_synth :drums do\n  play :kick\nend\n"), notes("with_synth(:drums) { play :kick }\n"),
@@ -129,6 +152,12 @@ test("knows if a word needs finishing, because then Enter finishes it", () => {
   const started = code => at(code).started;
   assert.deepEqual([started("with_fx :rev|"), started("with_fx :filter|"), started("with_fx :eq, |")], [true, false, false]);
   assert.deepEqual(names("with_fx :filter|"), ["filter_pro"]);
+});
+
+test("an option isn't finished until it has its colon", () => {
+  for (const [code, text] of [["with_synth :fm, fx|", "fx: "], ["with_fx :reverb, wet|", "wet: "], ["cycle(every|", "every: "], ["with_fx reverb|", "reverb: {  }"]]) {
+    assert.deepEqual([at(code).items[0].text, at(code).started], [text, true], code);
+  }
 });
 
 test("what gets replaced, and with what", () => {

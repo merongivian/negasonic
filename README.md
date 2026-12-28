@@ -122,6 +122,17 @@ with_fx :reverb, echo: { wet: 70 }, filter: { freq: 1800 } do # some with settin
 end
 ```
 
+Effects for one synth can go in its `fx`. The sound goes through them from left to right, and then to any `with_fx`
+around it:
+
+```ruby
+with_synth(:fm, fx: :reverb) { play :c4 }
+with_synth(:fm, fx: [:distortion, :reverb]) { play :c4 } # to the distortion, and then to the reverb
+with_synth(:fm, fx: { distortion: { power: 40 }, reverb: { wet: 50 } }) { play :c4 }
+```
+
+In both, the effect written closest to the synth comes first. To share one effect between synths, use `with_fx`.
+
 - Settings go after the name. A synth's `volume` is in percent, from 0 to 400.
 - Each `with_synth` has its own bar, like a `cycle`. `with_fx` only changes the sound.
 - Before a `{`, the name needs brackets: `with_synth(:fm) { play :c4 }`.

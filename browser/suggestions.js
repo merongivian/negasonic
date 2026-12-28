@@ -3,6 +3,7 @@ const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.\w+|::
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const CALLS = ["with_synth", "with_fx", "cycle", "play", "scale", "chord", "chord_degree"];
+const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
 // { call: "with_fx", names: ["reverb"], keys: ["wet"], commas: 2 }
@@ -21,7 +22,8 @@ function callAt(code) {
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
       else if (mark === "[" && here.call === "play") here = { ...here, inBrackets: true };
-      else if (mark === "{" && before.key && here.call === "with_fx") here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
+      else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
+      else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
     }
     if (mark && ")]}".includes(mark)) here = outer.pop() ?? nothing();
@@ -42,7 +44,10 @@ function synthAt(code) {
     else if (next && symbol && (before.word === "with_synth" || before.mark === "(")) next.name = symbol;
     if (word === "do" && !loop) open(next ? next.name : inside);
     if (word === "do" || line) loop = false;
-    if (mark === "{") open(next && !before.key ? next.name : inside);
+    if (mark === "{") {
+      if (before.key || "[,(".includes(before.mark ?? "no")) blocks.push(inside); // settings, not a block
+      else open(next ? next.name : inside);
+    }
     if (NEEDS_END.includes(word) && opens(code, index)) { open(inside); loop = ["while", "until", "for"].includes(word); }
     if (word === "end" || mark === "}") blocks.pop();
     before = token;
@@ -78,7 +83,7 @@ const isDrums = synth => synth === "drums" || synth === "drum_synth";
 function afterColon(here, start, words, code) {
   const { call, commas } = here;
   if (call === "with_synth") return commas === 0 ? named(words.synths) : [];
-  if (call === "with_fx") return named(words.effects);
+  if (call === "with_fx" || (call === "fx list" && !here.keys.length)) return named(words.effects);
   if (VALUES[call]) return valuesOf(here, start, words);
   if (call !== "play") return [];
   const drums = isDrums(synthAt(code));
@@ -91,6 +96,8 @@ function withoutColon(here, start, words) {
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);
+  if (call === "fx list" && !start && !keys.length) return named(words.effects);
+  if (call === "fx list" || call === "fx settings") return words.effects.filter(name => !keys.includes(name)).map(effect);
   if (call === "with_fx") {
     const own = words.effect_options[names[0]] ?? [], alone = names.length === 1 && keys.every(key => own.some(({ name }) => name === key));
     const effects = start && !(alone && keys.length) ? words.effects.filter(name => !keys.includes(name)).map(effect) : [];
@@ -122,14 +129,17 @@ export function suggest(code, words) {
   const typing = TYPING.exec(code);
   if (!typing) return nothing;
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
+  if (here.call === "with_synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
   if (here.key) return nothing;
   return choose((colon ? afterColon : withoutColon)(here, start, words, before), start, typing.index);
 }
 
 // Of the words that fit, the ones that match what is typed.
 function choose(fitting, start, from) {
-  const finished = fitting.some(({ name }) => name === start);
-  let items = fitting.filter(({ name, hidden }) => !hidden && name.startsWith(start) && name !== start);
+  const isOption = ({ text }) => text?.includes(": "); // not finished until it has its colon
+  const finished = fitting.some(word => word.name === start && !isOption(word));
+  let items = fitting.filter(word => !word.hidden && word.name.startsWith(start) && (word.name !== start || isOption(word)));
+  items.sort((a, b) => (b.name === start) - (a.name === start));
   // An option can also be found by the middle of its name: reso finds f_resonance.
   if (!items.length && !finished && start.length > 1) items = fitting.filter(({ name, text }) => name.includes(start) && text?.endsWith(": "));
   return { from, items, started: start !== "" && !finished };

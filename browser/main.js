@@ -12,10 +12,27 @@ const editor = CodeMirror.fromTextArea($("code"), {
   screenReaderLabel: "Song code",
   extraKeys: {
     "Cmd-/": comment, "Ctrl-/": comment, "Shift-Tab": "indentLess",
-    Tab: cm => cm.execCommand(cm.somethingSelected() ? "indentMore" : "insertSoftTab"),
+    Tab: cm => closeBlock(cm) || cm.execCommand(cm.somethingSelected() ? "indentMore" : "insertSoftTab"),
+    Enter: newLine,
     "Ctrl-Space": () => showSuggestions(),
   },
 });
+
+// Enter or Tab after `do` adds its `end`, with the cursor in between. Ruby tells whether it is missing.
+function closeBlock(cm) {
+  const cursor = cm.getCursor(), line = cm.getLine(cursor.line), end = { line: cm.lastLine() + 1, ch: 0 };
+  if (!words || cm.somethingSelected() || !line.trim() || line.slice(cursor.ch).trim()) return false;
+  window.beforeCursor = cm.getRange({ line: 0, ch: 0 }, cursor);
+  window.afterCursor = cm.getRange(cursor, end);
+  if (!ruby("Negasonic::MissingEnd.new(JS.global[:beforeCursor].to_s, JS.global[:afterCursor].to_s).here?")) return false;
+  const indent = line.match(/^\s*/)[0], inside = indent + " ".repeat(cm.getOption("indentUnit"));
+  cm.operation(() => {
+    cm.replaceRange(`\n${inside}\n${indent}end`, cursor, { line: cursor.line }, "closeBlock");
+    cm.setCursor(cursor.line + 1, inside.length);
+  });
+  return true;
+}
+function newLine(cm) { closeBlock(cm) || cm.execCommand("newlineAndIndent"); }
 
 // Suggests names and options while typing. `words` comes from Ruby, once.
 let words;
@@ -36,7 +53,7 @@ function choose(cm, { from, to }, { text }) {
 // Enter finishes a word that was started, or takes one chosen with the arrows. Otherwise it makes a new line.
 function enter(cm, list) {
   if (list.data.started || list.moved) return list.pick();
-  list.close(); cm.execCommand("newlineAndIndent");
+  list.close(); newLine(cm);
 }
 const move = by => (_, list) => { list.moved = true; list.moveFocus(by); };
 function showSuggestions() {

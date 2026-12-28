@@ -120,7 +120,7 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined, and the brackets, do and end around it turn yellow.
+// note sounds, the text of its marks is underlined.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
 const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
@@ -137,14 +137,17 @@ function followNotes(messages) {
 function underline(mark) {
   const text = mark.find();
   if (!text) return;
-  const isEnd = /^(do|end|(%\w)?[([{]|[)\]}])$/.test(editor.getRange(text.from, text.to));
-  underlined.set(mark, editor.markText(text.from, text.to, { className: isEnd ? "sounding ends" : "sounding" }));
+  const start = editor.indexFromPos(text.from), place = index => editor.posFromIndex(start + index);
+  // The editor's colours leave brackets out, so they need marks of their own to be underlined.
+  const brackets = [...editor.getRange(text.from, text.to).matchAll(/[()[\]{}]/g)]
+    .map(({ index }) => editor.markText(place(index), place(index + 1), { className: "bracket" }));
+  underlined.set(mark, [editor.markText(text.from, text.to, { className: "sounding" }), ...brackets]);
 }
 function underlineNotes(now) {
   notes = notes.filter(note => now < note.off);
   const sounding = new Set(notes.filter(note => note.at <= now).flatMap(note => note.marks));
   editor.operation(() => {
-    underlined.forEach((line, mark) => { if (!sounding.has(mark)) { line.clear(); underlined.delete(mark); } });
+    underlined.forEach((lines, mark) => { if (!sounding.has(mark)) { lines.forEach(line => line.clear()); underlined.delete(mark); } });
     sounding.forEach(mark => { if (!underlined.has(mark)) underline(mark); });
   });
 }

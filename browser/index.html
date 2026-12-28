@@ -45,7 +45,7 @@
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
   .cm-s-default .sounding:not(.cm-operator, .cm-comment) { color: #ffcf3f; }
-  .cm-s-default .sounding[class*="cm-"]:not(.cm-operator, .cm-comment, .ends) { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  .cm-s-default .sounding:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 </style>
 <header>
   <button id="toggle" title="Play (Cmd or Ctrl + Enter)" aria-label="Play" disabled>

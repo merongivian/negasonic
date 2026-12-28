@@ -28,20 +28,23 @@ function moveSavedSong() {
   keys.forEach(key => localStorage.removeItem(key));
 }
 
-let vm, audio, badLine, playing = false;
+let vm, audio, badLine, playing = false, playedSong;
 
 function setPlaying(value) {
   playing = value;
   $("toggle").classList.toggle("playing", playing);
   $("toggle").ariaLabel = playing ? "Stop" : "Play";
   $("toggle").title = playing ? "Stop (Cmd or Ctrl + .)" : "Play (Cmd or Ctrl + Enter)";
+  offerUpdate();
 }
+// Update is for when the code isn't what is playing.
+function offerUpdate() { $("update").disabled = !playing || editor.getValue() === playedSong; }
 
 function markMistake(line) {
   if (badLine) editor.removeLineClass(badLine, "background", "mistake");
   badLine = line && editor.addLineClass(line - 1, "background", "mistake");
 }
-editor.on("change", () => markMistake(null));
+editor.on("change", () => { markMistake(null); offerUpdate(); });
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
 // note sounds, the text of its marks is underlined.
@@ -129,6 +132,7 @@ async function run() {
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
     markPlaces(result.places);
+    playedSong = window.songCode;
     setPlaying(true);
     say(result.instruments.length ? "" : "Nothing to play");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
@@ -144,6 +148,7 @@ async function stop() {
 }
 
 $("toggle").onclick = () => playing ? stop() : run();
+$("update").onclick = run;
 document.addEventListener("keydown", e => {
   if (!e.metaKey && !e.ctrlKey) return;
   if (e.key === "Enter") { e.preventDefault(); run(); }

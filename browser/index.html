@@ -12,6 +12,8 @@
   button:focus-visible { outline: 2px solid #e8e6e1; outline-offset: 2px; }
   svg { width: 24px; height: 24px; fill: currentColor; }
   button:not(.playing) .stop, button.playing .play { display: none; }
+  #update { background: #2c3038; color: #f0b429; }
+  #update:enabled:hover { background: #3a404b; }
   button:disabled { opacity: .4; cursor: default; }
   #status { margin-left: 8px; color: #a5abb8; white-space: pre-wrap; }
   #status.bad { color: #ff8f7a; }
@@ -40,6 +42,9 @@
   <button id="toggle" title="Play (Cmd or Ctrl + Enter)" aria-label="Play" disabled>
     <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
     <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg>
+  </button>
+  <button id="update" title="Update (Cmd or Ctrl + Enter)" aria-label="Update" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
   </button>
   <span id="status" role="status">Loading Ruby...</span>
 </header>

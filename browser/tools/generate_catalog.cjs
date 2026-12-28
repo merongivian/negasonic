@@ -71,6 +71,8 @@ module Negasonic
     # The SunVox note that plays each drum. The names came from measuring the sounds.
     DRUMS = { kick: 25, tom: 28, hat: 43, open_hat: 79, snare: 46 }.freeze
 
+    def note_name(sunvox_note) = (DRUMS.key(sunvox_note) || sunvox_note).to_s
+
     private
 
     def number_for(note) = note.is_a?(Integer) ? note : DRUMS.fetch(note)

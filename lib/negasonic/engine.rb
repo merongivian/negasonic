@@ -24,8 +24,9 @@ module Negasonic
       song = reader.read
       assign_tracks(song.cycles)
       places = find_places(song, reader.text)
-      messages = @song ? change_to(song, now) : start(song, now)
-      { ok: true, messages: messages, startsAt: @from, places: places, silent: song.cycles.empty? }
+      messages = switch_to(song, now)
+      { ok: true, messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
+        punchcard: Punchcard.new(song, first_bar).to_h }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -65,6 +66,8 @@ module Negasonic
       places
     end
 
+    def switch_to(song, now) = @song ? change_to(song, now) : start(song, now)
+
     def start(song, now)
       @song = song
       @number = 0
@@ -80,6 +83,9 @@ module Negasonic
       @song = song
       [{ do: "change", at: @from }, *@rack.load(song.devices, @from), *tick(now)]
     end
+
+    # When the bars that the engine counts began.
+    def first_bar = @next_start - (@number * @song.cycle_length)
 
     # Cycles are sent before they start, so the one that plays at `time` was sent already.
     def go_back_to_cycle_at(time)

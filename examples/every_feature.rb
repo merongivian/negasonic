@@ -1,5 +1,5 @@
 # Synthwave, using every feature of Negasonic.
-# Change something and press Cmd+Enter. It switches on the next bar.
+# Change something and press Cmd+Enter. It changes right away.
 bpm 100
 
 # DRUMS. with_fx sends everything inside it through effects. The last effect comes first: here, the

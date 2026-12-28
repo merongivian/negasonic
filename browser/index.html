@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/hint/show-hint.min.css">
 <style>
-  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
   header { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #2c3038; }
   button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #f0b429; color: #16181d; cursor: pointer; }
   button:hover { background: #ffc94d; }
@@ -16,6 +16,10 @@
   #update { background: #2c3038; color: #a5abb8; }
   #update.changed { color: #f0b429; }
   #update:enabled:hover { background: #3a404b; }
+  #cards { margin-left: auto; }
+  #cards { width: auto; padding: 0 14px; border-radius: 20px; background: #2c3038; color: #a5abb8; font: inherit; }
+  #cards:hover { background: #3a404b; }
+  #cards[aria-pressed="true"] { color: #f0b429; }
   button:disabled { opacity: .4; cursor: default; }
   #status { margin-left: 8px; color: #a5abb8; white-space: pre-wrap; }
   #status.bad { color: #ff8f7a; }
@@ -45,6 +49,11 @@
   li.CodeMirror-hint-active { background: #343b49; color: #ffcf3f; }
   .guide { position: absolute; width: 1px; background: #7d8492; pointer-events: none; }
   .guide.start { background: color-mix(in srgb, #c286f0 var(--fade), #7d8492); }
+  #punchcard:not([hidden]) { display: flex; flex-wrap: wrap; gap: 14px 32px; max-height: 40vh; padding: 14px 20px; overflow: auto; border-top: 1px solid #2c3038; }
+  #punchcard:empty::before { content: "Press play to see the notes"; color: #a5abb8; }
+  #punchcard figure { margin: 0; }
+  #punchcard figcaption { margin-bottom: 4px; font-size: 12px; }
+  #punchcard canvas { display: block; }
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* main.js lowers --fade from 100% to 0% after a long cycle starts over. No word of the code has this purple. */
@@ -63,8 +72,10 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
   </button>
   <span id="status" role="status">Loading Ruby...</span>
+  <button id="cards" title="Show the notes of each cycle" aria-pressed="false">Punchcard</button>
 </header>
 <textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Song code"></textarea>
+<section id="punchcard" aria-label="Punchcard" hidden></section>
 <script src="https://cdn.jsdelivr.net/npm/@ruby/wasm-wasi@2.11.1/dist/browser.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/mode/ruby/ruby.min.js"></script>

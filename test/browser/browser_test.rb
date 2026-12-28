@@ -25,6 +25,7 @@ class BrowserTest < Minitest::Test
 
   def test_the_suggestions = node("--test", "test/browser/suggestions_test.mjs")
   def test_the_blocks = node("--test", "test/browser/blocks_test.mjs")
+  def test_the_punchcard = node("--test", "test/browser/punchcard_test.mjs")
 
   def test_the_browser_runs_the_same_ruby_as_the_tests
     in_browser = File.read("#{ROOT}/browser/main.js")[%r{@ruby/([\d.]+)-wasm-wasi}, 1]
@@ -38,7 +39,7 @@ class BrowserTest < Minitest::Test
     files = File.read("#{ROOT}/lib/negasonic.rb").scan(/^require_relative "(.+)"/).flatten.map do |f|
       "lib/#{f}.rb"
     end
-    files += %w[audio.js blocks.js suggestions.js example.rb].map { |f| "browser/#{f}" }
+    files += %w[audio.js blocks.js punchcard.js suggestions.js example.rb].map { |f| "browser/#{f}" }
     (files + %w[ext/js/sunvox.js ext/js/sunvox.wasm]).each do |f|
       assert_path_exists "#{ROOT}/#{f}"
     end

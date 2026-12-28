@@ -27,6 +27,8 @@ module Negasonic
       # The song's `cycle` call that made it, if one did.
       attr_reader :call
 
+      attr_reader :options
+
       def initialize(call: nil, **)
         @call = call
         @options = CycleOptions.new(**)
@@ -49,6 +51,9 @@ module Negasonic
       def calls = @slots.flatten.flat_map(&:calls)
 
       def empty? = @slots.empty?
+
+      # All the notes that it can play, in order.
+      def steps = all_steps.select { |step| sounds?(step) }
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
@@ -87,7 +92,7 @@ module Negasonic
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
       def steps_to_play(phase)
-        all_steps.select { |step| step.position.floor == phase && sounds?(step) && rand < share(@options.probability) }
+        steps.select { |step| step.position.floor == phase && rand < share(@options.probability) }
       end
 
       def all_steps = hold(spread(@slots, 0, Rational(@options.expand, 1)))

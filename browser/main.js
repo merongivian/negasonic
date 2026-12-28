@@ -1,4 +1,5 @@
 import { guidesIn, pairAt } from "./blocks.js";
+import { showCards } from "./punchcard.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -148,9 +149,9 @@ function markPlaces(ranges) {
   marks = [...marks.filter(mark => used.has(mark)), ...places];
 }
 function followNotes(messages) {
-  messages.forEach(({ do: kind, at, off = at + FADE, written }) => {
+  messages.forEach(({ do: kind, at, off = at + FADE, written, track, note }) => {
     if (kind === "change") notes = notes.filter(note => note.at < at);
-    if (written) notes.push({ kind, at, off, marks: written.map(number => places[number]) });
+    if (written) notes.push({ kind, at, off, track, note, marks: written.map(number => places[number]) });
   });
 }
 // To the audio thread and the editor. Only the editor follows the cycles that start over.
@@ -184,6 +185,22 @@ function underlineNotes(now) {
     sounding.forEach((kind, mark) => { if (!underlined.has(mark)) underline(mark, kind); });
   });
 }
+
+// The punchcard of the song that plays, under the editor. It is only drawn while it's open.
+let song, drawCards = () => {};
+function showPunchcard({ start, bar, cycles }) {
+  song = { start, bar };
+  drawCards = showCards($("punchcard"), cycles);
+}
+function drawPunchcard(now) {
+  if ($("punchcard").hidden) return;
+  drawCards(playing ? (now - song.start) / song.bar : null, notes.filter(({ kind, at }) => kind === "note" && at <= now));
+}
+$("cards").onclick = () => {
+  $("punchcard").hidden = !$("punchcard").hidden;
+  $("cards").ariaPressed = !$("punchcard").hidden;
+  editor.refresh(); // it has another height
+};
 
 // negasonic.rb lists the engine's files, so the list lives in one place.
 async function librarySources() {
@@ -227,7 +244,7 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
   // A worker's timer keeps running on time when the tab is in the background.
   const timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"])));
   timer.onmessage = () => send(ruby(`ENGINE.tick(${context.currentTime})`), node);
-  const draw = () => { underlineNotes(context.currentTime - (context.outputLatency || 0)); requestAnimationFrame(draw); };
+  const draw = () => { const now = context.currentTime - (context.outputLatency || 0); underlineNotes(now); drawPunchcard(now); requestAnimationFrame(draw); };
   draw();
   return { context, node, limiter };
 }
@@ -245,6 +262,7 @@ async function run() {
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     editor.operation(() => markPlaces(result.places)); // all at once, which is faster
     send(result.messages, node);
+    showPunchcard(result.punchcard);
     playedSong = window.songCode;
     setPlaying(true);
     flash();

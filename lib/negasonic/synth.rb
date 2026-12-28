@@ -6,6 +6,7 @@ module Negasonic
   # because SunVox numbers notes differently on each synth.
   class Synth < SunvoxModule
     SUNVOX_NOTES = 1..120
+    PITCHES = %w[c cs d ds e f fs g gs a as b].freeze
 
     # `note_offset` is added to a MIDI note to get the SunVox note with the same pitch.
     # `envelope` is for synths with several attacks and releases: the plain names mean the ones of that part.
@@ -21,6 +22,15 @@ module Negasonic
 
       raise SongError, "Note #{note.inspect} is out of range for #{name}"
     end
+
+    # The opposite: the SunVox note for 60 is "c4".
+    def note_name(sunvox_note)
+      octave, pitch = (sunvox_note - @note_offset).divmod(12)
+      "#{PITCHES[pitch]}#{octave - 1}"
+    end
+
+    # The one that songs use, such as :drums for :drum_synth.
+    def short_name = SYNTHS.invert.fetch(self)
 
     private
 

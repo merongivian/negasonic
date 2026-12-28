@@ -40,11 +40,12 @@ module Negasonic
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
-      def with_fx(name, **settings, &block)
+      # Or through several, with the outer ones first: with_fx(reverb: { wet: 80 }, echo: {}) { play :c4 }
+      def with_fx(name = nil, **settings, &block)
         raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
 
-        @devices << EFFECTS.fetch(name).with(settings, inside: @scope.effect)
-        within(effect: @devices.last, &block)
+        effects = name ? { name => settings } : settings
+        within(effect: effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }, &block)
       end
 
       def cycle(**, &block)
@@ -74,6 +75,10 @@ module Negasonic
       end
 
       def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
+
+      def add_effect(name, settings, outer)
+        EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }
+      end
 
       # The device for the synth in use. A synth needs one for each effect that its notes go into.
       def synth

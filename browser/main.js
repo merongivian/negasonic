@@ -120,10 +120,10 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined. Blocks light up for a moment instead.
+// note sounds, the text of its marks is underlined. Blocks light up when they start over, and fade.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
-const START = 0.15; // seconds that a with_synth, with_fx or cycle lights up when it starts over
+const FADE = 0.6; // seconds that a with_synth, with_fx or cycle takes to fade after it starts over
 const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
 
 function markPlaces(ranges) {
@@ -133,7 +133,7 @@ function markPlaces(ranges) {
   marks = [...marks.filter(mark => used.has(mark)), ...places];
 }
 function followNotes(messages) {
-  messages.forEach(({ do: kind, at, off = at + START, written }) => notes.push({ kind, at, off, marks: written.map(number => places[number]) }));
+  messages.forEach(({ do: kind, at, off = at + FADE, written }) => notes.push({ kind, at, off, marks: written.map(number => places[number]) }));
 }
 function underline(mark, kind) {
   const text = mark.find();
@@ -142,11 +142,13 @@ function underline(mark, kind) {
   const markAll = (pattern, className) => [...code.matchAll(pattern)].map(({ 0: found, index }) =>
     editor.markText(editor.posFromIndex(start + index), editor.posFromIndex(start + index + found.length), { className }));
   // The editor's colours leave brackets out, so they need marks of their own to be underlined.
-  underlined.set(mark, kind === "start" ? markAll(/\S.*/g, "start") : [...markAll(/[^]+/g, "sounding"), ...markAll(/[()[\]{}]/g, "bracket")]);
+  underlined.set(mark, [...markAll(/[^]+/g, kind === "start" ? "start" : "sounding"), ...markAll(/[()[\]{}]/g, "bracket")]);
 }
 function underlineNotes(now) {
   notes = notes.filter(note => now < note.off);
   const sounding = new Map(notes.filter(note => note.at <= now).flatMap(({ kind, marks }) => marks.map(mark => [mark, kind])));
+  const start = notes.findLast(note => note.kind === "start" && note.at <= now);
+  if (start) editor.getWrapperElement().style.setProperty("--fade", `${100 * (1 - (now - start.at) / FADE)}%`);
   editor.operation(() => {
     underlined.forEach((lines, mark) => { if (!sounding.has(mark)) { lines.forEach(line => line.clear()); underlined.delete(mark); } });
     sounding.forEach((kind, mark) => { if (!underlined.has(mark)) underline(mark, kind); });

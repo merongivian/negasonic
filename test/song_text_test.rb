@@ -32,6 +32,10 @@ class SongTextTest < Minitest::Test
     assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[\n  c4\n  e4\n]\nplay notes"))
   end
 
+  def test_a_list_inside_a_list
+    assert_equal([%w[play 60], %w[play 64], %w[play 67]], written("play [60, [64, 67]]"))
+  end
+
   def test_lists_of_names
     assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[c4 e4]\nplay notes"))
     assert_equal([["play", "notes", ":c4"], ["play", "notes", "'e4'"]], written("notes = [:c4, 'e4']\nplay notes"))

@@ -36,3 +36,5 @@ Style/Documentation:
 # Songs are typed by hand in the editor.
 Style/FrozenStringLiteralComment:
   Exclude: ["browser/example.rb", "examples/*.rb"]
+Style/SymbolArray:
+  Exclude: ["browser/example.rb", "examples/*.rb"]

@@ -26,12 +26,13 @@ module Negasonic
         @slots = []
       end
 
-      # Several notes in one `play` share its slot. `calls` are the song's calls that led to it.
+      # Several notes in one `play` share its slot, and a list inside shares its own part of it.
+      # `calls` are the song's calls that led to it.
       def play(synth, notes, calls)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
         play, *around = calls
-        @slots << notes.each_with_index.flat_map do |note, number|
+        @slots << notes.each_with_index.map do |note, number|
           steps_for(synth, note, [play.with(argument: number), *around])
         end
       end
@@ -54,12 +55,12 @@ module Negasonic
 
       private
 
-      # `play` also takes lists of notes.
-      def steps_for(synth, argument, calls)
-        [argument].flatten.map do |one|
-          note = WrittenNote.plain(one)
-          Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls + WrittenNote.code(one))
-        end
+      # The step for a note, or a list of steps for a list of notes.
+      def steps_for(synth, written, calls)
+        return written.map { |one| steps_for(synth, one, calls) } if written.is_a?(Array)
+
+        note = WrittenNote.plain(written)
+        Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls + WrittenNote.code(written))
       end
 
       def rest?(note) = [nil, 0, :rest].include?(note)
@@ -70,14 +71,16 @@ module Negasonic
         all_steps.select { |step| step.position.floor == phase && step.note && rand < @options.probability }
       end
 
-      def all_steps
-        slot = Rational(@options.expand, @slots.size)
-        @slots.each_with_index.flat_map { |steps, index| spread(steps, slot * index, slot / steps.size) }
-      end
+      def all_steps = spread(@slots, 0, Rational(@options.expand, 1))
 
+      # Gives every step of a list an equal part of the time. A list inside it splits its part again.
       def spread(steps, start, length)
-        steps.each_with_index.map do |step, index|
-          step.with(position: start + (length * index), length: length * @options.sustain)
+        steps.each_with_index.flat_map do |step, index|
+          part = length / steps.size
+          position = start + (part * index)
+          next spread(step, position, part) if step.is_a?(Array)
+
+          step.with(position: position, length: part * @options.sustain)
         end
       end
 

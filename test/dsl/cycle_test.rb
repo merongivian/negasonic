@@ -12,6 +12,23 @@ class CycleTest < Minitest::Test
     assert_equal([[0, 37], [0.5, 41], [0.75, 44]], notes("play 60; play 64, 67"))
   end
 
+  def test_a_list_splits_its_own_share
+    assert_equal([[0, 37], [0.5, 41], [0.75, 44]], notes("play 60, [64, 67]"))
+  end
+
+  def test_lists_inside_lists
+    assert_equal([[0, 37], [0.5, 41], [0.75, 44], [0.875, 48]], notes("play [60, [64, [67, 71]]]"))
+  end
+
+  def test_a_list_alone_fills_its_play = assert_equal(notes("play 60, 64, 67"), notes("play [60, 64, 67]"))
+
+  def test_a_note_in_a_list_sounds_for_a_share_of_its_own_time
+    note = note_messages("cycle(sustain: 0.5) { play 60, [64, 67] }").last
+    assert_in_delta CYCLE / 8, note[:off] - note[:at], 1e-6
+  end
+
+  def test_an_empty_list_is_silent = assert_equal([[0, 37], [0.5, 41]], notes("play [60, []], 64"))
+
   def test_rests = assert_equal([[0.25, 37]], notes("play 0; play 60; play :rest; play nil"))
   def test_cycles_play_together = assert_equal([[0, 37], [0, 41]], notes("cycle { play 60 }; cycle { play 64 }"))
 

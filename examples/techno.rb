@@ -26,7 +26,7 @@ end
 with_fx :reverb do
   with_synth :generator, release: 20, volume: 45 do
     chord(:a3, :minor).each do |note|
-      cycle(every: 2, sustain: 0.5) { play :rest, :rest, :rest, note, :rest, :rest, note, :rest }
+      cycle(every: 2, sustain: 0.5) { play :rest, [:rest, note], :rest, [note, :rest] }
     end
   end
 end

@@ -4,7 +4,8 @@ bpm 100
 
 # DRUMS. with_fx sends everything inside it through effects. The last effect comes first: here, the
 # drums go to the compressor, and then to the eq. The eq keeps its usual settings.
-# Every `play` takes an equal share of the bar, and notes in one `play` split that share.
+# Every `play` takes an equal share of the bar, and notes in one `play` split that share. A list splits its
+# own share again.
 with_fx :eq, compressor: { volume: 333 } do
   with_synth :drums do
     4.times { play :kick }
@@ -23,12 +24,12 @@ with_fx :eq, compressor: { volume: 333 } do
     end
 
     # every: plays only one bar in 2.
-    cycle(every: 2) { play :rest, :rest, :rest, :rest, :rest, :rest, :rest, :open_hat }
+    cycle(every: 2) { play :rest, :rest, :rest, [:rest, :open_hat] }
 
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
     cycle(expand: 4) do
       3.times { play :rest }
-      play :rest, :rest, :rest, :rest, :rest, :rest, :tom, :tom
+      play :rest, :rest, :rest, [:tom, :tom]
     end
   end
 end
@@ -110,7 +111,8 @@ with_fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
 end
 
 # Outside with_synth, the analog synth plays. scale is a list of notes: here, a run back to the start.
+# The * takes the notes out of the list, so that all 16 are equal.
 cycle(expand: 8, sustain: 0.6) do
   7.times { play :rest }
-  play scale(:g3, :mixolydian, num_octaves: 2), :rest
+  play(*scale(:g3, :mixolydian, num_octaves: 2), :rest)
 end

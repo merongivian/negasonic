@@ -9,19 +9,13 @@ with_synth :drums, volume: 150 do
   end
 
   cycle do
-    play :rest
-    play :snare
-    play :rest
-    play :snare
+    play :rest, :snare, :rest, :snare
   end
 end
 
 with_fx :distortion, volume: 77 do
   with_synth :analog do
-    play :e2, :e2
-    play :g2
-    play :e2, :b2
-    play :a2
+    play [:e2, :e2], :g2, [:e2, :b2], :a2 # a list splits its own beat
   end
 end
 

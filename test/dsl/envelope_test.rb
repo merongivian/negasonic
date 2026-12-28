@@ -58,6 +58,6 @@ class EnvelopeTest < Minitest::Test
   def test_mistakes
     assert_equal "attack must be a number from 0 to 512, not 900",
                  error_from("with_synth(:fm) { play 60, attack: 900 }")[:error]
-    assert_equal 2, error_line("bpm 120\nwith_synth(:drums) { play :kick, release: 9 }")
+    assert_equal 2, error_line("bpm 187.5\nwith_synth(:drums) { play :kick, release: 9 }")
   end
 end

@@ -1,6 +1,6 @@
 # Synthwave, using every feature of Negasonic.
 # Change something and press Cmd+Enter. It switches on the next bar.
-bpm 100
+bpm 156
 
 # DRUMS. with_fx sends everything inside it through effects. The last effect comes first: here, the
 # drums go to the compressor, and then to the eq. The eq keeps its usual settings.
@@ -74,7 +74,7 @@ with_fx amplifier: { stereo_width: 200 },
   end
 end
 
-# ARPEGGIO. At 100 bpm a beat lasts 600 milliseconds, so these echoes land on the beat.
+# ARPEGGIO. At 156 bpm a quarter of a bar lasts 600 milliseconds, so these echoes land on the beat.
 with_fx delay: { wet: 90, delay_unit: 1, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
         filter_pro: { freq: 4000 } do
   with_synth :fmx, volume: 45 do

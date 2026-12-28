@@ -7,7 +7,7 @@ module Negasonic
     class Song
       include Scales
 
-      BEATS_PER_CYCLE = 4
+      BEATS_PER_CYCLE = 6.25 # as in the original Negasonic
       TEMPOS = 20..400
 
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its

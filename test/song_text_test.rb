@@ -6,6 +6,8 @@ require_relative "test_helper"
 class SongTextTest < Minitest::Test
   include SongHelpers
 
+  ENDS = ["do", "end", "{", "}", "(", ")", "[", "]", "%i[", "%w["].freeze
+
   def test_each_note_of_a_play = assert_equal([%w[play :c4], %w[play :e4]], written("play :c4, :e4"))
 
   def test_rests_have_no_note = assert_equal([%w[play :c4]], written("play :rest, :c4"))
@@ -104,14 +106,45 @@ class SongTextTest < Minitest::Test
 
   def test_accents_and_emoji_before_a_note = assert_equal([%w[play :c4]], written("a = 'é😀'; play :c4"))
 
+  def test_the_ends_of_the_blocks_around_a_note
+    code = "with_fx :eq do\n  with_synth(\n    :fm\n  ) {\n    2.times do |n|\n      play 60\n    end\n  }\nend"
+    assert_equal([["do 4", "end 6", "{ 3", "} 7", "do 0", "end 8"]] * 2, ends(code))
+  end
+
+  def test_the_brackets_of_a_play
+    assert_equal([["( 0", ") 2"]], ends("play(\n  :c4\n)"))
+    assert_equal([[]], ends("play :c4"))
+    assert_equal([[]], ends("play (:c4), :rest"))
+  end
+
+  def test_the_brackets_of_a_list
+    assert_equal([["[ 0", "] 3"]] * 2, ends("notes = [\n  :c4,\n  :e4\n]\nplay notes"))
+    assert_equal([["%i[ 0", "] 1"]], ends("notes = %i[c4\n]\nplay notes"))
+    assert_equal([["[ 0", "] 0"], ["[ 0", "] 0", "[ 0", "] 0"]], ends("play [60, [64]]"))
+  end
+
+  def test_only_the_blocks_around_a_note = assert_equal([["{ 1", "} 1"]], ends("cycle { }\ncycle { play 60 }"))
+
+  def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; cycle { play 60 }"))
+
   private
 
-  # The pieces of code behind each note that plays, in order.
-  def written(code)
+  # The pieces of code behind each note that plays, in order, without what opens and closes it.
+  def written(code) = pieces(code).map { |places| places.map(&:first) - ENDS }
+
+  # What opens and closes the code around each note, with its line.
+  def ends(code)
+    pieces(code).map { |places| places.filter_map { |text, line| "#{text} #{line}" if ENDS.include?(text) } }
+  end
+
+  # The text and the line of each piece.
+  def pieces(code)
     result = run!(code)
     notes = engine.tick(result[:startsAt]).select { |message| message[:do] == "note" }
-    notes.map { |note| note[:written].map { |number| text(code, result[:places][number]) } }
+    notes.map { |note| note[:written].map { |number| piece(code, result[:places][number]) } }
   end
+
+  def piece(code, range) = [text(code, range), range.first.first]
 
   def text(code, range)
     first, last = range.map { |line, column| offset(code, line, column) }

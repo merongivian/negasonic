@@ -10,8 +10,8 @@ module Negasonic
     # `argument` says which of its notes.
     Call = Data.define(:line, :name, :id, :argument)
 
-    # A value in a list, such as the 60 in [60, 64].
-    Listed = Data.define(:range)
+    # A value in a list, such as the 60 in [60, 64]. `places` are its own, and those of the brackets around it.
+    Listed = Data.define(:places)
     LISTED = %i[INTEGER SYM STR].freeze
 
     # The song's calls that led to calling `method`, from its `caller_locations`.
@@ -25,6 +25,9 @@ module Negasonic
     def initialize(code)
       @lines = code.lines
       @tree = RubyVM::AbstractSyntaxTree.parse(code)
+      @places = Places.new(@lines)
+      @lists = lists_in(@tree)
+      @blocks = blocks_in(@tree)
       @nodes = calls_in(@tree).group_by { |node| [line_of(node), name_of(node)] }
     end
 
@@ -34,14 +37,14 @@ module Negasonic
       listed, calls = code.partition { |piece| piece.is_a?(Listed) }
       same_name = calls.group_by { |call| [call.line, call.name] }
       same_name.map { |key, group| ranges_of(group, @nodes[key]) }
-               .reduce(listed.to_h { |value| [value, [value.range]] }, :merge)
+               .reduce(listed.to_h { |value| [value, value.places] }, :merge)
     end
 
     # The song's code, with the values in its lists as WrittenNotes: [60] becomes [WrittenNote.new(60, ...)].
     # Every line stays where it was.
     def with_written_notes
       lines = @lines.map(&:b)
-      changes = lists_in(@tree).flat_map { |list| changes_to(list) }
+      changes = @lists.flat_map { |list| changes_to(list) }
       changes.sort.reverse_each { |line, from, to, text| lines[line - 1][from...to] = text.b }
       lines.join.force_encoding("UTF-8")
     end
@@ -50,7 +53,7 @@ module Negasonic
 
     # Each change is [line, first column, last column, new text].
     def changes_to(list)
-      return values_in(list).map { |node| change_to(node) } unless percent?(list)
+      return values_in(list).map { |node| change_to(node) } unless @places.percent?(list)
 
       # %i[c4 e4] becomes [WrittenNote.new(:c4, ...), WrittenNote.new(:e4, ...),]
       [[list.first_lineno, list.first_column, list.first_column + 3, "["],
@@ -58,21 +61,23 @@ module Negasonic
        [list.last_lineno, list.last_column - 1, list.last_column, "]"]]
     end
 
-    def percent?(list) = @lines[list.first_lineno - 1].byteslice(list.first_column) == "%"
-
     def values_in(list) = list.children.compact.select { |node| LISTED.include?(node.type) }
 
     def change_to(node, after = "")
+      places = [@places.of(node), *lists_around(node).flat_map { |list| @places.list_ends(list) }]
       written = "::Negasonic::WrittenNote.new(#{node.children.first.inspect}, " \
-                "[::Negasonic::SongText::Listed.new(#{range(node)})])"
+                "[::Negasonic::SongText::Listed.new(#{places})])"
       [node.first_lineno, node.first_column, node.last_column, written + after]
     end
 
-    # Ruby also calls the arguments of a call a list, but that one starts at its first value, without a bracket.
+    def lists_around(node)
+      first, last = @places.of(node)
+      @lists.select { |list| @places.of(list).then { |from, to| (from <=> first) == -1 && (last <=> to) == -1 } }
+    end
+
     def lists_in(node)
       inside = nodes_in(node).flat_map { |child| lists_in(child) }
-      list = node.type == :LIST && range(node).first != range(node.children.first).first
-      list ? [node, *inside] : inside
+      @places.list?(node) ? [node, *inside] : inside
     end
 
     def nodes_in(node) = node.children.grep(RubyVM::AbstractSyntaxTree::Node)
@@ -82,7 +87,15 @@ module Negasonic
       return {} if ids.size != nodes&.size
 
       node_of = ids.zip(nodes).to_h
-      calls.to_h { |call| [call, pieces(node_of[call.id], call.argument)] }
+      calls.to_h { |call| [call, [*pieces(node_of[call.id], call.argument), *block_ends(node_of[call.id])]] }
+    end
+
+    def block_ends(call) = @blocks.key?(call.node_id) ? @places.block_ends(@blocks[call.node_id]) : []
+
+    # The block that each call takes, by the call's number.
+    def blocks_in(node)
+      own = node.type == :ITER ? { node.children.first.node_id => node.children.last } : {}
+      nodes_in(node).reduce(own) { |blocks, child| blocks.merge(blocks_in(child)) }
     end
 
     # The calls in the order in which Ruby numbers them: those with a receiver, like `notes.each`,
@@ -103,36 +116,25 @@ module Negasonic
     def line_of(node) = node.type == :CALL && !node.children.last ? node.last_lineno : node.first_lineno
 
     def pieces(node, argument)
-      argument ? [name_range(node), *outside_lists(argument_of(node, argument))] : outside_lists(node)
+      return outside_lists(node) unless argument
+
+      name = name_of(node)
+      [@places.start(node, name.size), *outside_lists(argument_of(node, argument)), *@places.call_ends(node, name)]
     end
 
     # What a list holds is underlined piece by piece, so [60, 64].each is only .each
     def outside_lists(node)
       lists = lists_in(node)
-      return [range(node)] if node.type == :FCALL || lists.empty?
-      return [[range(node.children.first).last, range(node).last]] if node.type == :CALL
+      return [@places.of(node)] if node.type == :FCALL || lists.empty?
+      return [[@places.of(node.children.first).last, @places.of(node).last]] if node.type == :CALL
 
-      lists.all? { |list| values_in(list).empty? } ? [range(node)] : []
-    end
-
-    def name_range(node)
-      line, column = range(node).first
-      [[line, column], [line, column + name_of(node).size]]
-    end
-
-    def range(node)
-      [position(node.first_lineno, node.first_column), position(node.last_lineno, node.last_column)]
+      lists.all? { |list| values_in(list).empty? } ? [@places.of(node)] : []
     end
 
     # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
     def argument_of(play, number)
       arguments = play.children.last
       arguments.type == :LIST ? arguments.children[number] : arguments
-    end
-
-    # Ruby counts columns in bytes, and the editor in UTF-16.
-    def position(line, column)
-      [line - 1, @lines[line - 1].byteslice(0, column).encode("UTF-16LE").bytesize / 2]
     end
   end
 end

@@ -27,7 +27,7 @@
   .CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: #343b49; }
   .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: #343b49; }
   .cm-s-default .cm-comment { color: #8b93a3; }
-  .cm-s-default .cm-keyword { color: #f0b429; }
+  .cm-s-default .cm-keyword { color: #82aaff; }
   .cm-s-default .cm-atom { color: #7fd1b9; }
   .cm-s-default .cm-number { color: #e3a6d8; }
   .cm-s-default .cm-string { color: #b5d67a; }
@@ -43,7 +43,8 @@
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
-  .cm-s-default .sounding[class*="cm-"]:not(.cm-operator, .cm-comment) { color: #ffcf3f; text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  .cm-s-default .sounding:not(.cm-operator, .cm-comment) { color: #ffcf3f; }
+  .cm-s-default .sounding[class*="cm-"]:not(.cm-operator, .cm-comment, .ends) { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 </style>
 <header>
   <button id="toggle" title="Play (Cmd or Ctrl + Enter)" aria-label="Play" disabled>

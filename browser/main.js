@@ -111,7 +111,7 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined.
+// note sounds, the text of its marks is underlined, and the brackets, do and end around it turn yellow.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
 const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
@@ -127,7 +127,9 @@ function followNotes(messages) {
 }
 function underline(mark) {
   const text = mark.find();
-  if (text) underlined.set(mark, editor.markText(text.from, text.to, { className: "sounding" }));
+  if (!text) return;
+  const isEnd = /^(do|end|(%\w)?[([{]|[)\]}])$/.test(editor.getRange(text.from, text.to));
+  underlined.set(mark, editor.markText(text.from, text.to, { className: isEnd ? "sounding ends" : "sounding" }));
 }
 function underlineNotes(now) {
   notes = notes.filter(note => now < note.off);

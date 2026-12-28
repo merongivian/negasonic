@@ -15,6 +15,9 @@ module Negasonic
       # length are measured in cycles, not seconds.
       Step = Data.define(:position, :length, :synth, :note, :calls)
 
+      RESTS = [:rest, :r, nil, 0].freeze
+      HOLDS = %i[hold h].freeze
+
       LOUDEST = 129
       HUMAN_DELAY = 0.02 # seconds
       HUMAN_VELOCITY = 90..LOUDEST
@@ -59,19 +62,30 @@ module Negasonic
       def steps_for(synth, written, calls)
         return written.map { |one| steps_for(synth, one, calls) } if written.is_a?(Array)
 
-        note = WrittenNote.plain(written)
-        Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls + WrittenNote.code(written))
+        Step.new(0, 0, synth, note_for(synth, WrittenNote.plain(written)), calls + WrittenNote.code(written))
       end
 
-      def rest?(note) = [nil, 0, :rest].include?(note)
+      # What SunVox should play: a note, nil for a rest, or :hold to keep the last note going.
+      def note_for(synth, note)
+        return if RESTS.include?(note)
+
+        HOLDS.include?(note) ? :hold : synth.sunvox_note(note)
+      end
 
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
       def steps_to_play(phase)
-        all_steps.select { |step| step.position.floor == phase && step.note && rand < @options.probability }
+        all_steps.select { |step| step.position.floor == phase && sounds?(step) && rand < @options.probability }
       end
 
-      def all_steps = spread(@slots, 0, Rational(@options.expand, 1))
+      def all_steps = hold(spread(@slots, 0, Rational(@options.expand, 1)))
+
+      # Adds the time of each :hold to the step before it.
+      def hold(steps)
+        steps.slice_before { |step| step.note != :hold }.map do |first, *held|
+          first.with(length: first.length + held.sum(&:length))
+        end
+      end
 
       # Gives every step of a list an equal part of the time. A list inside it splits its part again.
       def spread(steps, start, length)
@@ -83,6 +97,9 @@ module Negasonic
           step.with(position: position, length: part * @options.sustain)
         end
       end
+
+      # A :hold at the very start has no note to keep going.
+      def sounds?(step) = step.note && step.note != :hold
 
       def message(step, start, length)
         time = start + (step.position * length).to_f + human_delay

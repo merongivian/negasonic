@@ -30,6 +30,36 @@ class CycleTest < Minitest::Test
   def test_an_empty_list_is_silent = assert_equal([[0, 37], [0.5, 41]], notes("play [60, []], 64"))
 
   def test_rests = assert_equal([[0.25, 37]], notes("play 0; play 60; play :rest; play nil"))
+  def test_short_rest = assert_equal([[0.5, 37]], notes("play :r, 60"))
+
+  # Each note as [position, how long it sounds], in cycles.
+  def lengths(code, cycles: 1)
+    note_messages(code, cycles: cycles).map do |m|
+      [m[:at] - @start, m[:off] - m[:at]].map { |time| (time / CYCLE).round(4) }
+    end
+  end
+
+  def test_hold_makes_a_note_longer
+    assert_equal([[0, 0.75], [0.75, 0.25]], lengths("cycle(sustain: 1) { play 60, :hold, :hold, 64 }"))
+  end
+
+  def test_short_hold = assert_equal(lengths("play 60, :hold, 64"), lengths("play 60, :h, 64"))
+
+  def test_sustain_is_a_share_of_the_whole_held_note
+    assert_equal([[0, 0.375], [0.75, 0.125]], lengths("play 60, :hold, :hold, 64"))
+  end
+
+  def test_hold_reaches_into_the_next_list_and_the_next_play
+    assert_equal([[0, 0.25], [0.25, 0.5], [0.75, 0.25]],
+                 lengths("cycle(sustain: 1) { play [60, 62], [:hold, 64] }"))
+    assert_equal([[0, 0.75], [0.75, 0.25]], lengths("cycle(sustain: 1) { play 60; play :hold, 64 }"))
+  end
+
+  def test_hold_into_the_next_bar
+    assert_equal([[0, 1.5], [1.5, 0.5]], lengths("cycle(expand: 2, sustain: 1) { play 60, :h, :h, 64 }", cycles: 2))
+  end
+
+  def test_holding_nothing_is_silent = assert_equal([[0.5, 37]], notes("play :hold, :rest, 60, :rest"))
   def test_cycles_play_together = assert_equal([[0, 37], [0, 41]], notes("cycle { play 60 }; cycle { play 64 }"))
 
   def test_expand_stretches_over_several_cycles

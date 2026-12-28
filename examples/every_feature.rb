@@ -97,15 +97,16 @@ with_fx :vocal_filter do
 end
 
 # MELODY. One bar on each line. It plays for 4 bars and rests for 4.
+# :r is short for :rest, and :h for :hold, which keeps the last note going.
 with_fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
         vibrato: { amplitude: 3, freq: 200 },
         wave_shaper: { mix: 40, output_volume: 205 } do
   with_synth :fm, m_volume: 70, c_release: 120 do
     cycle(expand: 4, every: 2, sustain: 0.9) do
-      play :a4, :rest, :c5, :rest, :e5, :rest, :d5, :c5
-      play :c5, :rest, :a4, :rest, :rest, :rest, :c5, :d5
-      play :e5, :rest, :d5, :rest, :c5, :rest, :g4, :rest
-      play :d5, :rest, :b4, :rest, :g4, :rest, :rest, :rest
+      play :a4, :r, :c5, :r, :e5, :r, :d5, :c5
+      play :c5, :r, :a4, :h, :h, :r, :c5, :d5
+      play :e5, :r, :d5, :r, :c5, :r, :g4, :r
+      play :d5, :r, :b4, :r, :g4, :h, :h, :r
     end
   end
 end

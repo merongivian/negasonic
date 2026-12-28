@@ -32,7 +32,8 @@ class WrittenNoteTest < Minitest::Test
 
   def test_settings_from_a_list_are_the_same_as_before
     run!("[9].each { |wet| with_fx(:reverb, wet: wet) { play 60 } }")
-    assert_empty run!("with_fx(:reverb, wet: 9) { play 60 }")[:messages]
+    messages = run!("with_fx(:reverb, wet: 9) { play 60 }")[:messages]
+    assert_equal(%w[change note], messages.map { |message| message[:do] })
   end
 
   def test_mistakes_mention_the_real_value

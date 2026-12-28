@@ -31,8 +31,12 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
   receive(m) {
     if (m.do === "add") return this.addBlock(m);
     if (m.do === "stop") return this.endNotes();
-    if (m.do === "note") { this.enqueue({ ...m, do: "on" }); this.enqueue({ ...m, do: "off", at: m.off }); } else this.enqueue(m);
+    if (m.do === "change") return this.forgetNotes(m.at);
+    if (m.do === "note") { this.enqueue({ ...m, do: "on", start: m.at }); this.enqueue({ ...m, do: "off", start: m.at, at: m.off }); } else this.enqueue(m);
   }
+
+  // Forgets the notes that start from `time` on. The ones that sound still get their end.
+  forgetNotes(time) { this.queue = this.queue.filter(m => !(m.start >= time)); }
 
   // Keeps the queue in time order. Events at the same time stay in the order they arrived.
   enqueue(m) { let i = this.queue.length; while (i > 0 && this.queue[i - 1].at > m.at) i--; this.queue.splice(i, 0, m); }

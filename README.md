@@ -46,8 +46,8 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 
 | Press | To |
 | --- | --- |
-| Cmd+Enter (or Ctrl+Enter) | Play the song, or switch to your changes on the next bar. The ↻ button does that too |
-| Cmd+. (or Ctrl+.) | Stop. Echo and reverb ring out |
+| Ctrl+Enter, Alt+Enter or Cmd+Enter | Play the song, or switch to your changes right away. The ↻ button does that too |
+| Ctrl+., Alt+. or Cmd+. | Stop. Echo and reverb ring out |
 | Cmd+/ (or Ctrl+/) | Comment or uncomment lines, with Ruby's `#` |
 
 The editor suggests names and options while you type, such as the settings of an effect with their limits, the

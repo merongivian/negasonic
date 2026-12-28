@@ -61,6 +61,12 @@ test("stop ends the notes at once, including notes not played yet", async () => 
   assert.ok(loudness(play(0.1)) > 0.01); send({ do: "stop" }); play(0.1); assert.ok(loudness(play(2)) < 0.001);
 });
 
+test("a change forgets the notes to come, and lets the ones that sound finish", async () => {
+  const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 1.5 }), note(2, { note: 49, off: 2.5 }), note(3, { note: 49, off: 9 })); play(0.5);
+  send({ do: "change", at: 0.6 }, note(3.5, { note: 49, off: 4, track: 1 }));
+  play(0.5); assert.ok(loudness(play(0.4)) > 0.01); play(0.3); assert.ok(loudness(play(1.7)) < 0.001); play(0.2); assert.ok(loudness(play(0.3)) > 0.01);
+});
+
 const echo = add(2, "Echo", [[1, 200], [2, 250], [3, 64]]);
 const intoEcho = add(1, "Analog generator", [], 2);
 const release = (id, at, fade) => ({ do: "release", id, at, fade });

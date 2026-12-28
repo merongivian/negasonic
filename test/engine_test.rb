@@ -34,13 +34,6 @@ class EngineTest < Minitest::Test
       .each { |code| assert_empty bars_that_start(code), code }
   end
 
-  def test_new_code_starts_on_the_next_cycle
-    start = run!("bpm 120; play 60")[:startsAt]
-    engine.tick(start)
-    assert_in_delta start + CYCLE, run!("bpm 120; play 64", start + 0.7)[:startsAt]
-    assert_equal([41], engine.tick(start + CYCLE - 0.1).map { |m| m[:note] })
-  end
-
   def test_a_mistake_keeps_the_old_song
     start = run!("play 60")[:startsAt]
     error_from("playy 64")

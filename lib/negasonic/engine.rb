@@ -3,26 +3,29 @@
 module Negasonic
   # Decides which note plays when. This is what the browser talks to.
   #
-  # `run` reads a song and switches to it, `tick` returns the notes that are due soon, and `stop`
+  # `run` reads a song and switches to it right away, `tick` returns the notes that are due soon, and `stop`
   # ends the notes and lets the effects ring out. They return plain messages that say what SunVox
   # should do and at what time.
   # Something else has to carry them out: in the browser, that's browser/audio.js.
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
+    CHANGE_DELAY = 0.2 # seconds. Reading a big song takes about half of it
     TRACKS = 32 # SunVox can play this many cycles at once
 
     def initialize
       @rack = Rack.new
+      @next_track = 0
     end
 
-    # Switches to a new song at the start of the next cycle. If the code is wrong, nothing changes.
+    # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
     def run(code, now)
       reader = SongReader.new(code)
       song = reader.read
       assign_tracks(song.cycles)
-      restart(now) unless @song
-      switch_to(song, reader.text)
+      places = find_places(song, reader.text)
+      messages = @song ? change_to(song, now) : start(song, now)
+      { ok: true, messages: messages, startsAt: @from, places: places, silent: song.cycles.empty? }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -47,22 +50,43 @@ module Negasonic
     def assign_tracks(cycles)
       raise SongError, "That's #{cycles.size} cycles at once. SunVox can play #{TRACKS}." if cycles.size > TRACKS
 
-      cycles.each_with_index { |cycle, track| cycle.track = track }
+      cycles.each { |cycle| cycle.track = next_track }
     end
 
-    def switch_to(song, text)
-      @song = song
+    # A long note of the last song may still sound on its track, so a new song uses the ones after it.
+    def next_track = @next_track.tap { @next_track = (@next_track + 1) % TRACKS }
+
+    # Where the song's calls are written. `written` tells which of these places belong to a call.
+    def find_places(song, text)
       ranges = text.ranges(song.calls)
       places = ranges.values.flatten(1).uniq
       number_of = places.each_with_index.to_h
       @written = ranges.transform_values { |pieces| pieces.map { |piece| number_of[piece] } }
-      { ok: true, messages: @rack.load(song.devices, @next_start), startsAt: @next_start, places: places,
-        silent: song.cycles.empty? }
+      places
     end
 
-    def restart(now)
+    def start(song, now)
+      @song = song
       @number = 0
-      @next_start = now + FIRST_NOTE_DELAY
+      @next_start = @from = now + FIRST_NOTE_DELAY
+      @rack.load(song.devices, @from)
+    end
+
+    # Forgets the old song's notes that didn't start yet, and plays the new song from there.
+    def change_to(song, now)
+      @from = now + CHANGE_DELAY
+      go_back_to_cycle_at(@from)
+      @next_start = @from - ((@from - @next_start) / @song.cycle_length * song.cycle_length)
+      @song = song
+      [{ do: "change", at: @from }, *@rack.load(song.devices, @from), *tick(now)]
+    end
+
+    # Cycles are sent before they start, so the one that plays at `time` was sent already.
+    def go_back_to_cycle_at(time)
+      while @next_start > time && @number.positive?
+        @number -= 1
+        @next_start -= @song.cycle_length
+      end
     end
 
     # After a long pause, such as a sleeping laptop, carry on from now instead of catching up.
@@ -78,7 +102,7 @@ module Negasonic
       messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }]
       @number += 1
       @next_start += @song.cycle_length
-      messages
+      messages.select { |message| message[:at] >= @from }
     end
 
     # Tells the editor which long cycles start over.

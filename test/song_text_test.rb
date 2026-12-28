@@ -160,6 +160,7 @@ class SongTextTest < Minitest::Test
 
   # The text and the line of each piece.
   def pieces(code)
+    @engine = nil
     result = run!(code)
     notes = engine.tick(result[:startsAt]).select { |message| message[:do] == "note" }
     notes.map { |note| note[:written].map { |number| piece(code, result[:places][number]) } }

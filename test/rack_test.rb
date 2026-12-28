@@ -10,7 +10,8 @@ class RackTest < Minitest::Test
   def changes(before, after)
     @engine = nil
     @ids = run!(before)[:messages].to_h { |message| [message[:id], message[:type]] }
-    run!(after, 0.1)[:messages].map { |message| message.except(:at, :fade, :values) }
+    messages = run!(after, 0.1)[:messages].reject { |message| %w[change note].include?(message[:do]) }
+    messages.map { |message| message.except(:at, :fade, :values) }
   end
 
   def connect(block, target) = { do: "connect", id: block, to: target }

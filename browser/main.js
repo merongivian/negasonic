@@ -98,7 +98,7 @@ function setPlaying(value) {
   playing = value;
   $("toggle").classList.toggle("playing", playing);
   $("toggle").ariaLabel = playing ? "Stop" : "Play";
-  $("toggle").title = playing ? "Stop (Cmd or Ctrl + .)" : "Play (Cmd or Ctrl + Enter)";
+  $("toggle").title = playing ? "Stop (Ctrl, Alt or Cmd + .)" : "Play (Ctrl, Alt or Cmd + Enter)";
   offerUpdate();
 }
 // Update works whenever a song plays, and turns yellow when the code isn't what is playing.
@@ -133,7 +133,15 @@ function markPlaces(ranges) {
   marks = [...marks.filter(mark => used.has(mark)), ...places];
 }
 function followNotes(messages) {
-  messages.forEach(({ do: kind, at, off = at + FADE, written }) => notes.push({ kind, at, off, marks: written.map(number => places[number]) }));
+  messages.forEach(({ do: kind, at, off = at + FADE, written }) => {
+    if (kind === "change") notes = notes.filter(note => note.at < at);
+    if (written) notes.push({ kind, at, off, marks: written.map(number => places[number]) });
+  });
+}
+// To the audio thread and the editor. Only the editor follows the cycles that start over.
+function send(messages, node) {
+  if (messages.length) node.port.postMessage(messages.filter(one => one.do !== "start"));
+  followNotes(messages);
 }
 function underline(mark, kind) {
   const text = mark.find();
@@ -196,7 +204,7 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
 
   // A worker's timer keeps running on time when the tab is in the background.
   const timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"])));
-  timer.onmessage = () => { const m = ruby(`ENGINE.tick(${context.currentTime})`); if (m.length) node.port.postMessage(m.filter(one => one.do !== "start")); followNotes(m); };
+  timer.onmessage = () => send(ruby(`ENGINE.tick(${context.currentTime})`), node);
   const draw = () => { underlineNotes(context.currentTime - (context.outputLatency || 0)); requestAnimationFrame(draw); };
   draw();
   return { context, node, limiter };
@@ -213,8 +221,8 @@ async function run() {
     const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, ${context.currentTime})`);
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
-    node.port.postMessage(result.messages);
     editor.operation(() => markPlaces(result.places)); // all at once, which is faster
+    send(result.messages, node);
     playedSong = window.songCode;
     setPlaying(true);
     flash();
@@ -234,9 +242,10 @@ async function stop() {
 $("toggle").onclick = () => playing ? stop() : run();
 $("update").onclick = run;
 document.addEventListener("keydown", e => {
-  if (!e.metaKey && !e.ctrlKey) return;
+  if (!e.metaKey && !e.ctrlKey && !e.altKey) return;
   if (e.key === "Enter") { e.preventDefault(); run(); }
-  if (e.key === ".") { e.preventDefault(); stop(); }
+  // Alt+. types another character on a Mac, but it's the same key.
+  if (e.key === "." || e.code === "Period") { e.preventDefault(); stop(); }
 });
 
 // Opening another song's link in the same tab doesn't reload the page.

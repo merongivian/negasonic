@@ -25,7 +25,9 @@ module SongHelpers
     note_messages(code, cycles: cycles).map { |m| [((m[:at] - @start) / CYCLE).round(4), m[:note]] }
   end
 
+  # Each song starts from the beginning, on an engine of its own.
   def note_messages(code, cycles: 1)
+    @engine = nil
     @start = run!("bpm 120\n#{code}")[:startsAt]
     (0...cycles).flat_map { |c| engine.tick(@start + (c * CYCLE) - 0.4) }.select { |m| m[:do] == "note" }
   end

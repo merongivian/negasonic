@@ -81,7 +81,7 @@ module Negasonic
     def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
 
     def cycle_options
-      described(CYCLE_OPTIONS).map { |option| option[:name] == :humanize ? { **option, values: [true, false] } : option }
+      described(CYCLE_OPTIONS).each { |option| option[:values] = [true, false] if option[:name] == :humanize }
     end
 
     def described(words) = words.map { |name, about| { name: name, about: about } }

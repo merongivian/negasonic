@@ -15,13 +15,21 @@ module Negasonic
       chord_degree: "a chord on a step of a scale"
     }.freeze
 
+    ENVELOPE = {
+      attack: "how slowly a note comes in",
+      release: "how long it rings after its end"
+    }.freeze
+
     CYCLE_OPTIONS = {
       expand: "how many bars it lasts",
       every: "3 plays one time in 3",
       sustain: "how much of its time a note sounds, 0 to 1",
       probability: "the chance that a note plays, 0 to 1",
-      humanize: "true for a little uneven"
+      humanize: "true for a little uneven",
+      **ENVELOPE
     }.freeze
+
+    PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE }.freeze
 
     LIST_METHODS = {
       reverse: "backwards",
@@ -50,7 +58,7 @@ module Negasonic
 
     def to_h
       {
-        methods: described(METHODS), cycle_options: described(CYCLE_OPTIONS),
+        methods: described(METHODS), cycle_options: described(CYCLE_OPTIONS), play_options: described(PLAY_OPTIONS),
         synths: SYNTHS.invert.values, # the short names, such as :analog
         synth_options: SYNTHS.transform_values { |synth| synth_options(synth) },
         effects: EFFECTS.keys, effect_options: EFFECTS.transform_values { |effect| options(effect.controls.values) },
@@ -76,7 +84,8 @@ module Negasonic
 
     def options(controls)
       controls.map do |control|
-        { name: control.name, about: "#{control.range.min} to #{control.range.max}, normally #{control.default}" }
+        values = control.on_or_off? ? "0 or 1 (false or true)" : "#{control.range.min} to #{control.range.max}"
+        { name: control.name, about: "#{values}, normally #{control.default}" }
       end
     end
 

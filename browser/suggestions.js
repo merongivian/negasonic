@@ -63,9 +63,11 @@ function afterColon(here, start, words, code) {
   return drums || start ? [...named([...(drums ? words.drums : words.notes), ...words.rests]), ...SHORT] : [];
 }
 
-function withoutColon(here, start, words) {
+function withoutColon(here, start, words, code) {
   const { call, names, keys, commas } = here;
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name)).map(option);
+  // SunVox's drums have no attack and release.
+  if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);

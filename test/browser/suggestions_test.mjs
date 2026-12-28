@@ -38,7 +38,7 @@ cases("options", [
   ["with_synth :analog,\n  wave|", ["waveform"]],
   ["with_synth :analog, reso|", ["f_resonance"]], // from the middle of a name
   ["cycle(ex|", ["expand"]],
-  ["cycle(expand: 2, |) do", ["every", "sustain", "probability", "humanize"]],
+  ["cycle(expand: 2, |) do", ["every", "sustain", "probability", "humanize", "attack", "release"]],
 ]);
 
 const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
@@ -67,7 +67,7 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("with_fx reverb: { |"), reverb);
   assert.deepEqual(names("with_fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
   assert.deepEqual(names("with_fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
-  assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize"]);
+  assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize", "attack", "release"]);
 });
 
 cases("methods, after two letters", [
@@ -167,3 +167,8 @@ test("what gets replaced, and with what", () => {
   assert.deepEqual(at("with_fx re|").items[0].text, "reverb: {  }");
   assert.equal(at("wi|").items[0].text, "with_synth");
 });
+
+cases("the options of a play", [
+  ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["with_synth(:fm) { play [:c4, :e4], rel|", ["release"]],
+  ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["with_synth(:drums) { play :kick, re|", []], ["with_synth(:drums) { play :kick, su|", ["sustain"]],
+]);

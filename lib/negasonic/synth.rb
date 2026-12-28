@@ -8,9 +8,11 @@ module Negasonic
     SUNVOX_NOTES = 1..120
 
     # `note_offset` is added to a MIDI note to get the SunVox note with the same pitch.
-    def initialize(name, type, controls, note_offset: 0)
+    # `envelope` is for synths with several attacks and releases: the plain names mean the ones of that part.
+    def initialize(name, type, controls, note_offset: 0, envelope: nil)
       super(name, type, controls)
       @note_offset = note_offset
+      %i[attack release].each { |one| @controls[one] = @controls[:"#{envelope}_#{one}"].with(name: one) } if envelope
     end
 
     def sunvox_note(note)

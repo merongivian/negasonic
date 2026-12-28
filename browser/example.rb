@@ -1,4 +1,4 @@
-# Change something and press Cmd+Enter. It switches on the next bar.
+# Change something and press Ctrl+Enter. It switches right away.
 bpm 124
 
 with_synth :drums, volume: 150 do

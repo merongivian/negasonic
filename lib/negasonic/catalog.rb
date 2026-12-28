@@ -7,12 +7,15 @@ module Negasonic
   # It knows the setting's number in SunVox, its default and its limits, and rejects values outside
   # them. The value chosen in a song is kept in Device.
   Control = Data.define(:name, :index, :range, :default) do
-    # The value to send to SunVox.
+    # The value to send to SunVox. What is only on or off also takes true and false.
     def check(value)
+      value = { false => 0, true => 1 }.fetch(value, value) if on_or_off?
       return value.round if value.is_a?(Numeric) && range.cover?(value)
 
       raise SongError, "#{name} must be a number from #{range.min} to #{range.max}, not #{value.inspect}"
     end
+
+    def on_or_off? = range == (0..1)
   end
 
   # A synth where every note is a different drum. The most useful ones have names.
@@ -96,7 +99,7 @@ module Negasonic
         Control.new(:polyphony, 15, 1..16, 4),
         Control.new(:mode, 16, 0..3, 1)
       ],
-      note_offset: 1
+      note_offset: 1, envelope: :c
     ),
     Synth.new(
       :fmx, "FMX",
@@ -221,7 +224,7 @@ module Negasonic
         Control.new(:op4_output_mode, 117, 0..3, 2),
         Control.new(:envelope_gain, 118, 0..8000, 1000)
       ],
-      note_offset: -11
+      note_offset: -11, envelope: :op5
     ),
     Synth.new(
       :generator, "Generator",

@@ -72,7 +72,21 @@ play :c4, :rest      # silence. :r and nil do the same
 play :c4, :hold, :e4 # keeps c4 going, so it lasts twice as long. :h does the same
 play scale(:c, :major)
 play chord(:d, :minor)
+play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
 ```
+
+`play` takes three options:
+
+| Option | What it does |
+| --- | --- |
+| `sustain: 0.5` | How much of its time each note sounds for, from 0 to 1 |
+| `attack: 100` | How slowly it comes in |
+| `release: 100` | How long it rings after its end |
+
+`cycle` takes them too, for all its notes, and `with_synth` takes `attack` and `release`. The closest one to the note
+counts. The numbers for `attack` and `release` are SunVox's, so each synth has its own limits and the same number can
+last longer on another synth. The drums have neither. On some synths, `with_synth` also has a `sustain`, which is
+SunVox's: on or off.
 
 ### Cycles
 
@@ -91,6 +105,10 @@ cycle(every: 2) { play :g3 }
 | `sustain: 0.5` | How much of its time each note sounds for, from 0 to 1 |
 | `probability: 0.5` | The chance that each note plays, from 0 to 1 |
 | `humanize: true` | Makes the timing and loudness a little uneven |
+| `attack: 100`, `release: 100` | How its notes come in and ring, as for `play` |
+
+What is only on or off takes `true` and `false`, or 1 and 0. That goes for synths and effects too, such as
+`with_fx(:reverb, freeze: true)`.
 
 ### Synths and effects
 

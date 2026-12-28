@@ -25,6 +25,13 @@ class CatalogTest < Minitest::Test
     assert_equal('wet must be a number from 0 to 256, not "loud"', message_from { wet.check("loud") })
   end
 
+  def test_what_is_on_or_off_also_takes_true_and_false
+    freeze, wet = EFFECTS.fetch(:reverb).controls.values_at(:freeze, :wet)
+
+    assert_equal([1, 0, 1, 0], [true, false, 1, 0].map { |value| freeze.check(value) })
+    assert_equal("wet must be a number from 0 to 256, not true", message_from { wet.check(true) })
+  end
+
   def test_a_synth_turns_notes_into_sunvox_notes
     assert_equal 61, SYNTHS.fetch(:fm).sunvox_note(:c4)
     assert_equal 37, SYNTHS.fetch(:analog).sunvox_note(60)

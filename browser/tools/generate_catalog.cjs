@@ -6,9 +6,10 @@ const root = path.join(__dirname, "../.."), js = path.join(root, "ext/js");
 const SYNTHS = ["Analog generator", "DrumSynth", "FM", "FMX", "Generator", "Kicker", "SpectraVoice"];
 const EFFECTS = ["Amplifier", "Compressor", "DC Blocker", "Delay", "Distortion", "Echo", "EQ", "Filter", "Filter Pro", "Flanger", "LFO", "Pitch shifter", "Reverb", "Vibrato", "Vocal filter", "WaveShaper"];
 // What SunVox can't tell us. Note offsets were measured: with them, MIDI note 60 sounds at 261 Hz.
+// `envelope` is the part of the synth whose attack and release shape the loudness, which was measured too.
 const EXTRAS = {
   "Analog generator": "note_offset: -23",
-  "FM": "note_offset: 1", "FMX": "note_offset: -11", "Generator": "note_offset: -23", "SpectraVoice": "note_offset: -7",
+  "FM": "note_offset: 1, envelope: :c", "FMX": "note_offset: -11, envelope: :op5", "Generator": "note_offset: -23", "SpectraVoice": "note_offset: -7",
 };
 const number = n => String(n).replace(/\B(?=(\d{3})+$)/g, Math.abs(n) >= 10000 ? "_" : "");
 const snake = s => s.replace(/\(.*?\)/g, "").replace(/([a-z])([A-Z][a-z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "op$1").replace(/_(\d+)$/, "$1");
@@ -43,12 +44,15 @@ module Negasonic
   # It knows the setting's number in SunVox, its default and its limits, and rejects values outside
   # them. The value chosen in a song is kept in Device.
   Control = Data.define(:name, :index, :range, :default) do
-    # The value to send to SunVox.
+    # The value to send to SunVox. What is only on or off also takes true and false.
     def check(value)
+      value = { false => 0, true => 1 }.fetch(value, value) if on_or_off?
       return value.round if value.is_a?(Numeric) && range.cover?(value)
 
       raise SongError, "#{name} must be a number from #{range.min} to #{range.max}, not #{value.inspect}"
     end
+
+    def on_or_off? = range == (0..1)
   end
 
   # A synth where every note is a different drum. The most useful ones have names.

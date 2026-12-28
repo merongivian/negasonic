@@ -28,6 +28,10 @@ class WordsTest < Minitest::Test
     assert_equal Negasonic::EFFECTS[:reverb].controls.keys, options(:effect_options, :reverb).keys
   end
 
+  def test_what_is_on_or_off_says_so
+    assert_equal "0 or 1 (false or true), normally 0", options(:effect_options, :reverb)[:freeze]
+  end
+
   # with_synth has a volume of its own, in place of SunVox's.
   def test_the_options_of_a_synth
     assert_equal [:volume, "percent, 0 to 400, normally 100"], options(:synth_options, :analog).first
@@ -36,7 +40,13 @@ class WordsTest < Minitest::Test
   end
 
   def test_the_options_of_a_cycle
-    assert_equal(Negasonic::DSL::CycleOptions.members, WORDS[:cycle_options].map { |option| option[:name] })
+    assert_equal([*Negasonic::DSL::CycleOptions.members, :attack, :release],
+                 WORDS[:cycle_options].map { |option| option[:name] })
+  end
+
+  def test_the_options_of_a_play
+    assert_equal(%i[sustain attack release], WORDS[:play_options].map { |option| option[:name] })
+    WORDS[:play_options].each { |option| run!("with_synth(:fm) { play 60, #{option[:name]}: 1 }") }
   end
 
   def test_scales_and_chords_work_in_a_song

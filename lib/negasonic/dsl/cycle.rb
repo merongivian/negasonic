@@ -12,7 +12,7 @@ module Negasonic
     # one for each `with_synth` and `cycle` block, plus one for the notes outside them.
     class Cycle
       # A note in the pattern, the synth that plays it, and the song's code that led to it. Position and
-      # length are measured in cycles, not seconds.
+      # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
       Step = Data.define(:position, :length, :synth, :note, :calls)
 
       RESTS = [:rest, :r, nil, 0].freeze
@@ -34,13 +34,14 @@ module Negasonic
       end
 
       # Several notes in one `play` share its slot, and a list inside shares its own part of it.
-      # `calls` are the song's calls that led to it.
-      def play(synth, notes, calls)
+      # `calls` are the song's calls that led to it. `sustain` is the cycle's, unless the `play` has its own.
+      def play(synth, notes, calls, sustain: nil)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
         play, *around = calls
+        step = Step.new(0, 1 * (sustain || @options.sustain), synth, nil, nil)
         @slots << notes.each_with_index.map do |note, number|
-          steps_for(synth, note, [play.with(argument: number), *around])
+          steps_for(step, note, [play.with(argument: number), *around])
         end
       end
 
@@ -69,10 +70,10 @@ module Negasonic
       private
 
       # The step for a note, or a list of steps for a list of notes.
-      def steps_for(synth, written, calls)
-        return written.map { |one| steps_for(synth, one, calls) } if written.is_a?(Array)
+      def steps_for(step, written, calls)
+        return written.map { |one| steps_for(step, one, calls) } if written.is_a?(Array)
 
-        Step.new(0, 0, synth, note_for(synth, WrittenNote.plain(written)), calls + WrittenNote.code(written))
+        step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
       end
 
       # What SunVox should play: a note, nil for a rest, or :hold to keep the last note going.
@@ -104,7 +105,7 @@ module Negasonic
           position = start + (part * index)
           next spread(step, position, part) if step.is_a?(Array)
 
-          step.with(position: position, length: part * @options.sustain)
+          step.with(position: position, length: part * step.length)
         end
       end
 
@@ -117,9 +118,12 @@ module Negasonic
           synth: step.synth, calls: step.calls }
       end
 
-      def human_delay = @options.humanize ? rand * HUMAN_DELAY : 0
+      # In Ruby, 0 counts as true.
+      def humanize? = @options.humanize && @options.humanize != 0
 
-      def velocity = @options.humanize ? rand(HUMAN_VELOCITY) : LOUDEST
+      def human_delay = humanize? ? rand * HUMAN_DELAY : 0
+
+      def velocity = humanize? ? rand(HUMAN_VELOCITY) : LOUDEST
     end
   end
 end

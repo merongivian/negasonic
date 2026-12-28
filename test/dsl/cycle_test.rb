@@ -87,11 +87,34 @@ class CycleTest < Minitest::Test
     assert_in_delta 0.25, note[:off] - note[:at], 1e-6
   end
 
+  def test_a_play_can_have_its_own_sustain
+    assert_equal([[0, 0.25], [0.25, 0.25], [0.5, 0.25]],
+                 lengths("cycle(sustain: 0.5) { play 60, 62, sustain: 1; play 64 }"))
+  end
+
+  def test_sustain_from_a_list
+    assert_equal(lengths("play 60, sustain: 1; play 60, sustain: 0.5"),
+                 lengths("[1, 0.5].each { |share| play 60, sustain: share }"))
+  end
+
+  def test_a_sustain_of_the_wrong_kind_is_a_mistake
+    assert_equal 2, error_from("play 60\nplay 64, sustain: 'long'")[:line]
+  end
+
   def test_humanize_stays_close_to_the_beat
     note_messages("cycle(humanize: true) { 50.times { play 60 } }").each_with_index do |m, i|
       assert_includes 0.0..0.0201, (m[:at] - @start - (i * CYCLE / 50)).round(6)
       assert_operator m[:off], :>, m[:at]
     end
+  end
+
+  def test_humanize_can_be_a_number_too
+    [true, 1].each { |on| assert_operator loudnesses(on).size, :>, 1 }
+    [false, 0].each { |off| assert_equal [129], loudnesses(off) }
+  end
+
+  def loudnesses(humanize)
+    note_messages("cycle(humanize: #{humanize}) { 50.times { play 60 } }").map { |message| message[:vel] }.uniq
   end
 
   def test_an_option_that_cannot_work_is_a_mistake

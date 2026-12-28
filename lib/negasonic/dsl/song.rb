@@ -10,8 +10,9 @@ module Negasonic
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
 
-      # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle.
-      Scope = Data.define(:effect, :synth, :cycle)
+      # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
+      # attack and release.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -21,7 +22,7 @@ module Negasonic
         @devices = []
         @cycles = []
         @synths = {}
-        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle)
+        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle, {})
       end
 
       def bpm(tempo)
@@ -38,7 +39,7 @@ module Negasonic
         raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
 
         synth = SYNTHS.fetch(name).with(settings, volume: volume)
-        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: add_cycle, &block)
+        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: add_cycle, envelope: {}, &block)
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
@@ -50,15 +51,20 @@ module Negasonic
         within(effect: add_effects(one ? [[names.first, settings]] : effects_in([*names, settings])), &block)
       end
 
-      def cycle(**, &block)
+      # A bar that repeats. See CycleOptions. Its attack and release are for the notes in it.
+      def cycle(attack: nil, release: nil, **, &block)
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
         cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **)
-        within(cycle: cycle, &block)
+        within(cycle: cycle, envelope: { attack: attack, release: release }.compact, &block)
         cycle.rehearse
       end
 
-      def play(*notes) = @scope.cycle.play(synth, notes, SongText.calls(:play, caller_locations))
+      # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
+      def play(*notes, sustain: nil, attack: nil, release: nil)
+        envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
+        @scope.cycle.play(synth(envelope), notes, SongText.calls(:play, caller_locations), sustain: sustain)
+      end
 
       def cycles = @cycles.reject(&:empty?)
       def calls = [*@cycles.filter_map(&:call), *cycles.flat_map(&:calls)].uniq
@@ -88,9 +94,11 @@ module Negasonic
         EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }
       end
 
-      # The device for the synth in use. A synth needs one for each effect that its notes go into.
-      def synth
-        @synths[[@scope.synth, @scope.effect]] ||= @scope.synth.into(@scope.effect).tap { |device| @devices << device }
+      # The device for the synth in use. A synth needs one for each effect that its notes go into. It also needs one
+      # for each attack and release, because in SunVox they change every note of a synth, even those that ring.
+      def synth(envelope)
+        device = @scope.synth.with(envelope).into(@scope.effect)
+        @synths[[@scope.synth, device.values, @scope.effect]] ||= device.tap { @devices << device }
       end
     end
   end

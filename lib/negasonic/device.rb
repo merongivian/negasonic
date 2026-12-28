@@ -20,12 +20,15 @@ module Negasonic
       @inside = inside
       @values = sunvox_module.controls.values.to_h { |control| [control.index, control.default] }
       @values[:volume] = (volume * FULL_VOLUME / 100.0).round
-      settings.each { |name, value| set(name, value) }
+      change(settings)
     end
 
     def name = @sunvox_module.name
     def type = @sunvox_module.type
     def sunvox_note(note) = @sunvox_module.sunvox_note(note)
+
+    # The same synth, with some settings changed.
+    def with(settings) = dup.tap { |copy| copy.change(settings) }
 
     # The same synth, with its sound going into `effect`.
     def into(effect) = dup.tap { |copy| copy.inside = effect }
@@ -37,11 +40,12 @@ module Negasonic
 
     attr_writer :inside
 
-    private
-
-    def set(name, value)
-      control = @sunvox_module.controls.fetch(name)
-      @values[control.index] = control.check(value)
+    def change(settings)
+      @values = @values.dup
+      settings.each do |name, value|
+        control = @sunvox_module.controls.fetch(name)
+        @values[control.index] = control.check(value)
+      end
     end
   end
 end

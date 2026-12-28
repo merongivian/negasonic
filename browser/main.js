@@ -1,3 +1,4 @@
+import { pairAt } from "./blocks.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -33,6 +34,14 @@ function closeBlock(cm) {
   return true;
 }
 function newLine(cm) { closeBlock(cm) || cm.execCommand("newlineAndIndent"); }
+
+// With the cursor on `do` or `end`, both light up. The editor only does it for brackets.
+let pair = [];
+editor.on("cursorActivity", cm => cm.operation(() => {
+  pair.forEach(mark => mark.clear());
+  const places = cm.somethingSelected() ? [] : pairAt(cm.getValue(), cm.indexFromPos(cm.getCursor())) ?? [];
+  pair = places.map(([from, to]) => cm.markText(cm.posFromIndex(from), cm.posFromIndex(to), { className: "pair" }));
+}));
 
 // Suggests names and options while typing. `words` comes from Ruby, once.
 let words;

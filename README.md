@@ -52,7 +52,8 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 
 The editor suggests names and options while you type, such as the settings of an effect with their limits, the
 drums inside `with_synth :drums`, or every value of a `scale`. Enter or Tab takes one, the arrows choose another, and
-Escape closes the list. Ctrl+Space opens it. Enter or Tab after `do` adds the `end`.
+Escape closes the list. Ctrl+Space opens it. Enter or Tab after `do` adds the `end`. With
+the cursor on a bracket, `do` or `end`, its pair lights up too.
 
 Playing a song puts it in the page's address. Copy the address to share or save the song.
 

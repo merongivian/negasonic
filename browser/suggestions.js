@@ -1,5 +1,6 @@
 // Decides what the editor suggests: the words that fit at the cursor. It reads the code itself, and never runs it.
-const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.\w+|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
+import { TOKEN, synthAt } from "./blocks.js";
+
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const CALLS = ["with_synth", "with_fx", "cycle", "play", "scale", "chord", "chord_degree"];
@@ -30,34 +31,6 @@ function callAt(code) {
     if (!line || before.mark !== ",") before = token;
   }
   return here;
-}
-
-// The synth that plays the notes at the end of the code, from the with_synth around it. Without one, there is none.
-// It follows the blocks: each `do`, `{`, `if` or `def` that hasn't ended yet, with the synth inside it.
-const NEEDS_END = ["if", "unless", "while", "until", "for", "case", "def", "begin"];
-function synthAt(code) {
-  const blocks = []; let next, before = {}, loop = false;
-  const open = synth => { blocks.push(synth); next = undefined; };
-  for (const { groups: token, index } of code.matchAll(TOKEN)) {
-    const { word, mark, symbol, line } = token, inside = blocks.at(-1);
-    if (word === "with_synth") next = { name: null };
-    else if (next && symbol && (before.word === "with_synth" || before.mark === "(")) next.name = symbol;
-    if (word === "do" && !loop) open(next ? next.name : inside);
-    if (word === "do" || line) loop = false;
-    if (mark === "{") {
-      if (before.key || "[,(".includes(before.mark ?? "no")) blocks.push(inside); // settings, not a block
-      else open(next ? next.name : inside);
-    }
-    if (NEEDS_END.includes(word) && opens(code, index)) { open(inside); loop = ["while", "until", "for"].includes(word); }
-    if (word === "end" || mark === "}") blocks.pop();
-    before = token;
-  }
-  return blocks.at(-1);
-}
-// `play :c4 if x` and `def hit = 1` have no `end`.
-function opens(code, index) {
-  const start = code.slice(code.lastIndexOf("\n", index - 1) + 1, index), rest = code.slice(index);
-  return /(^|[=(;|{]|\bdo)\s*$/.test(start) && !/^def\s+[\w.?!]+(\([^)]*\))?\s*=/.test(rest);
 }
 
 // Whether the code ends inside a string or a comment.

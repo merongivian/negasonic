@@ -1,0 +1,45 @@
+// Follows the blocks of a song's code, from what opens them to their `end` or }. It works in unfinished code too.
+export const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.\w+|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
+const NEEDS_END = ["if", "unless", "while", "until", "for", "case", "def", "begin", "class", "module"];
+
+// The two words that open and close a block, if the cursor touches one: `do` and `end`, or `if` and `end`.
+// Each is [from, to], as positions in the code.
+export function pairAt(code, cursor) {
+  const open = []; let loop = false;
+  for (const { 0: text, groups: { word, line }, index } of code.matchAll(TOKEN)) {
+    const place = [index, index + text.length], needsEnd = NEEDS_END.includes(word) && opens(code, index);
+    if (needsEnd || (word === "do" && !loop)) open.push(place);
+    if (needsEnd) loop = ["while", "until", "for"].includes(word);
+    else if (word === "do" || line) loop = false;
+    if (word !== "end") continue;
+    const pair = [open.pop(), place];
+    if (pair[0] && pair.some(([from, to]) => from <= cursor && cursor <= to)) return pair;
+  }
+}
+
+// The synth that plays the notes at the end of the code, from the with_synth around it. Without one, there is none.
+// It follows the blocks: each `do`, `{`, `if` or `def` that hasn't ended yet, with the synth inside it.
+export function synthAt(code) {
+  const blocks = []; let next, before = {}, loop = false;
+  const open = synth => { blocks.push(synth); next = undefined; };
+  for (const { groups: token, index } of code.matchAll(TOKEN)) {
+    const { word, mark, symbol, line } = token, inside = blocks.at(-1);
+    if (word === "with_synth") next = { name: null };
+    else if (next && symbol && (before.word === "with_synth" || before.mark === "(")) next.name = symbol;
+    if (word === "do" && !loop) open(next ? next.name : inside);
+    if (word === "do" || line) loop = false;
+    if (mark === "{") {
+      if (before.key || "[,(".includes(before.mark ?? "no")) blocks.push(inside); // settings, not a block
+      else open(next ? next.name : inside);
+    }
+    if (NEEDS_END.includes(word) && opens(code, index)) { open(inside); loop = ["while", "until", "for"].includes(word); }
+    if (word === "end" || mark === "}") blocks.pop();
+    before = token;
+  }
+  return blocks.at(-1);
+}
+// `play :c4 if x` and `def hit = 1` have no `end`.
+function opens(code, index) {
+  const start = code.slice(code.lastIndexOf("\n", index - 1) + 1, index), rest = code.slice(index);
+  return /(^|[=(;|{]|\bdo)\s*$/.test(start) && !/^def\s+[\w.?!]+(\([^)]*\))?\s*=/.test(rest);
+}

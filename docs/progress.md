@@ -42,6 +42,7 @@ Cmd+Enter runs a song and Cmd+. stops it. The page downloads Ruby, so it needs i
 | SunVox's synths, effects and controls | `catalog.rb` (generated) |
 | Adding the `end` of a block | `missing_end.rb` |
 | What the editor suggests | `words.rb` (the words), `browser/suggestions.js` (which ones fit) |
+| Which `do` goes with which `end` | `browser/blocks.js` |
 
 ## Decisions, and why
 

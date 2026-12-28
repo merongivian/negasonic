@@ -3,8 +3,7 @@
 module Negasonic
   module DSL
     # Lists of notes to play: play scale(:c, :major)
-    # Song, Instrument and Cycle include it, so these work anywhere in a song. The notes come from the
-    # Sonic Pi code in notes/, and know which call made them.
+    # The notes come from the Sonic Pi code in notes/, and know which call made them.
     module Scales
       def scale(...) = generate(:scale, caller_locations, ...)
       def chord(...) = generate(:chord, caller_locations, ...)

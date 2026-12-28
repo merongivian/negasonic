@@ -37,7 +37,7 @@ class CatalogTest < Minitest::Test
   end
 
   def test_a_device_is_a_module_with_settings
-    device = EFFECTS.fetch(:reverb).with(wet: 80)
+    device = EFFECTS.fetch(:reverb).with({ wet: 80 })
 
     assert_equal :reverb, device.name
     assert_equal [[1, 80]], device.changes_from(EFFECTS.fetch(:reverb).with({}))

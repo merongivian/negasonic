@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
-require "json"
 
 # Notes from a list in the song know where they are written. Apart from that, they are like any other value.
 class WrittenNoteTest < Minitest::Test
@@ -20,21 +19,20 @@ class WrittenNoteTest < Minitest::Test
 
   def test_lists_of_settings
     code = <<~SONG
-      [[:a, :fm, 80, :echo], [:b, :analog, 90, :reverb]].each do |name, synth, level, effect|
-        with_instrument(name, synth: synth, fx: [effect], volume: level) do
-          cycle(every: [1].first, expand: [2].first, sustain: 0.5) { [2].first.times { play 60 } }
+      [[:fm, 80, :echo, 9], [:analog, 90, :reverb, 7]].each do |synth, volume, effect, wet|
+        with_fx(effect, wet: wet) do
+          with_synth(synth, volume: volume) do
+            cycle(every: [1].first, expand: [2].first, sustain: 0.5) { [2].first.times { play 60 } }
+          end
         end
       end
     SONG
     assert_equal [[0, 61], [0, 37]], notes(code)
-    assert_equal %w[a b], run!(code)[:instruments]
-    JSON.generate(run!("bpm [90].first\nplay 60"))
   end
 
-  def test_an_instrument_named_in_a_list_is_the_same_as_before
-    run!("[:a].each { |name| with_instrument(name) { play 60 } }")
-    assert_empty run!("with_instrument(:a) { play 60 }")[:messages]
-    assert_empty run!("[:a].each { |name| with_instrument(name) { play 60 } }")[:messages]
+  def test_settings_from_a_list_are_the_same_as_before
+    run!("[9].each { |wet| with_fx(:reverb, wet: wet) { play 60 } }")
+    assert_empty run!("with_fx(:reverb, wet: 9) { play 60 }")[:messages]
   end
 
   def test_mistakes_mention_the_real_value

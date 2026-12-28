@@ -4,13 +4,15 @@ Last updated: 2026-12-27. Repository: `merongivian/negasonic`, where it replaced
 
 ## What this is
 
-Live coding music in the browser with Ruby. You write songs with the original Negasonic's API, real CRuby
+Live coding music in the browser with Ruby. You write songs with cycles, like the original Negasonic, and with Sonic Pi's `with_synth` and `with_fx`. Real CRuby
 (compiled to WebAssembly) works out the notes, and SunVox makes the sound.
 
 ```ruby
-with_instrument(:bass, synth: :fm, fx: fx { reverb wet: 80 }) do
-  play :e2
-  play :g2, :b2
+with_fx :reverb, wet: 80 do
+  with_synth :fm do
+    play :e2
+    play :g2, :b2
+  end
 end
 ```
 
@@ -34,8 +36,8 @@ Cmd+Enter runs a song and Cmd+. stops it. The page downloads Ruby, so it needs i
 
 | Part | Where |
 |------|-------|
-| What a song can call | `dsl/`: `song.rb`, `instrument.rb`, `cycle.rb`, `effects_set.rb` |
-| When each note plays | `engine.rb` |
+| What a song can call | `dsl/`: `song.rb`, `scales.rb` |
+| When each note plays | `engine.rb`, `dsl/cycle.rb` |
 | What is loaded in SunVox | `rack.rb` |
 | SunVox's synths, effects and controls | `catalog.rb` (generated) |
 
@@ -45,6 +47,7 @@ Cmd+Enter runs a song and Cmd+. stops it. The page downloads Ruby, so it needs i
 - **No threads.** Ruby can't use them in the browser. Notes are sent early with exact times, and SunVox plays them together. Fibers do work there, but the DSL doesn't need them.
 - **SunVox follows the browser's audio clock.** Counting samples instead made the drums fall further behind after every dropout.
 - **SunVox runs at 800 bpm internally.** It rounds notes to its own clock, and this keeps the rounding small. The song's tempo is separate.
+- **Blocks have no names.** When a song changes, `Rack` recognizes a block by its kind and settings, and otherwise by its kind and order, so its sound isn't cut. A block that only moved into another effect is reconnected while it sounds. Measured in SunVox, that makes no click, except a very small one with a filter.
 - **A cycle is one bar of four beats.** The original Negasonic's was about 3 seconds.
 - **`play 60` is middle C on every synth.** SunVox's own numbering differs by up to two octaves between synths, so the catalog stores measured offsets.
 

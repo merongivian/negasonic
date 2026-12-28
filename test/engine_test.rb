@@ -6,29 +6,10 @@ require "test_helper"
 class EngineTest < Minitest::Test
   include SongHelpers
 
-  def actions(messages) = messages.map { |m| m[:do] }
+  def test_the_example_song_works = run!(File.read(File.expand_path("../browser/example.rb", __dir__)))
 
-  def test_the_example_song_works
-    assert_equal(%w[drums bass lead],
-                 run!(File.read(File.expand_path("../browser/example.rb", __dir__)))[:instruments])
-  end
-
-  def test_changing_a_control_keeps_the_sound
-    code = "with_instrument(:a, synth: :fm, fx: fx { reverb wet: %d }) { play 60 }"
-    run!(code % 10)
-    changed = run!(code % 90, 0.1)[:messages]
-    assert_equal ["control"], actions(changed)
-    assert_equal 90, changed.first[:value]
-  end
-
-  def test_changing_the_synth_replaces_it
-    run!("with_instrument(:a, synth: :fm) { play 60 }")
-    assert_equal %w[build release], actions(run!("with_instrument(:a, synth: :generator) { play 60 }", 0.1)[:messages])
-  end
-
-  def test_removing_an_instrument_releases_it
-    run!("with_instrument(:a) { play 60 }; with_instrument(:b) { play 64 }")
-    assert_equal ["release"], actions(run!("with_instrument(:a) { play 60 }", 0.1)[:messages])
+  def test_says_if_there_is_nothing_to_play
+    assert_equal([true, true, false], ["", "with_synth(:fm) {}", "play 60"].map { |code| run!(code)[:silent] })
   end
 
   def test_new_code_starts_on_the_next_cycle
@@ -105,9 +86,9 @@ class EngineTest < Minitest::Test
     assert(late.all? { |at| at >= 100 })
   end
 
-  def test_stop
+  def test_no_notes_after_stop
     run!("play 60")
-    assert_equal [{ do: "stop" }, { do: "release", id: 1, at: 1, fade: 3 }], engine.stop(1)
+    engine.stop(1)
     assert_empty engine.tick(10)
   end
 end

@@ -17,12 +17,12 @@ class NegasonicTest < Minitest::Test
   def test_has_a_version = assert_match(/\d+\.\d+\.\d+/, in_fresh_ruby("puts Negasonic::VERSION"))
 
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Cycle, :CycleOptions, :EffectsSet, :Instrument, :Scales, :Song]",
+    assert_equal("[:Cycle, :CycleOptions, :Scales, :Song]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
   def test_adds_no_methods_to_every_script
-    assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle fx with_instrument]"))
+    assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle with_fx with_synth]"))
   end
 
   # Gems with C code don't work in the browser.

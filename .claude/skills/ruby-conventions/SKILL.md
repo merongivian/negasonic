@@ -28,7 +28,7 @@ formatting. These are the rules it can't check.
 
 | Do | Don't |
 |----|-------|
-| `EFFECTS.fetch(:reverb).with(wet: 80)` | `EFFECTS[:reverb][1][:wet]` |
+| `EFFECTS.fetch(:reverb).with({ wet: 80 })` | `EFFECTS[:reverb][1][:wet]` |
 | A subclass for a kind that behaves differently (`DrumSynth`) | `if name == :drum_synth` |
 | Guard clauses | Nested `if`s |
 | Endless methods for one short expression | Endless methods that wrap or chain several steps |

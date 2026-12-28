@@ -21,7 +21,7 @@ class ExamplesTest < Minitest::Test
   end
 
   def test_every_feature_uses_every_synth_and_effect
-    used = run!(EVERY_FEATURE)[:messages].flat_map { |message| message[:devices].map { |device| device[:type] } }
+    used = run!(EVERY_FEATURE)[:messages].map { |message| message[:type] }
     available = (Negasonic::SYNTHS.values + Negasonic::EFFECTS.values).map(&:type)
 
     assert_equal available.uniq.sort, used.uniq.sort

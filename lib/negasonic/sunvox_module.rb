@@ -13,7 +13,7 @@ module Negasonic
       @controls = controls.to_h { |control| [control.name, control] }
     end
 
-    # This module with its own settings, ready to be used in a song. `calls` are the song's calls that ask for it.
-    def with(settings = {}, calls = []) = Device.new(self, settings, calls)
+    # This module with its own settings, ready to be used in a song.
+    def with(settings = {}, **) = Device.new(self, settings, **)
   end
 end

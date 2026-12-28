@@ -2,20 +2,26 @@
 
 module Negasonic
   module DSL
-    # A whole song: its tempo and its instruments.
-    # The code in the editor runs inside this object, so its public methods are what a song can call
-    # at the top level.
+    # A whole song: its tempo, its synths and effects, and the cycles they play.
+    # The code in the editor runs inside this object, so its public methods are what a song can call.
     class Song
       include Scales
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
 
-      attr_reader :instruments
+      # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle.
+      Scope = Data.define(:effect, :synth, :cycle)
+
+      # The synths and effects, with the outer ones first.
+      attr_reader :devices
 
       def initialize
-        @instruments = {}
         @tempo = 120
+        @devices = []
+        @cycles = []
+        @synths = {}
+        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle)
       end
 
       def bpm(tempo)
@@ -26,37 +32,52 @@ module Negasonic
         @tempo = tempo
       end
 
-      def with_instrument(name, synth: :analog_generator, **, &block)
-        name = WrittenNote.plain(name)
-        raise SongError, "There are two instruments called #{name.inspect}" if @instruments.key?(name)
+      # Plays the notes in the block with a synth, in a cycle of their own: with_synth(:fm, volume: 80) { play :c4 }
+      def with_synth(name, volume: 100, **settings, &block)
+        raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
 
-        @instruments[name] = Instrument.new(synth: synth, **)
-        @instruments[name].instance_eval(&block) if block
+        within(synth: SYNTHS.fetch(name).with(settings, volume: volume), cycle: add_cycle, &block)
       end
 
-      # A synth with its own settings: with_instrument(:bass, synth: synth(:fm, m_volume: 90))
-      def synth(name, **settings) = SYNTHS.fetch(name).with(settings, SongText.calls(:synth, caller_locations))
+      # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
+      def with_fx(name, **settings, &block)
+        raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
 
-      def fx(&block)
-        raise SongError, "fx needs a block, like fx { reverb wet: 80 }" unless block
-
-        EffectsSet.new.tap { |effects| effects.instance_eval(&block) }
+        @devices << EFFECTS.fetch(name).with(settings, inside: @scope.effect)
+        within(effect: @devices.last, &block)
       end
 
-      def play(...) = default_instrument.play(...)
-      def cycle(...) = default_instrument.cycle(...)
+      def cycle(**, &block)
+        raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
-      def cycles = @instruments.values.flat_map(&:cycles)
-      def calls = [*@instruments.values, *cycles].flat_map(&:calls).uniq
+        cycle = add_cycle(**)
+        within(cycle: cycle, &block)
+        cycle.rehearse
+      end
+
+      def play(*notes) = @scope.cycle.play(synth, notes, SongText.calls(:play, caller_locations))
+
+      def cycles = @cycles.reject(&:empty?)
+      def calls = cycles.flat_map(&:calls).uniq
 
       # In seconds.
       def cycle_length = BEATS_PER_CYCLE * 60.0 / @tempo
 
       private
 
-      def default_instrument
-        with_instrument(:default) unless @instruments.key?(:default)
-        @instruments[:default]
+      def within(**changes)
+        outer = @scope
+        @scope = outer.with(**changes)
+        yield
+      ensure
+        @scope = outer
+      end
+
+      def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
+
+      # The device for the synth in use. A synth needs one for each effect that its notes go into.
+      def synth
+        @synths[[@scope.synth, @scope.effect]] ||= @scope.synth.into(@scope.effect).tap { |device| @devices << device }
       end
     end
   end

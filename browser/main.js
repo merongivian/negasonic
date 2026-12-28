@@ -144,7 +144,7 @@ async function run() {
     playedSong = window.songCode;
     setPlaying(true);
     flash();
-    say(result.instruments.length ? "" : "Nothing to play");
+    say(result.silent ? "Nothing to play" : "");
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
 }
 

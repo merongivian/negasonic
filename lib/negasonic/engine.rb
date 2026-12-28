@@ -54,8 +54,8 @@ module Negasonic
       ranges = text.ranges(song.calls)
       places = ranges.values.flatten(1).uniq
       @written = ranges.transform_values { |pieces| pieces.map { |piece| places.index(piece) } }
-      { ok: true, messages: @rack.load(song, @next_start), startsAt: @next_start, places: places,
-        instruments: song.instruments.keys.map(&:to_s) }
+      { ok: true, messages: @rack.load(song.devices, @next_start), startsAt: @next_start, places: places,
+        silent: song.cycles.empty? }
     end
 
     def restart(now)
@@ -73,17 +73,15 @@ module Negasonic
     end
 
     def next_cycle
-      messages = @song.instruments.flat_map { |name, instrument| notes(@rack.id_of(name), instrument) }
+      messages = @song.cycles.flat_map { |cycle| notes(cycle) }
       @number += 1
       @next_start += @song.cycle_length
       messages
     end
 
-    def notes(chain_id, instrument)
-      instrument.cycles.flat_map do |cycle|
-        cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-          { id: chain_id, **message.except(:calls), written: written(message[:calls] + instrument.calls) }
-        end
+    def notes(cycle)
+      cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
+        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
       end
     end
 

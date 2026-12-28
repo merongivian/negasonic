@@ -67,22 +67,15 @@ class SongTextTest < Minitest::Test
                  written("squares = [3600]\nplay Math.sqrt(squares.first).round")
   end
 
-  def test_the_cycle_and_the_instrument
-    code = "with_instrument(:a,\n  synth: :drums) do\n  cycle(every: 2) { play :kick }\nend"
-    assert_equal [["play", ":kick", "cycle(every: 2)", "with_instrument(:a,\n  synth: :drums)"]], written(code)
+  def test_the_cycle_and_the_synth
+    code = "with_synth(:drums,\n  volume: 90) do\n  cycle(every: 2) { play :kick }\nend"
+    assert_equal [["play", ":kick", "cycle(every: 2)", "with_synth(:drums,\n  volume: 90)"]], written(code)
   end
 
-  def test_the_synth_and_effects
-    code = <<~SONG
-      warm = synth(:fm)
-      wide = fx do
-        echo wet: 9
-        reverb
-      end
-      with_instrument(:a, synth: warm, fx: wide) { play 60 }
-    SONG
-    instrument = "with_instrument(:a, synth: warm, fx: wide)"
-    assert_equal ["play", "60", instrument, "synth(:fm)", "echo wet: 9", "fx", "reverb"], written(code).first
+  def test_the_effects_around_a_note
+    code = "with_fx :reverb, wet: 9 do\n  with_fx(:echo) { play 60 }\n  with_fx(:eq) { play 62 }\nend"
+    assert_equal [["play", "60", "with_fx(:echo)", "with_fx :reverb, wet: 9"],
+                  ["play", "62", "with_fx(:eq)", "with_fx :reverb, wet: 9"]], written(code)
   end
 
   def test_a_method = assert_equal([["play", ":c4", "riff"]], written("def riff = play(:c4)\nriff"))

@@ -1,11 +1,11 @@
 // Runs on the browser's audio thread, in the same file as ext/js/sunvox.js (see main.js).
 const BASE = 1e6, FRAMES = 128, NOTE_OFF = 128, ALL_NOTES_OFF = 129, SET_BPM = 0x1f;
-const FINE_VOLUME = 6, FULL = 32768; // the amplifier at the end of each instrument
+const FINE_VOLUME = 6, FULL = 32768; // for fading a block's amplifier
 
 registerProcessor("sunvox", class extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
-    this.queue = []; this.chains = new Map(); this.fading = [];
+    this.queue = []; this.blocks = new Map(); this.fading = [];
     this.port.onmessage = e => { try { e.data.forEach(m => this.receive(m)); } catch (err) { this.fail(err); } };
     this.start(processorOptions.wasm).catch(err => this.fail(err));
   }
@@ -29,28 +29,46 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
   edit(change) { this.sv._sv_lock_slot(0); try { change(); } finally { this.sv._sv_unlock_slot(0); } }
 
   receive(m) {
-    if (m.do === "build") return this.build(m);
+    if (m.do === "add") return this.addBlock(m);
     if (m.do === "stop") return this.endNotes();
-    if (m.do === "note") { this.add({ ...m, do: "on" }); this.add({ ...m, do: "off", at: m.off }); } else this.add(m);
+    if (m.do === "note") { this.enqueue({ ...m, do: "on" }); this.enqueue({ ...m, do: "off", at: m.off }); } else this.enqueue(m);
   }
 
   // Keeps the queue in time order. Events at the same time stay in the order they arrived.
-  add(m) { let i = this.queue.length; while (i > 0 && this.queue[i - 1].at > m.at) i--; this.queue.splice(i, 0, m); }
+  enqueue(m) { let i = this.queue.length; while (i > 0 && this.queue[i - 1].at > m.at) i--; this.queue.splice(i, 0, m); }
 
-  build({ id, devices }) {
-    const sv = this.sv, modules = [];
+  newModule(type) {
+    const sv = this.sv, name = this.text(type), module = sv._sv_new_module(0, name, name, 0, 0, 0);
+    sv._free(name);
+    if (module < 0) throw new Error("SunVox could not create " + type);
+    return module;
+  }
+
+  // A block is a synth or effect, with an amplifier after it for its volume. Its sound goes `to` the block around it.
+  addBlock({ id, type, values, to }) {
+    const block = {};
     this.edit(() => {
-      for (const { type } of devices) {
-        const name = this.text(type), module = sv._sv_new_module(0, name, name, 0, 0, 0); sv._free(name);
-        if (module < 0) throw new Error("SunVox could not create " + type);
-        modules.push(module);
-      }
-      modules.forEach((m, i) => sv._sv_connect_module(0, m, modules[i + 1] ?? 0));
+      block.module = this.newModule(type); block.amplifier = this.newModule("Amplifier");
+      this.sv._sv_connect_module(0, block.module, block.amplifier);
     });
-    devices.forEach(({ values }, i) => values.forEach(([control, value]) => {
-      if (sv._sv_get_module_ctl_value(0, modules[i], control, 2) !== value) sv._sv_set_module_ctl_value(0, modules[i], control, value, 2);
-    }));
-    this.chains.set(id, modules);
+    this.blocks.set(id, block);
+    values.forEach(([control, value]) => this.control(block, control, value));
+    this.connect(block, to);
+  }
+
+  control({ module, amplifier }, control, value) {
+    const sv = this.sv, [target, number] = control === "volume" ? [amplifier, 0] : [module, control];
+    if (sv._sv_get_module_ctl_value(0, target, number, 2) !== value) sv._sv_set_module_ctl_value(0, target, number, value, 2);
+  }
+
+  // SunVox can do this while the block sounds, without a click. Module 0 is the speakers.
+  connect(block, to) {
+    const input = id => id === null ? 0 : this.blocks.get(id).module;
+    this.edit(() => {
+      if (block.to !== undefined) this.sv._sv_disconnect_module(0, block.amplifier, input(block.to));
+      this.sv._sv_connect_module(0, block.amplifier, input(to));
+    });
+    block.to = to;
   }
 
   // Lets go of every note and forgets the ones to come. The effects ring out by themselves.
@@ -61,24 +79,30 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
   }
 
   perform(m) {
-    const sv = this.sv, modules = this.chains.get(m.id);
-    if (!modules) return;
+    const sv = this.sv, block = this.blocks.get(m.id);
+    if (!block) return;
     if (m.do === "on" || m.do === "off") {
       sv._sv_set_event_t(0, 1, this.time(m.at));
-      sv._sv_send_event(0, m.track, m.do === "on" ? m.note : NOTE_OFF, m.do === "on" ? m.vel : 0, modules[0] + 1, 0, 0);
+      sv._sv_send_event(0, m.track, m.do === "on" ? m.note : NOTE_OFF, m.do === "on" ? m.vel : 0, block.module + 1, 0, 0);
     } else if (m.do === "control") {
-      sv._sv_set_module_ctl_value(0, modules[m.device], m.control, m.value, 2);
+      this.control(block, m.control, m.value);
+    } else if (m.do === "connect") {
+      this.connect(block, m.to);
     } else if (m.do === "release") {
-      this.fading.push({ ...m, modules });
+      this.fading.push(m);
     }
   }
 
-  // Turns a released instrument down while its effects ring, and then removes it. Returns whether it still sounds.
-  fade({ id, modules, at, fade }) {
-    const level = 1 - (currentTime - at) / fade;
-    if (level > 0) { this.sv._sv_set_module_ctl_value(0, modules.at(-1), FINE_VOLUME, FULL * Math.min(level, 1) ** 2, 2); return true; }
-    this.edit(() => modules.forEach(module => this.sv._sv_remove_module(0, module)));
-    this.chains.delete(id);
+  // Turns a released block down while its effects ring, and then removes it. Returns whether it still sounds.
+  fade({ id, at, fade }) {
+    const { module, amplifier, to } = this.blocks.get(id), level = 1 - (currentTime - at) / fade;
+    if (level > 0) {
+      // Inside a block that fades too, it would fade twice.
+      if (!this.fading.some(other => other.id === to)) this.sv._sv_set_module_ctl_value(0, amplifier, FINE_VOLUME, FULL * Math.min(level, 1) ** 2, 2);
+      return true;
+    }
+    this.edit(() => [module, amplifier].forEach(one => this.sv._sv_remove_module(0, one)));
+    this.blocks.delete(id);
     return false;
   }
 
@@ -86,7 +110,7 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
     if (!this.sv) return true;
     try {
       while (this.queue.length && this.queue[0].at < currentTime + 0.01) this.perform(this.queue.shift());
-      this.fading = this.fading.filter(chain => this.fade(chain));
+      this.fading = this.fading.filter(released => this.fade(released));
       // Always ask for "now" on the browser's clock. Counting samples would drift after a dropout.
       this.sv._sv_audio_callback(this.buffer, FRAMES, 0, this.time(currentFrame / sampleRate));
       const heap = this.sv.HEAPF32, at = this.buffer >> 2;

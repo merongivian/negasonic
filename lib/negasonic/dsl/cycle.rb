@@ -8,14 +8,12 @@ module Negasonic
     end
 
     # A pattern of notes that repeats. Every `play` takes an equal share of it.
-    # It turns the pattern into "note" messages with exact times, following its CycleOptions. An
-    # Instrument has one main cycle, plus one for each `cycle` block.
+    # It turns the pattern into "note" messages with exact times, following its CycleOptions. A song has
+    # one for each `with_synth` and `cycle` block, plus one for the notes outside them.
     class Cycle
-      include Scales
-
-      # A note in the pattern, and the song's code that led to it. Position and length are measured in
-      # cycles, not seconds.
-      Step = Data.define(:position, :length, :note, :calls)
+      # A note in the pattern, the synth that plays it, and the song's code that led to it. Position and
+      # length are measured in cycles, not seconds.
+      Step = Data.define(:position, :length, :synth, :note, :calls)
 
       LOUDEST = 129
       HUMAN_DELAY = 0.02 # seconds
@@ -23,19 +21,18 @@ module Negasonic
 
       attr_accessor :track
 
-      def initialize(synth, **)
-        @synth = synth
+      def initialize(**)
         @options = CycleOptions.new(**)
         @slots = []
       end
 
-      # Several notes in one `play` share its slot.
-      def play(*notes)
+      # Several notes in one `play` share its slot. `calls` are the song's calls that led to it.
+      def play(synth, notes, calls)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
-        play, *around = SongText.calls(:play, caller_locations)
+        play, *around = calls
         @slots << notes.each_with_index.flat_map do |note, number|
-          steps_for(note, [play.with(argument: number), *around])
+          steps_for(synth, note, [play.with(argument: number), *around])
         end
       end
 
@@ -58,10 +55,10 @@ module Negasonic
       private
 
       # `play` also takes lists of notes.
-      def steps_for(argument, calls)
+      def steps_for(synth, argument, calls)
         [argument].flatten.map do |one|
           note = WrittenNote.plain(one)
-          Step.new(0, 0, rest?(note) ? nil : @synth.sunvox_note(note), calls | WrittenNote.code(one))
+          Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls | WrittenNote.code(one))
         end
       end
 
@@ -87,7 +84,7 @@ module Negasonic
       def message(step, start, length)
         time = start + (step.position * length).to_f + human_delay
         { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f,
-          calls: step.calls }
+          synth: step.synth, calls: step.calls }
       end
 
       def human_delay = @options.humanize ? rand * HUMAN_DELAY : 0

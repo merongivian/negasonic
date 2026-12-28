@@ -24,17 +24,17 @@ class NotesTest < Minitest::Test
   def test_chord_degree_can_be_text = assert_equal([42, 46, 49], pitches("play chord_degree('IV', :c4, :major, 3)"))
 
   def test_scales_are_plain_lists = assert_equal([49, 48], pitches("play scale(:c, :major).reverse.first(2)"))
-  def test_scale_inside_an_instrument = assert_equal(8, pitches("with_instrument(:a) { play scale(:c, :major) }").size)
+  def test_scale_inside_a_synth = assert_equal(8, pitches("with_synth(:fm) { play scale(:c, :major) }").size)
 
   def test_drum_names
     assert_equal([25, 28, 43, 79, 46],
-                 pitches("with_instrument(:d, synth: :drums) { play :kick, :tom, :hat, :open_hat, :snare }"))
+                 pitches("with_synth(:drums) { play :kick, :tom, :hat, :open_hat, :snare }"))
   end
 
   # Measured from SunVox: these notes all sound at 261 Hz.
   def test_middle_c_is_the_same_pitch_on_every_synth
     { analog: 37, generator: 37, fm: 61, fmx: 49 }.each do |synth, note|
-      assert_equal [note], pitches("with_instrument(:a, synth: :#{synth}) { play 60 }"), synth
+      assert_equal [note], pitches("with_synth(:#{synth}) { play 60 }"), synth
     end
   end
 
@@ -46,6 +46,6 @@ class NotesTest < Minitest::Test
 
   def test_suggests_a_drum
     assert_equal "key not found: :snar (KeyError)\nDid you mean?  :snare",
-                 error_from("with_instrument(:d, synth: :drums) { play :snar }")[:error]
+                 error_from("with_synth(:drums) { play :snar }")[:error]
   end
 end

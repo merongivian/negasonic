@@ -9,7 +9,8 @@ class EngineTest < Minitest::Test
   def test_the_example_song_works = run!(File.read(File.expand_path("../browser/example.rb", __dir__)))
 
   def test_says_if_there_is_nothing_to_play
-    assert_equal([true, true, false], ["", "with_synth(:fm) {}", "play 60"].map { |code| run!(code)[:silent] })
+    ["", "# play 60", "with_synth(:fm) {}"].each { |code| assert run!(code)[:silent], code }
+    refute run!("play 60")[:silent]
   end
 
   def test_new_code_starts_on_the_next_cycle
@@ -56,7 +57,15 @@ class EngineTest < Minitest::Test
     assert_equal "loud (RuntimeError)", error_from('raise "\e[1;31mloud\e[m"')[:error]
   end
 
-  def test_stops_endless_loops = assert_match(/endless loop/, error_from("loop { 1 }")[:error])
+  def test_stops_endless_loops
+    ["loop { 1 }", "while true\n  1\nend", "def again = loop { 1 }\nagain", "cycle { loop { play 60 } }"].each do |code|
+      assert_match(/endless loop/, error_from(code)[:error], code)
+    end
+  end
+
+  def test_a_song_with_many_notes_is_not_an_endless_loop = assert_equal(50_000, pitches("play [60] * 50_000").size)
+
+  def test_a_song_can_use_eval = assert_equal([37], pitches('eval("play 60")'))
 
   def test_limits_cycles_to_sunvox_tracks
     assert_match(/33 cycles/, error_from("33.times { cycle { play 60 } }")[:error])

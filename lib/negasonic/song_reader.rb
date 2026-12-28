@@ -10,10 +10,12 @@ module Negasonic
       @code = code
     end
 
+    def text = @text ||= SongText.new(@code)
+
     # Some code needs the real values of a list, and fails with a WrittenNote. Then it runs as it was written,
     # which also gives the right message if the mistake is in the song.
     def read
-      run(SongText.new(@code).with_written_notes)
+      run(text.with_written_notes)
     rescue StandardError, ScriptError, SystemStackError
       run(@code)
     end
@@ -21,19 +23,31 @@ module Negasonic
     private
 
     def run(code)
-      @steps = 0
       song = DSL::Song.new
-      watch.enable { song.instance_eval(code, "song", 1) }
+      watch { song.instance_eval(code, "song", 1) }
       song
     rescue SystemExit => e
       raise SongError, "A song can't use exit. Press Stop to end it.", e.backtrace
     end
 
     # Nothing can interrupt Ruby in the browser, so an endless loop has to stop itself.
-    def watch
-      TracePoint.new(:line, :b_call) do
-        @steps += 1
-        raise SongError, "This code never finishes. Is there an endless loop?" if @steps > MOST_STEPS
+    # It only counts the steps of the song's own code, because counting the library's makes everything slow.
+    def watch(&)
+      steps = 0
+      guard = TracePoint.new(:line, :b_call) do
+        steps += 1
+        raise SongError, "This code never finishes. Is there an endless loop?" if steps > MOST_STEPS
+      end
+      when_compiled { |song| guard.enable(target: song) }.enable(&)
+    ensure
+      guard.disable
+    end
+
+    # Ruby compiles the song just before it runs it.
+    def when_compiled
+      TracePoint.new(:script_compiled) do |event|
+        script = event.instruction_sequence
+        yield script if script.path == "song" && script.trace_points.any? # an empty song has none
       end
     end
   end

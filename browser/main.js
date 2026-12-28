@@ -140,7 +140,7 @@ async function run() {
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     node.port.postMessage(result.messages);
-    markPlaces(result.places);
+    editor.operation(() => markPlaces(result.places)); // all at once, which is faster
     playedSong = window.songCode;
     setPlaying(true);
     flash();

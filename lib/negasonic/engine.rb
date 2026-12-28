@@ -18,10 +18,11 @@ module Negasonic
 
     # Switches to a new song at the start of the next cycle. If the code is wrong, nothing changes.
     def run(code, now)
-      song = SongReader.new(code).read
+      reader = SongReader.new(code)
+      song = reader.read
       assign_tracks(song.cycles)
       restart(now) unless @song
-      switch_to(song, SongText.new(code))
+      switch_to(song, reader.text)
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -53,7 +54,8 @@ module Negasonic
       @song = song
       ranges = text.ranges(song.calls)
       places = ranges.values.flatten(1).uniq
-      @written = ranges.transform_values { |pieces| pieces.map { |piece| places.index(piece) } }
+      number_of = places.each_with_index.to_h
+      @written = ranges.transform_values { |pieces| pieces.map { |piece| number_of[piece] } }
       { ok: true, messages: @rack.load(song.devices, @next_start), startsAt: @next_start, places: places,
         silent: song.cycles.empty? }
     end

@@ -58,7 +58,7 @@ module Negasonic
       def steps_for(synth, argument, calls)
         [argument].flatten.map do |one|
           note = WrittenNote.plain(one)
-          Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls | WrittenNote.code(one))
+          Step.new(0, 0, synth, rest?(note) ? nil : synth.sunvox_note(note), calls + WrittenNote.code(one))
         end
       end
 

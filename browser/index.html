@@ -26,17 +26,15 @@
   .CodeMirror-cursor { border-left: 2px solid #f0b429; }
   .CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: #343b49; }
   .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: #343b49; }
-  .cm-s-default .cm-comment { --color: #8b93a3; }
-  .cm-s-default .cm-keyword { --color: #82aaff; }
-  .cm-s-default .cm-atom { --color: #7fd1b9; }
-  .cm-s-default .cm-number { --color: #e3a6d8; }
-  .cm-s-default .cm-string { --color: #b5d67a; }
+  .cm-s-default .cm-comment { color: #8b93a3; }
+  .cm-s-default .cm-keyword { color: #82aaff; }
+  .cm-s-default .cm-atom { color: #7fd1b9; }
+  .cm-s-default .cm-number { color: #e3a6d8; }
+  .cm-s-default .cm-string { color: #b5d67a; }
   .cm-s-default .cm-variable, .cm-s-default .cm-variable-2, .cm-s-default .cm-variable-3, .cm-s-default .cm-def,
-  .cm-s-default .cm-tag, .cm-s-default .cm-property, .cm-s-default .cm-operator { --color: #e8e6e1; }
-  .cm-s-default { --color: #e8e6e1; }
-  .cm-s-default span[class*="cm-"] { color: var(--color); }
-  .cm-s-default .cm-string-2 { --color: #b5d67a; }
-  .cm-s-default .cm-error { --color: #ff8f7a; }
+  .cm-s-default .cm-tag, .cm-s-default .cm-property, .cm-s-default .cm-operator { color: inherit; }
+  .cm-s-default .cm-string-2 { color: #b5d67a; }
+  .cm-s-default .cm-error { color: #ff8f7a; }
   div.CodeMirror span.CodeMirror-matchingbracket { color: inherit; }
   div.CodeMirror span.CodeMirror-matchingbracket, .pair { outline: 1px solid #a5abb8; background: #343b49; }
   .CodeMirror-hints { max-width: 90vw; max-height: 14em; padding: 4px; border: 1px solid #3a404b; border-radius: 6px; background: #1f2229; font: 14px/1.6 ui-monospace, Menlo, monospace; }
@@ -46,8 +44,7 @@
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* main.js lowers --fade from 100% to 0% after a block starts over. */
-  .cm-s-default .start:not(.cm-comment) { color: color-mix(in srgb, #ffcf3f var(--fade), var(--color)); }
-  .cm-s-default .start:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px color-mix(in srgb, #ffcf3f var(--fade), transparent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  .cm-s-default .start:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px color-mix(in srgb, #82aaff var(--fade), transparent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
   .cm-s-default .sounding:not(.cm-operator, .cm-comment) { color: #ffcf3f; }
   .cm-s-default .sounding:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }

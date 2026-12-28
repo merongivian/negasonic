@@ -1,4 +1,4 @@
-import { pairAt } from "./blocks.js";
+import { guidesIn, pairAt } from "./blocks.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -42,6 +42,21 @@ editor.on("cursorActivity", cm => cm.operation(() => {
   const places = cm.somethingSelected() ? [] : pairAt(cm.getValue(), cm.indexFromPos(cm.getCursor())) ?? [];
   pair = places.map(([from, to]) => cm.markText(cm.posFromIndex(from), cm.posFromIndex(to), { className: "pair" }));
 }));
+
+// Thin lines along the indentation of blocks, as in Sonic Pi. They lie behind the text, and scroll with it.
+let guides = [];
+function drawGuides() {
+  guides.forEach(guide => guide.line.remove());
+  guides = guidesIn(editor.getValue()).map(({ column, from, to }) => {
+    const line = Object.assign(document.createElement("div"), { className: "guide" });
+    const { left } = editor.charCoords({ line: from - 1, ch: column }, "local"), top = editor.heightAtLine(from, "local"), bottom = editor.heightAtLine(to + 1, "local");
+    Object.assign(line.style, { left: `${left}px`, top: `${top}px`, height: `${bottom - top}px` });
+    return { from, line };
+  });
+  editor.getWrapperElement().querySelector(".CodeMirror-sizer").prepend(...guides.map(guide => guide.line));
+}
+editor.on("changes", drawGuides);
+editor.on("refresh", drawGuides);
 
 // Suggests names and options while typing. `words` comes from Ruby, once.
 let words;
@@ -150,7 +165,14 @@ function underline(mark, kind) {
   const markAll = (pattern, className) => [...code.matchAll(pattern)].map(({ 0: found, index }) =>
     editor.markText(editor.posFromIndex(start + index), editor.posFromIndex(start + index + found.length), { className }));
   // The editor's colours leave brackets out, so they need marks of their own to be underlined.
-  underlined.set(mark, [...markAll(/[^]+/g, kind === "start" ? "start" : "sounding"), ...markAll(/[()[\]{}]/g, "bracket")]);
+  const lines = [...markAll(/[^]+/g, kind === "start" ? "start" : "sounding"), ...markAll(/[()[\]{}]/g, "bracket")];
+  if (kind === "start") lines.push(...guides.filter(guide => guide.from === text.to.line + 1).map(glow));
+  underlined.set(mark, lines);
+}
+// The line along the block of a cycle that starts over.
+function glow({ line }) {
+  line.classList.add("start");
+  return { clear: () => line.classList.remove("start") };
 }
 function underlineNotes(now) {
   notes = notes.filter(note => now < note.off);

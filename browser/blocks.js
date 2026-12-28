@@ -17,6 +17,26 @@ export function pairAt(code, cursor) {
   }
 }
 
+// The lines to draw along the indentation: each goes from under the line that opens a block to above its end.
+export function guidesIn(code) {
+  const guides = [], open = []; let last = -1; // `last` is the last line with text
+  const close = (column, to) => {
+    while (open.length && open.at(-1).column >= column) {
+      const guide = { ...open.pop(), to };
+      if (guide.to >= guide.from && last >= guide.from) guides.push(guide);
+    }
+  };
+  code.split("\n").forEach((text, number) => {
+    const column = text.search(/\S/);
+    if (column < 0) return;
+    close(column, number - 1);
+    open.push({ column, from: number + 1 });
+    last = number;
+  });
+  close(0, last);
+  return guides;
+}
+
 // The synth that plays the notes at the end of the code, from the with_synth around it. Without one, there is none.
 // It follows the blocks: each `do`, `{`, `if` or `def` that hasn't ended yet, with the synth inside it.
 export function synthAt(code) {

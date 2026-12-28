@@ -1,6 +1,6 @@
-// Which words open and close the same block. `|` is the cursor.
+// Which words open and close the same block, with `|` as the cursor, and the lines drawn along the indentation.
 import test from "node:test"; import assert from "node:assert";
-import { pairAt } from "../../browser/blocks.js";
+import { guidesIn, pairAt } from "../../browser/blocks.js";
 
 // The pair as [text, line], such as [["do", 0], ["end", 2]].
 const pair = marked => {
@@ -31,3 +31,22 @@ cases("nothing elsewhere", [
   ["with_synth| :fm do\nend", undefined], ["cycle do|\n  play :c4", undefined], ["play :c4\nend|", undefined], ["play :c4 if| true", undefined],
   ["cycle do\n  # end|\nend", undefined], ["", undefined],
 ]);
+
+// Each guide as [column, first line, last line].
+const guides = (about, list) => test(about, () => list.forEach(([code, expected]) =>
+  assert.deepEqual(guidesIn(code).map(({ column, from, to }) => [column, from, to]).sort(), expected, code)));
+
+guides("a line goes from under what opens a block to above its end", [
+  ["cycle do\n  play :c4\n  play :e4\nend", [[0, 1, 2]]], [nested, [[0, 1, 3], [2, 2, 2]]],
+  ["play [\n  60,\n  64\n]", [[0, 1, 2]]], ["cycle do\n  play 60\nend\ncycle {\n  play 64\n}", [[0, 1, 1], [0, 4, 4]]],
+]);
+
+guides("empty lines don't break it", [
+  ["cycle do\n  play 60\n\n  play 64\n\nend", [[0, 1, 4]]], ["cycle do\n\n  play 60\nend", [[0, 1, 2]]],
+]);
+
+guides("code without its end, or with odd spaces", [
+  ["cycle do\n  play 60\n\n", [[0, 1, 1]]], ["  play 60\nplay 64", []], ["cycle do\n   4.times do\n     play 60\n   end\nend", [[0, 1, 3], [3, 2, 2]]],
+]);
+
+guides("nothing without blocks over several lines", [["", []], ["\n\n", []], ["play 60\n\nplay 64", []], ["cycle { play 60 }", []]]);

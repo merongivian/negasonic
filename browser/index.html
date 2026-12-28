@@ -43,6 +43,8 @@
   .CodeMirror-hint { display: flex; justify-content: space-between; gap: 2em; max-width: none; padding: 0 8px; border-radius: 4px; color: #e8e6e1; }
   .CodeMirror-hint small { color: #a5abb8; font-size: 12px; line-height: inherit; }
   li.CodeMirror-hint-active { background: #343b49; color: #ffcf3f; }
+  .guide { position: absolute; width: 1px; background: #7d8492; pointer-events: none; }
+  .guide.start { background: color-mix(in srgb, #c286f0 var(--fade), #7d8492); }
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* main.js lowers --fade from 100% to 0% after a long cycle starts over. No word of the code has this purple. */

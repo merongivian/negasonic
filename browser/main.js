@@ -187,7 +187,7 @@ function underlineNotes(now) {
 }
 
 // The punchcards of the song that plays, each one under its cycle and as indented as the code.
-let song, cards = [];
+let song, cards = [], place = 0; // `place` is where the song is, in bars. It stays there after a stop
 function showPunchcards({ start, bar, cycles }) {
   song = { start, bar };
   cards.forEach(card => card.widget.clear());
@@ -198,8 +198,9 @@ function showPunchcards({ start, bar, cycles }) {
   });
 }
 function drawPunchcards(now) {
-  const bar = playing ? (now - song.start) / song.bar : null, sounding = notes.filter(({ kind, at }) => kind === "note" && at <= now);
-  cards.forEach(card => drawCard(card, bar, sounding));
+  if (playing) place = (now - song.start) / song.bar;
+  const sounding = notes.filter(({ kind, at }) => kind === "note" && at <= now);
+  cards.forEach(card => drawCard(card, place, sounding));
 }
 
 // negasonic.rb lists the engine's files, so the list lives in one place.

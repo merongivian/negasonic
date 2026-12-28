@@ -1,17 +1,22 @@
-// Where the line of a card is, and when a cycle waits.
+// Which turns of a cycle a card shows, and its rows.
 import test from "node:test"; import assert from "node:assert";
-import { lineIn, rowsOf } from "../../browser/punchcard.js";
+import { rowsOf, turnsIn } from "../../browser/punchcard.js";
 
-const at = (cycle, bar) => { const { at, waits } = lineIn({ bars: 1, every: 1, ...cycle }, bar); return [at, waits]; };
+const turns = (cycle, from, to) => turnsIn({ bars: 1, every: 1, ...cycle }, from, to).map(({ at, waits }) => [at, waits]);
 
-test("the line crosses a card once for all its bars", () => {
-  assert.deepEqual([at({}, 0), at({}, 0.5), at({}, 3.25)], [[0, false], [0.5, false], [0.25, false]]);
-  assert.deepEqual([at({ bars: 4 }, 1), at({ bars: 4 }, 6)], [[0.25, false], [0.5, false]]);
+test("every turn that can be seen, even a part of it", () => {
+  assert.deepEqual(turns({}, 1.5, 3.5), [[1, false], [2, false], [3, false]]);
+  assert.deepEqual(turns({ bars: 4 }, 3, 5), [[0, false], [4, false]]);
+  assert.deepEqual(turns({ bars: 4 }, 5, 7), [[4, false]]);
 });
 
-test("every: 2 waits one time and plays the next", () => {
-  assert.deepEqual([0.5, 1.5, 2.5].map(bar => at({ every: 2 }, bar)[1]), [false, true, false]);
-  assert.deepEqual([1, 3, 5].map(bar => at({ bars: 2, every: 2 }, bar)[1]), [false, true, false]);
+test("nothing before the song starts", () => {
+  assert.deepEqual(turns({}, -1, 1), [[0, false]]);
+});
+
+test("every: 2 plays one turn and waits for the next", () => {
+  assert.deepEqual(turns({ every: 2 }, 0, 4), [[0, false], [1, true], [2, false], [3, true]]);
+  assert.deepEqual(turns({ bars: 2, every: 2 }, 0, 6), [[0, false], [2, true], [4, false]]);
 });
 
 test("one row for each note, with the highest first", () => {

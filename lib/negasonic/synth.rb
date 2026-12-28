@@ -29,9 +29,6 @@ module Negasonic
       "#{PITCHES[pitch]}#{octave - 1}"
     end
 
-    # The one that songs use, such as :drums for :drum_synth.
-    def short_name = SYNTHS.invert.fetch(self)
-
     private
 
     def number_for(note)

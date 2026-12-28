@@ -27,7 +27,6 @@ module Negasonic
     def type = @sunvox_module.type
     def sunvox_note(note) = @sunvox_module.sunvox_note(note)
     def note_name(sunvox_note) = @sunvox_module.note_name(sunvox_note)
-    def short_name = @sunvox_module.short_name
 
     # The same synth, with some settings changed.
     def with(settings) = dup.tap { |copy| copy.change(settings) }

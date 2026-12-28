@@ -26,10 +26,10 @@ class PunchcardTest < Minitest::Test
     assert_equal 1, cards("cycle(punchcard: 1) { play 60 }; cycle(punchcard: 0) { play 60 }").size
   end
 
-  def test_the_synth_and_how_often_it_plays
+  def test_how_long_it_is_and_how_often_it_plays
     card = cards("with_synth(:drums) { cycle(expand: 2, every: 3, punchcard: true) { play :hat } }").first
 
-    assert_equal [:drums, 2, 3], card.values_at(:synth, :bars, :every)
+    assert_equal [2, 3], card.values_at(:bars, :every)
   end
 
   # Counting from 0, like the editor. The first line is the tempo.

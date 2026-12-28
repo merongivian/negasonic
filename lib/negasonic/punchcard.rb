@@ -20,9 +20,8 @@ module Negasonic
 
     # `bars` is how many it lasts, and `every` how often it plays.
     def card(cycle)
-      steps = cycle.steps
-      { line: last_line(cycle.call), track: cycle.track, synth: steps.first&.synth&.short_name,
-        bars: cycle.options.expand, every: cycle.options.every, notes: steps.map { |step| note(step) } }
+      { line: last_line(cycle.call), track: cycle.track, bars: cycle.options.expand, every: cycle.options.every,
+        notes: cycle.steps.map { |step| note(step) } }
     end
 
     # Where the cycle ends, or where it starts if its piece of code isn't known.

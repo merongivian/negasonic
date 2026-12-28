@@ -73,6 +73,22 @@ cases("drums inside with_synth :drums, and notes everywhere else", [
   ["with_synth(:drums) { play :c|", []],
 ]);
 
+const MIDDLE = words.notes.filter(name => name.endsWith("4"));
+
+cases("every value of a scale or a chord, with or without the colon", [
+  ["play scale(|", MIDDLE], ["scale(:|", MIDDLE], ["chord(|", MIDDLE], ["play scale |", MIDDLE],
+  ["scale(:c4, |", words.scales], ["scale(:c4, :|", words.scales], ["scale(:c4, minor_p|", ["minor_pentatonic"]],
+  ["scale :c4, |", words.scales], ["chord(:c4, |", words.chords], ["scale(notes.first, |", words.scales],
+  ["scale(:c4, :major, |", ["num_octaves"]], ["scale(:c4, :major, oct|", ["num_octaves"]],
+  ["scale(:c4, :major, num_octaves: |", []], ["scale(:c4, :major, num_octaves: 2, |", []],
+  ["chord(:c4, :major, |", ["num_octaves", "invert"]], ["chord(:c4, :major, invert: 1, |", ["num_octaves"]],
+  ["chord_degree(|", words.degrees], ["chord_degree(:v|", ["vi", "vii"]], ["chord_degree(:i, |", MIDDLE],
+  ["chord_degree(:i, :c4, |", words.scales], ["chord_degree(:i, :c4, :major, |", []], ["chord_degree(:i, :c4, :major, 3, |", ["invert"]],
+  ["scale(:c4, :major, :|", []], ["scale(cho|", ["chord", "chord_degree"]],
+]);
+
+test("a name chosen without the colon gets one", () => assert.equal(at("scale(:c4, maj|").items[0].text, ":major"));
+
 cases("notes, after a letter", [
   ["play :|", []],
   ["with_synth(:fm) { play :c4, [:g4|", []],

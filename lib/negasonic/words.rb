@@ -36,6 +36,15 @@ module Negasonic
       map: "a list with each one changed"
     }.freeze
 
+    NUM_OCTAVES = { num_octaves: "how many octaves it covers, normally 1" }.freeze
+    INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
+    NOTE_OPTIONS = { scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
+
+    # The rest come after these.
+    USUAL_SCALES = %i[major minor major_pentatonic minor_pentatonic].freeze
+    USUAL_CHORDS = %i[major minor major7 minor7].freeze
+    DEGREES = %i[i ii iii iv v vi vii].freeze
+
     PITCHES = %i[c cs d ds db e eb f fs g gs gb a as ab b bb].freeze
     OCTAVES = [4, 3, 5, 2, 6, 1, 7, 8].freeze # the ones that every synth can play, from the middle
 
@@ -45,12 +54,20 @@ module Negasonic
         synths: SYNTHS.invert.values, # the short names, such as :analog
         synth_options: SYNTHS.transform_values { |synth| synth_options(synth) },
         effects: EFFECTS.keys, effect_options: EFFECTS.transform_values { |effect| options(effect.controls.values) },
-        scales: names(NotesGeneration::Scale::SCALE), chords: names(NotesGeneration::Chord::CHORD_LOOKUP),
-        drums: DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes, list_methods: described(LIST_METHODS)
+        drums: DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes, list_methods: described(LIST_METHODS),
+        **scales_and_chords
       }
     end
 
     private
+
+    def scales_and_chords
+      {
+        scales: USUAL_SCALES | names(NotesGeneration::Scale::SCALE),
+        chords: USUAL_CHORDS | names(NotesGeneration::Chord::CHORD_LOOKUP),
+        degrees: DEGREES, note_options: NOTE_OPTIONS.transform_values { |options| described(options) }
+      }
+    end
 
     # :c4 and the rest, and then the short ones, such as :c
     def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES

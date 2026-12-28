@@ -46,6 +46,29 @@ class WordsTest < Minitest::Test
     assert_includes WORDS[:chords], :minor
   end
 
+  def test_the_usual_scales_and_chords_come_first
+    assert_equal %i[major minor major_pentatonic minor_pentatonic], WORDS[:scales].first(4)
+    assert_equal %i[major minor major7 minor7], WORDS[:chords].first(4)
+    assert_equal WORDS[:scales].uniq, WORDS[:scales]
+  end
+
+  def test_the_options_of_scales_and_chords_change_the_notes
+    { scale: ":c4, :major", chord: ":c4, :major", chord_degree: ":i, :c4, :major, 3" }.each do |call, values|
+      WORDS[:note_options][call].each do |option|
+        refute_equal played("#{call}(#{values})"), played("#{call}(#{values}, #{option[:name]}: 2)")
+      end
+    end
+  end
+
+  def test_the_steps_of_a_scale
+    assert_equal %i[i ii iii iv v vi vii], WORDS[:degrees]
+    lowest = WORDS[:degrees].map { |step| played("chord_degree(:#{step}, :c4, :major)").first }
+
+    assert_equal [60, 62, 64, 65, 67, 69, 71], lowest
+  end
+
+  def played(code) = Object.new.extend(Negasonic::DSL::Scales).instance_eval(code).map(&:to_i)
+
   def test_drums_and_rests
     assert_equal %i[kick tom hat open_hat snare], WORDS[:drums]
     (WORDS[:drums] + WORDS[:rests]).each { |name| run!("with_synth(:drums) { play #{name.inspect} }") }

@@ -66,20 +66,27 @@ const option = ({ name, about }) => ({ name, about, text: name + ": " });
 const effect = name => ({ name, text: name + ": {  }", about: "effect" });
 
 const SHORT = ["r", "h"].map(name => ({ name, hidden: true })); // for :rest and :hold. Finished words, but not worth suggesting
+// What each value of scale, chord and chord_degree can be, in order.
+const VALUES = { scale: ["notes", "scales"], chord: ["notes", "chords"], chord_degree: ["degrees", "notes", "scales"] };
+const OPTIONS_FROM = { scale: 2, chord: 2, chord_degree: 4 }; // chord_degree's fourth is how many notes, a number
+function valuesOf({ call, commas }, start, words) {
+  const kind = VALUES[call][commas], list = words[kind] ?? [];
+  return named(kind === "notes" && !start ? list.filter(name => name.endsWith("4")) : list); // all the notes are too many
+}
 const isDrums = synth => synth === "drums" || synth === "drum_synth";
 
-function afterColon({ call, names, commas }, start, words, code) {
-  const notes = start ? words.notes : []; // too many to show them all
+function afterColon(here, start, words, code) {
+  const { call, commas } = here;
   if (call === "with_synth") return commas === 0 ? named(words.synths) : [];
   if (call === "with_fx") return named(words.effects);
-  if (call === "scale" || call === "chord") return named([notes, words[call + "s"]][commas] ?? []);
-  if (call === "chord_degree") return named([[], notes, words.scales][commas] ?? []);
+  if (VALUES[call]) return valuesOf(here, start, words);
   if (call !== "play") return [];
   const drums = isDrums(synthAt(code));
-  return drums || start ? [...named([...(drums ? words.drums : notes), ...words.rests]), ...SHORT] : [];
+  return drums || start ? [...named([...(drums ? words.drums : words.notes), ...words.rests]), ...SHORT] : [];
 }
 
-function withoutColon({ call, names, keys, commas }, start, words) {
+function withoutColon(here, start, words) {
+  const { call, names, keys, commas } = here;
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name)).map(option);
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
@@ -88,6 +95,11 @@ function withoutColon({ call, names, keys, commas }, start, words) {
     const own = words.effect_options[names[0]] ?? [], alone = names.length === 1 && keys.every(key => own.some(({ name }) => name === key));
     const effects = start && !(alone && keys.length) ? words.effects.filter(name => !keys.includes(name)).map(effect) : [];
     return alone && commas > 0 ? [...free(own), ...effects] : effects;
+  }
+  if (VALUES[call]) {
+    if (commas >= OPTIONS_FROM[call]) return free(words.note_options[call]);
+    // A word in place of a note could be a variable or another call, so only the names of scales and chords go on.
+    if (!start || ["scales", "chords"].includes(VALUES[call][commas])) return valuesOf(here, start, words);
   }
   return start.length > 1 ? plain(words.methods) : [];
 }

@@ -26,8 +26,11 @@ module Negasonic
       sustain: "how much of its time a note sounds, 0 to 1",
       probability: "the chance that a note plays, 0 to 1",
       humanize: "true for a little uneven",
+      punchcard: "true to see its notes under it",
       **ENVELOPE
     }.freeze
+
+    ON_OR_OFF = %i[humanize punchcard].freeze
 
     PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE }.freeze
 
@@ -81,7 +84,7 @@ module Negasonic
     def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
 
     def cycle_options
-      described(CYCLE_OPTIONS).each { |option| option[:values] = [true, false] if option[:name] == :humanize }
+      described(CYCLE_OPTIONS).each { |option| option[:values] = [true, false] if ON_OR_OFF.include?(option[:name]) }
     end
 
     def described(words) = words.map { |name, about| { name: name, about: about } }

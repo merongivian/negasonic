@@ -3,8 +3,8 @@
 module Negasonic
   module DSL
     # How a cycle plays: cycle(every: 2, probability: 0.5) { ... }
-    CycleOptions = Data.define(:expand, :every, :sustain, :probability, :humanize) do
-      def initialize(expand: 1, every: 1, sustain: 0.5, probability: 1, humanize: false) = super
+    CycleOptions = Data.define(:expand, :every, :sustain, :probability, :humanize, :punchcard) do
+      def initialize(expand: 1, every: 1, sustain: 0.5, probability: 1, humanize: false, punchcard: false) = super
     end
 
     # A pattern of notes that repeats. Every `play` takes an equal share of it.
@@ -51,6 +51,9 @@ module Negasonic
       def calls = @slots.flatten.flat_map(&:calls)
 
       def empty? = @slots.empty?
+
+      # Whether the editor shows its notes under it.
+      def punchcard? = on?(@options.punchcard)
 
       # All the notes that it can play, in order.
       def steps = all_steps.select { |step| sounds?(step) }
@@ -128,7 +131,9 @@ module Negasonic
       def share(value) = { true => 1, false => 0 }.fetch(value, value)
 
       # In Ruby, 0 counts as true.
-      def humanize? = @options.humanize && @options.humanize != 0
+      def on?(value) = value && value != 0
+
+      def humanize? = on?(@options.humanize)
 
       def human_delay = humanize? ? rand * HUMAN_DELAY : 0
 

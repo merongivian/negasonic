@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# What the page needs to draw the punchcard: the notes of every cycle, and when its bars start.
+# What the page needs to draw the punchcards: the notes of the cycles that ask for one, and when the bars start.
 class PunchcardTest < Minitest::Test
   include SongHelpers
 
@@ -10,38 +10,65 @@ class PunchcardTest < Minitest::Test
 
   def cards(code) = punchcard(code)[:cycles]
 
-  # Each note as [position, length, name], in bars.
-  def drawn(code) = cards(code).map { |card| card[:notes].map { |note| note.values_at(:at, :length, :name) } }
+  # The notes of a cycle, each as [position, length, name], in bars.
+  def drawn(notes, synth: :fm, **options)
+    settings = { punchcard: true, **options }.map { |name, value| "#{name}: #{value}" }.join(", ")
+    card = cards("with_synth(:#{synth}) { cycle(#{settings}) { play #{notes} } }").first
+    card[:notes].map { |note| note.values_at(:at, :length, :name) }
+  end
 
-  def test_one_card_for_each_cycle
-    song = "with_synth(:drums) { play :kick; cycle(expand: 2, every: 3) { play :hat } }; with_synth(:fm) { play :c4 }"
+  def test_only_the_cycles_that_ask_for_it
+    assert_empty cards("play 60; cycle { play 60 }; cycle(punchcard: false) { play 60 }")
+    assert_equal 1, cards("cycle(punchcard: true) { play 60 }; cycle { play 60 }").size
+  end
 
-    assert_equal([[:drums, 1, 1], [:drums, 2, 3], [:fm, 1, 1]],
-                 cards(song).map { |card| card.values_at(:synth, :bars, :every) })
+  def test_the_option_can_be_a_number_too
+    assert_equal 1, cards("cycle(punchcard: 1) { play 60 }; cycle(punchcard: 0) { play 60 }").size
+  end
+
+  def test_the_synth_and_how_often_it_plays
+    card = cards("with_synth(:drums) { cycle(expand: 2, every: 3, punchcard: true) { play :hat } }").first
+
+    assert_equal [:drums, 2, 3], card.values_at(:synth, :bars, :every)
+  end
+
+  # Counting from 0, like the editor. The first line is the tempo.
+  def test_the_line_that_the_cycle_ends_on
+    song = "cycle(punchcard: true) { play 60 }\ncycle(punchcard: true) do\n  play 60\nend\n"
+
+    assert_equal([1, 4], cards(song).map { |card| card[:line] })
+  end
+
+  def test_cycles_made_by_a_loop_end_on_the_same_line
+    song = "[60, 64].each do |note|\n  cycle(punchcard: true) do\n    play note\n  end\nend"
+
+    assert_equal([4, 4], cards(song).map { |card| card[:line] })
+  end
+
+  # Ruby doesn't say which of the two this is.
+  def test_two_cycles_on_a_line_when_only_one_is_made
+    assert_equal 1, cards("true ? cycle(punchcard: true) { play 60 } : cycle { play 64 }").first[:line]
   end
 
   def test_the_notes_with_their_real_length
-    assert_equal [[[0, 0.25, "kick"], [0.5, 0.125, "hat"]]],
-                 drawn("with_synth(:drums) { play :kick; play :hat, :rest }")
-    assert_equal [[[0, 1.5, "c4"], [1.5, 0.5, "e4"]]], drawn("cycle(expand: 2, sustain: 1) { play :c4, :h, :h, :e4 }")
+    assert_equal [[0, 0.25, "kick"], [0.5, 0.125, "hat"]], drawn("[:kick], [:hat, :rest]", synth: :drums)
+    assert_equal [[0, 1.5, "c4"], [1.5, 0.5, "e4"]], drawn(":c4, :h, :h, :e4", expand: 2, sustain: 1)
   end
 
   def test_the_names_of_the_notes
     %i[analog fm fmx generator kicker spectra_voice].each do |synth|
-      notes = drawn("with_synth(:#{synth}) { play :c4, 49, 69 }").first
-
-      assert_equal %w[c4 cs3 a4], notes.map(&:last), synth
+      assert_equal %w[c4 cs3 a4], drawn(":c4, 49, 69", synth: synth).map(&:last), synth
     end
-    assert_equal "30", drawn("with_synth(:drums) { play 30 }").dig(0, 0, 2)
+    assert_equal ["30"], drawn("30", synth: :drums).map(&:last)
   end
 
-  def test_notes_that_may_be_skipped_are_there_too = assert_equal(1, drawn("cycle(probability: 0) { play 60 }").size)
+  def test_notes_that_may_be_skipped_are_there_too = assert_equal(1, drawn("60", probability: 0).size)
 
-  def test_a_cycle_of_rests_has_no_card = assert_empty(cards("cycle { play :r }"))
+  def test_a_cycle_of_rests_has_no_card = assert_empty(cards("cycle(punchcard: true) { play :r }"))
 
   # What plays can be found in its card.
   def test_a_note_and_its_card_have_the_same_track_and_number
-    card = cards("with_synth(:drums) { play :snare }").first
+    card = cards("with_synth(:drums) { cycle(punchcard: true) { play :snare } }").first
     note = engine.tick(0.3).find { |message| message[:do] == "note" }
 
     assert_equal note.values_at(:track, :note), [card[:track], card[:notes].first[:note]]

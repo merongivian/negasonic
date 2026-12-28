@@ -44,8 +44,8 @@ end
 # BASS
 with_fx filter: { freq: 700, resonance: 100 }, distortion: { power: 20 } do
   with_synth :analog, waveform: :saw do
-    # sustain: how much of its share each note sounds for.
-    cycle(expand: 4, sustain: 0.7) do
+    # sustain: how much of its share each note sounds for. punchcard: shows the notes under the cycle.
+    cycle(expand: 4, sustain: 0.7, punchcard: true) do
       # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
       [33, 29, 36, 31].each do |root|
         4.times { play root, root + 12 }

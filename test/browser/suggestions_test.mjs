@@ -38,7 +38,7 @@ cases("options", [
   ["with_synth :analog,\n  wave|", ["waveform"]],
   ["with_synth :analog, reso|", ["f_resonance"]], // from the middle of a name
   ["cycle(ex|", ["expand"]],
-  ["cycle(expand: 2, |) do", ["every", "sustain", "probability", "humanize", "attack", "release"]],
+  ["cycle(expand: 2, |) do", ["every", "sustain", "probability", "humanize", "punchcard", "attack", "release"]],
 ]);
 
 const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
@@ -67,7 +67,7 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("with_fx reverb: { |"), reverb);
   assert.deepEqual(names("with_fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
   assert.deepEqual(names("with_fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
-  assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize", "attack", "release"]);
+  assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize", "punchcard", "attack", "release"]);
 });
 
 cases("methods, after two letters", [
@@ -178,4 +178,5 @@ cases("the names of a value", [
   ["with_fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["with_fx reverb: { freeze: |", ["true", "false"]], ["with_synth(:fm, fx: { filter: { type: :n|", ["notch"]],
   ["with_synth(:kicker, waveform: :sin |", []], ["with_fx :reverb, wet: |", []], ["with_fx :reverb, freeze: true|", []],
   ["cycle(humanize: |", ["true", "false"]], ["cycle(expand: 2, humanize: t|", ["true"]], ["cycle(expand: |", []],
+  ["cycle(punchcard: |", ["true", "false"]],
 ]);

@@ -20,13 +20,7 @@ module Negasonic
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
     def run(code, now)
-      reader = SongReader.new(code)
-      song = reader.read
-      assign_tracks(song.cycles)
-      places = find_places(song, reader.text)
-      messages = switch_to(song, now)
-      { ok: true, messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
-        punchcard: Punchcard.new(song, first_bar).to_h }
+      { ok: true, **play(SongReader.new(code), now) }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -48,6 +42,16 @@ module Negasonic
 
     private
 
+    def play(reader, now)
+      song = reader.read
+      assign_tracks(song.cycles)
+      ranges = reader.text.ranges(song.calls)
+      places = find_places(ranges)
+      messages = switch_to(song, now)
+      { messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
+        punchcard: Punchcard.new(song, first_bar, ranges).to_h }
+    end
+
     def assign_tracks(cycles)
       raise SongError, "That's #{cycles.size} cycles at once. SunVox can play #{TRACKS}." if cycles.size > TRACKS
 
@@ -58,8 +62,7 @@ module Negasonic
     def next_track = @next_track.tap { @next_track = (@next_track + 1) % TRACKS }
 
     # Where the song's calls are written. `written` tells which of these places belong to a call.
-    def find_places(song, text)
-      ranges = text.ranges(song.calls)
+    def find_places(ranges)
       places = ranges.values.flatten(1).uniq
       number_of = places.each_with_index.to_h
       @written = ranges.transform_values { |pieces| pieces.map { |piece| number_of[piece] } }

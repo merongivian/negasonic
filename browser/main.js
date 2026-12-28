@@ -1,5 +1,5 @@
 import { guidesIn, pairAt } from "./blocks.js";
-import { showCards } from "./punchcard.js";
+import { drawCard, makeCard } from "./punchcard.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -186,21 +186,21 @@ function underlineNotes(now) {
   });
 }
 
-// The punchcard of the song that plays, under the editor. It is only drawn while it's open.
-let song, drawCards = () => {};
-function showPunchcard({ start, bar, cycles }) {
+// The punchcards of the song that plays, each one under its cycle and as indented as the code.
+let song, cards = [];
+function showPunchcards({ start, bar, cycles }) {
   song = { start, bar };
-  drawCards = showCards($("punchcard"), cycles);
+  cards.forEach(card => card.widget.clear());
+  cards = cycles.map(makeCard);
+  cards.forEach(card => {
+    card.canvas.style.marginLeft = `${editor.getLine(card.cycle.line).search(/\S/)}ch`;
+    card.widget = editor.addLineWidget(card.cycle.line, card.canvas);
+  });
 }
-function drawPunchcard(now) {
-  if ($("punchcard").hidden) return;
-  drawCards(playing ? (now - song.start) / song.bar : null, notes.filter(({ kind, at }) => kind === "note" && at <= now));
+function drawPunchcards(now) {
+  const bar = playing ? (now - song.start) / song.bar : null, sounding = notes.filter(({ kind, at }) => kind === "note" && at <= now);
+  cards.forEach(card => drawCard(card, bar, sounding));
 }
-$("cards").onclick = () => {
-  $("punchcard").hidden = !$("punchcard").hidden;
-  $("cards").ariaPressed = !$("punchcard").hidden;
-  editor.refresh(); // it has another height
-};
 
 // negasonic.rb lists the engine's files, so the list lives in one place.
 async function librarySources() {
@@ -244,7 +244,7 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
   // A worker's timer keeps running on time when the tab is in the background.
   const timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"])));
   timer.onmessage = () => send(ruby(`ENGINE.tick(${context.currentTime})`), node);
-  const draw = () => { const now = context.currentTime - (context.outputLatency || 0); underlineNotes(now); drawPunchcard(now); requestAnimationFrame(draw); };
+  const draw = () => { const now = context.currentTime - (context.outputLatency || 0); underlineNotes(now); drawPunchcards(now); requestAnimationFrame(draw); };
   draw();
   return { context, node, limiter };
 }
@@ -260,9 +260,9 @@ async function run() {
     const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, ${context.currentTime})`);
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
-    editor.operation(() => markPlaces(result.places)); // all at once, which is faster
+    editor.operation(() => { markPlaces(result.places); showPunchcards(result.punchcard); }); // all at once, which is faster
+    drawGuides(); // the punchcards move the lines
     send(result.messages, node);
-    showPunchcard(result.punchcard);
     playedSong = window.songCode;
     setPlaying(true);
     flash();

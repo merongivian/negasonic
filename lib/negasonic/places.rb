@@ -21,6 +21,12 @@ module Negasonic
     # A block's `do` and `end`, or its { and }.
     def block_ends(block) = closes_with?(block, "}") ? ends(block, 1, 1) : ends(block, 2, 3)
 
+    # From a call to its `do`, and its `end`. Without a block written there, it's only the call.
+    def first_and_last(call, block_ends)
+      opening, closing = block_ends
+      opening ? [[of(call).first, opening.last], closing] : [of(call)]
+    end
+
     # A list's [ and ]. The first can also be %i[ or %w[.
     def list_ends(list) = ends(list, percent?(list) ? 3 : 1, 1)
 

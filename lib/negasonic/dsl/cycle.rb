@@ -56,6 +56,12 @@ module Negasonic
         steps_to_play(phase).map { |step| message(step, pattern_start, length) }
       end
 
+      # Whether cycle `number` is the first one of the pattern.
+      def starts_in?(number) = plays_in?(number) && (number % @options.expand).zero?
+
+      # The with_synth, with_fx and cycle blocks around its notes. They stay the same while it plays.
+      def blocks = @blocks ||= calls.uniq.select(&:block?)
+
       private
 
       # The step for a note, or a list of steps for a list of notes.

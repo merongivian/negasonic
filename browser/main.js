@@ -120,9 +120,10 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined.
+// note sounds, the text of its marks is underlined. Blocks light up for a moment instead.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
+const START = 0.15; // seconds that a with_synth, with_fx or cycle lights up when it starts over
 const markText = (from, to, options) => editor.markText({ line: from[0], ch: from[1] }, { line: to[0], ch: to[1] }, options);
 
 function markPlaces(ranges) {
@@ -132,23 +133,23 @@ function markPlaces(ranges) {
   marks = [...marks.filter(mark => used.has(mark)), ...places];
 }
 function followNotes(messages) {
-  messages.filter(m => m.do === "note").forEach(({ at, off, written }) => notes.push({ at, off, marks: written.map(number => places[number]) }));
+  messages.forEach(({ do: kind, at, off = at + START, written }) => notes.push({ kind, at, off, marks: written.map(number => places[number]) }));
 }
-function underline(mark) {
+function underline(mark, kind) {
   const text = mark.find();
   if (!text) return;
-  const start = editor.indexFromPos(text.from), place = index => editor.posFromIndex(start + index);
+  const start = editor.indexFromPos(text.from), code = editor.getRange(text.from, text.to);
+  const markAll = (pattern, className) => [...code.matchAll(pattern)].map(({ 0: found, index }) =>
+    editor.markText(editor.posFromIndex(start + index), editor.posFromIndex(start + index + found.length), { className }));
   // The editor's colours leave brackets out, so they need marks of their own to be underlined.
-  const brackets = [...editor.getRange(text.from, text.to).matchAll(/[()[\]{}]/g)]
-    .map(({ index }) => editor.markText(place(index), place(index + 1), { className: "bracket" }));
-  underlined.set(mark, [editor.markText(text.from, text.to, { className: "sounding" }), ...brackets]);
+  underlined.set(mark, kind === "start" ? markAll(/\S.*/g, "start") : [...markAll(/[^]+/g, "sounding"), ...markAll(/[()[\]{}]/g, "bracket")]);
 }
 function underlineNotes(now) {
   notes = notes.filter(note => now < note.off);
-  const sounding = new Set(notes.filter(note => note.at <= now).flatMap(note => note.marks));
+  const sounding = new Map(notes.filter(note => note.at <= now).flatMap(({ kind, marks }) => marks.map(mark => [mark, kind])));
   editor.operation(() => {
     underlined.forEach((lines, mark) => { if (!sounding.has(mark)) { lines.forEach(line => line.clear()); underlined.delete(mark); } });
-    sounding.forEach(mark => { if (!underlined.has(mark)) underline(mark); });
+    sounding.forEach((kind, mark) => { if (!underlined.has(mark)) underline(mark, kind); });
   });
 }
 
@@ -193,7 +194,7 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
 
   // A worker's timer keeps running on time when the tab is in the background.
   const timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 50)"])));
-  timer.onmessage = () => { const m = ruby(`ENGINE.tick(${context.currentTime})`); if (m.length) node.port.postMessage(m); followNotes(m); };
+  timer.onmessage = () => { const m = ruby(`ENGINE.tick(${context.currentTime})`); if (m.length) node.port.postMessage(m.filter(one => one.do !== "start")); followNotes(m); };
   const draw = () => { underlineNotes(context.currentTime - (context.outputLatency || 0)); requestAnimationFrame(draw); };
   draw();
   return { context, node, limiter };

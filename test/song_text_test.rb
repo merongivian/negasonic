@@ -75,13 +75,14 @@ class SongTextTest < Minitest::Test
 
   def test_the_cycle_and_the_synth
     code = "with_synth(:drums,\n  volume: 90) do\n  cycle(every: 2) { play :kick }\nend"
-    assert_equal [["play", ":kick", "cycle(every: 2)", "with_synth(:drums,\n  volume: 90)"]], written(code)
+    assert_equal [%w[play :kick]], written(code)
+    assert_equal ["cycle(every: 2) {", "}", "with_synth(:drums,\n  volume: 90) do", "end"], starts(code)
   end
 
   def test_the_effects_around_a_note
     code = "with_fx :reverb, wet: 9 do\n  with_fx(:echo) { play 60 }\n  with_fx(:eq) { play 62 }\nend"
-    assert_equal [["play", "60", "with_fx(:echo)", "with_fx :reverb, wet: 9"],
-                  ["play", "62", "with_fx(:eq)", "with_fx :reverb, wet: 9"]], written(code)
+    assert_equal [%w[play 60], %w[play 62]], written(code)
+    assert_equal ["with_fx(:echo) {", "}", "with_fx :reverb, wet: 9 do", "end", "with_fx(:eq) {", "}"], starts(code)
   end
 
   def test_a_method = assert_equal([["play", ":c4", "riff"]], written("def riff = play(:c4)\nriff"))
@@ -107,8 +108,8 @@ class SongTextTest < Minitest::Test
   def test_accents_and_emoji_before_a_note = assert_equal([%w[play :c4]], written("a = 'é😀'; play :c4"))
 
   def test_the_ends_of_the_blocks_around_a_note
-    code = "with_fx :eq do\n  with_synth(\n    :fm\n  ) {\n    2.times do |n|\n      play 60\n    end\n  }\nend"
-    assert_equal([["do 4", "end 6", "{ 3", "} 7", "do 0", "end 8"]] * 2, ends(code))
+    code = "with_fx :eq do\n  2.times do |n|\n    [60].each { |note| play note }\n  end\nend"
+    assert_equal([["[ 2", "] 2", "do 1", "end 3", "{ 2", "} 2"]] * 2, ends(code).map(&:sort))
   end
 
   def test_the_brackets_of_a_play
@@ -123,11 +124,23 @@ class SongTextTest < Minitest::Test
     assert_equal([["[ 0", "] 0"], ["[ 0", "] 0", "[ 0", "] 0"]], ends("play [60, [64]]"))
   end
 
-  def test_only_the_blocks_around_a_note = assert_equal([["{ 1", "} 1"]], ends("cycle { }\ncycle { play 60 }"))
+  def test_only_the_blocks_around_a_note = assert_equal([["{ 1", "} 1"]], ends("2.times { }\n1.times { play 60 }"))
 
-  def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; cycle { play 60 }"))
+  def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; 1.times { play 60 }"))
+
+  def test_a_block_from_somewhere_else
+    assert_equal ["with_synth(:fm, &riff)"], starts("riff = -> { play 60 }\nwith_synth(:fm, &riff)")
+  end
 
   private
+
+  # The code of the blocks that start with the first bar.
+  def starts(code)
+    @engine = nil
+    result = run!(code)
+    start = engine.tick(result[:startsAt]).find { |message| message[:do] == "start" }
+    start[:written].map { |number| text(code, result[:places][number]) }
+  end
 
   # The pieces of code behind each note that plays, in order, without what opens and closes it.
   def written(code) = pieces(code).map { |places| places.map(&:first) - ENDS }

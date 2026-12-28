@@ -8,10 +8,15 @@ module Negasonic
   class SongText
     # A call made by the song, such as `cycle(every: 2)`. `id` is Ruby's number for it. For a `play`,
     # `argument` says which of its notes.
-    Call = Data.define(:line, :name, :id, :argument)
+    Call = Data.define(:line, :name, :id, :argument) do
+      # Whether it holds cycles, instead of following the notes.
+      def block? = %i[with_synth with_fx cycle].include?(name)
+    end
 
     # A value in a list, such as the 60 in [60, 64]. `places` are its own, and those of the brackets around it.
-    Listed = Data.define(:places)
+    Listed = Data.define(:places) do
+      def block? = false
+    end
     LISTED = %i[INTEGER SYM STR].freeze
 
     # The song's calls that led to calling `method`, from its `caller_locations`.
@@ -87,7 +92,12 @@ module Negasonic
       return {} if ids.size != nodes&.size
 
       node_of = ids.zip(nodes).to_h
-      calls.to_h { |call| [call, [*pieces(node_of[call.id], call.argument), *block_ends(node_of[call.id])]] }
+      calls.to_h { |call| [call, code_of(call, node_of[call.id])] }
+    end
+
+    def code_of(call, node)
+      ends = block_ends(node)
+      call.block? ? @places.first_and_last(node, ends) : [*pieces(node, call.argument), *ends]
     end
 
     def block_ends(call) = @blocks.key?(call.node_id) ? @places.block_ends(@blocks[call.node_id]) : []

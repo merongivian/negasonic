@@ -75,15 +75,22 @@ module Negasonic
     end
 
     def next_cycle
-      messages = @song.cycles.flat_map { |cycle| notes(cycle) }
+      messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }]
       @number += 1
       @next_start += @song.cycle_length
       messages
     end
 
+    # Tells the editor which blocks start over.
+    def starts
+      blocks = @song.cycles.select { |cycle| cycle.starts_in?(@number) }.flat_map(&:blocks)
+      blocks.empty? ? [] : [{ do: "start", at: @next_start, written: written(blocks) }]
+    end
+
     def notes(cycle)
       cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
+        calls = message[:calls].reject(&:block?)
+        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(calls) }
       end
     end
 

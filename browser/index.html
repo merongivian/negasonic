@@ -45,9 +45,9 @@
   li.CodeMirror-hint-active { background: #343b49; color: #ffcf3f; }
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
-  /* main.js lowers --fade from 100% to 0% after a block starts over. */
-  .cm-s-default .start:not(.cm-comment) { color: color-mix(in srgb, #82aaff var(--fade), var(--color)); }
-  .cm-s-default .start:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px color-mix(in srgb, #82aaff var(--fade), transparent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  /* main.js lowers --fade from 100% to 0% after a block starts over. No word of the code has this purple. */
+  .cm-s-default .start:not(.cm-comment) { color: color-mix(in srgb, #c286f0 var(--fade), var(--color)); }
+  .cm-s-default .start:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px color-mix(in srgb, #c286f0 var(--fade), transparent); text-underline-offset: 4px; text-decoration-skip-ink: none; }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
   .cm-s-default .sounding:not(.cm-operator, .cm-comment) { color: #ffcf3f; }
   .cm-s-default .sounding:is([class*="cm-"], .bracket):not(.cm-operator, .cm-comment) { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }

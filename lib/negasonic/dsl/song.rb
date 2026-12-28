@@ -27,6 +27,7 @@ module Negasonic
       end
 
       def with_instrument(name, synth: :analog_generator, **, &block)
+        name = WrittenNote.plain(name)
         raise SongError, "There are two instruments called #{name.inspect}" if @instruments.key?(name)
 
         @instruments[name] = Instrument.new(synth: synth, **)

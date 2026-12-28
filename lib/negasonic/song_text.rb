@@ -10,6 +10,10 @@ module Negasonic
     # `argument` says which of its notes.
     Call = Data.define(:line, :name, :id, :argument)
 
+    # A value in a list, such as the 60 in [60, 64].
+    Listed = Data.define(:range)
+    LISTED = %i[INTEGER SYM STR].freeze
+
     # The song's calls that led to calling `method`, from its `caller_locations`.
     def self.calls(method, locations)
       names = [method, *locations.map { |location| location.base_label.to_sym }]
@@ -20,17 +24,58 @@ module Negasonic
 
     def initialize(code)
       @lines = code.lines
-      @nodes = calls_in(RubyVM::AbstractSyntaxTree.parse(code)).group_by { |node| [line_of(node), name_of(node)] }
+      @tree = RubyVM::AbstractSyntaxTree.parse(code)
+      @nodes = calls_in(@tree).group_by { |node| [line_of(node), name_of(node)] }
     end
 
     # The pieces of code of each call, as [[line, column], [line, column]]. They count from 0, like
     # the editor. It leaves out calls with the same name on one line if it can't tell which is which.
-    def ranges(calls)
+    def ranges(code)
+      listed, calls = code.partition { |piece| piece.is_a?(Listed) }
       same_name = calls.group_by { |call| [call.line, call.name] }
-      same_name.map { |key, group| ranges_of(group, @nodes[key]) }.reduce({}, :merge)
+      same_name.map { |key, group| ranges_of(group, @nodes[key]) }
+               .reduce(listed.to_h { |value| [value, [value.range]] }, :merge)
+    end
+
+    # The song's code, with the values in its lists as WrittenNotes: [60] becomes [WrittenNote.new(60, ...)].
+    # Every line stays where it was.
+    def with_written_notes
+      lines = @lines.map(&:b)
+      changes = lists_in(@tree).flat_map { |list| changes_to(list) }
+      changes.sort.reverse_each { |line, from, to, text| lines[line - 1][from...to] = text.b }
+      lines.join.force_encoding("UTF-8")
     end
 
     private
+
+    # Each change is [line, first column, last column, new text].
+    def changes_to(list)
+      return values_in(list).map { |node| change_to(node) } unless percent?(list)
+
+      # %i[c4 e4] becomes [WrittenNote.new(:c4, ...), WrittenNote.new(:e4, ...),]
+      [[list.first_lineno, list.first_column, list.first_column + 3, "["],
+       *values_in(list).map { |node| change_to(node, ",") },
+       [list.last_lineno, list.last_column - 1, list.last_column, "]"]]
+    end
+
+    def percent?(list) = @lines[list.first_lineno - 1].byteslice(list.first_column) == "%"
+
+    def values_in(list) = list.children.compact.select { |node| LISTED.include?(node.type) }
+
+    def change_to(node, after = "")
+      written = "::Negasonic::WrittenNote.new(#{node.children.first.inspect}, " \
+                "[::Negasonic::SongText::Listed.new(#{range(node)})])"
+      [node.first_lineno, node.first_column, node.last_column, written + after]
+    end
+
+    # Ruby also calls the arguments of a call a list, but that one starts at its first value, without a bracket.
+    def lists_in(node)
+      inside = nodes_in(node).flat_map { |child| lists_in(child) }
+      list = node.type == :LIST && range(node).first != range(node.children.first).first
+      list ? [node, *inside] : inside
+    end
+
+    def nodes_in(node) = node.children.grep(RubyVM::AbstractSyntaxTree::Node)
 
     def ranges_of(calls, nodes)
       ids = calls.map(&:id).uniq.sort
@@ -58,7 +103,16 @@ module Negasonic
     def line_of(node) = node.type == :CALL && !node.children.last ? node.last_lineno : node.first_lineno
 
     def pieces(node, argument)
-      argument ? [name_range(node), range(argument_of(node, argument))] : [range(node)]
+      argument ? [name_range(node), *outside_lists(argument_of(node, argument))] : outside_lists(node)
+    end
+
+    # What a list holds is underlined piece by piece, so [60, 64].each is only .each
+    def outside_lists(node)
+      lists = lists_in(node)
+      return [range(node)] if node.type == :FCALL || lists.empty?
+      return [[range(node.children.first).last, range(node).last]] if node.type == :CALL
+
+      lists.all? { |list| values_in(list).empty? } ? [range(node)] : []
     end
 
     def name_range(node)

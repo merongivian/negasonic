@@ -13,7 +13,7 @@ module Negasonic
     class Cycle
       include Scales
 
-      # A note in the pattern, and the song's calls that led to it. Position and length are measured in
+      # A note in the pattern, and the song's code that led to it. Position and length are measured in
       # cycles, not seconds.
       Step = Data.define(:position, :length, :note, :calls)
 
@@ -58,8 +58,11 @@ module Negasonic
       private
 
       # `play` also takes lists of notes.
-      def steps_for(note, calls)
-        [note].flatten.map { |one| Step.new(0, 0, rest?(one) ? nil : @synth.sunvox_note(one), calls) }
+      def steps_for(argument, calls)
+        [argument].flatten.map do |one|
+          note = WrittenNote.plain(one)
+          Step.new(0, 0, rest?(note) ? nil : @synth.sunvox_note(note), calls | WrittenNote.code(one))
+        end
       end
 
       def rest?(note) = [nil, 0, :rest].include?(note)

@@ -10,8 +10,61 @@ class SongTextTest < Minitest::Test
 
   def test_rests_have_no_note = assert_equal([%w[play :c4]], written("play :rest, :c4"))
 
-  def test_the_loop_around_a_play
-    assert_equal([["play", "note + 12", "[60, 62].each"]] * 2, written("[60, 62].each { |note| play note + 12 }"))
+  def test_the_loop_around_a_play = assert_equal([["play", "60", "2.times"]] * 2, written("2.times { play 60 }"))
+
+  def test_the_note_of_a_list_in_a_loop
+    assert_equal([["play", "note", ".each", "60"], ["play", "note", ".each", "62"]],
+                 written("[60, 62].each { |note| play note }"))
+  end
+
+  def test_a_list_made_somewhere_else
+    code = "notes = [60, 64]\nhigher = notes.map { |note| 12 + note - 5 }.reverse\nhigher.each { |note| play note }"
+    assert_equal([["play", "note", "higher.each", "64"], ["play", "note", "higher.each", "60"]], written(code))
+  end
+
+  def test_adding_two_written_notes_keeps_both
+    assert_equal([["play", "root + step", ".each", ".each", "60", "7"]],
+                 written("[60].each { |root| [7].each { |step| play root + step } }"))
+  end
+
+  def test_a_list_over_several_lines
+    assert_equal([%w[play .reverse 64], %w[play .reverse 60]], written("play [\n     60,\n     64\n].reverse"))
+    assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[\n  c4\n  e4\n]\nplay notes"))
+  end
+
+  def test_lists_of_names
+    assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[c4 e4]\nplay notes"))
+    assert_equal([["play", "notes", ":c4"], ["play", "notes", "'e4'"]], written("notes = [:c4, 'e4']\nplay notes"))
+  end
+
+  def test_a_chord_and_the_list_it_was_made_from
+    code = "[[:a3, :minor]].each { |note, name| play chord(note, name).first }"
+    assert_equal [["play", "chord(note, name).first", ".each", "chord(note, name)", ":a3", ":minor"]], written(code)
+  end
+
+  def test_a_scale
+    assert_equal ["play", "run", "scale(:c, :major)"], written("run = scale(:c, :major)\nplay run").first
+  end
+
+  def test_a_list_of_chords
+    code = "[chord(:c4, :major), chord(:a3, :minor)].each { |notes| play notes[0] }"
+    around = ["play", "notes[0]", ".each"]
+    assert_equal [[*around, "chord(:c4, :major)"], [*around, "chord(:a3, :minor)"]], written(code)
+  end
+
+  def test_a_list_without_values_of_its_own
+    assert_equal([["play", "[root, root + 12]"]] * 2, written("root = 60\nplay [root, root + 12]"))
+  end
+
+  def test_chord_degree
+    assert_equal ["play", "chord_degree(step, :c4, :major)", ".each", "I"],
+                 written("%w[I].each { |step| play chord_degree(step, :c4, :major) }").first
+  end
+
+  # Ruby checks some values too closely for the ones that know their place. Then the song plays without them.
+  def test_a_song_that_needs_the_real_values_still_plays
+    assert_equal [["play", "Math.sqrt(squares.first).round"]],
+                 written("squares = [3600]\nplay Math.sqrt(squares.first).round")
   end
 
   def test_the_cycle_and_the_instrument
@@ -34,16 +87,18 @@ class SongTextTest < Minitest::Test
 
   def test_a_method = assert_equal([["play", ":c4", "riff"]], written("def riff = play(:c4)\nriff"))
 
-  def test_a_list_is_underlined_as_a_whole
-    assert_equal([["play", "notes.reverse"]] * 2, written("notes = [60, 64]\nplay notes.reverse"))
-    assert_equal([["play", "*notes"]] * 2, written("notes = [60, 64]\nplay(*notes)"))
+  def test_a_list_in_a_play
+    code = "notes = [60, 64]\nplay notes.reverse"
+    assert_equal([%w[play notes.reverse 64], %w[play notes.reverse 60]], written(code))
+    assert_equal([%w[play *notes 60], %w[play *notes 64]], written("notes = [60, 64]\nplay(*notes)"))
+    assert_equal([%w[play 60], %w[play 64]], written("play [60, 64]"))
   end
 
   def test_two_plays_on_one_line = assert_equal([%w[play :c4], %w[play :e4]], written("play(:c4); play(:e4)"))
 
   def test_nested_loops_on_one_line
-    code = "[30].each { |a| [31].each { |b| play a + b } }; [60].each { |c| play c }"
-    assert_equal [["play", "a + b", "[31].each", "[30].each"], ["play", "c", "[60].each"]], written(code)
+    code = "1.times { |a| 2.times { |b| play 60 + a + b } }; 3.times { |c| play 60 + c }"
+    assert_equal [["play", "60 + a + b", "2.times", "1.times"], ["play", "60 + c", "3.times"]], written(code).uniq
   end
 
   def test_a_play_that_never_runs_leaves_its_line_out

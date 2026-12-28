@@ -8,18 +8,26 @@ module Negasonic
 
     def initialize(code)
       @code = code
-      @steps = 0
     end
 
+    # Some code needs the real values of a list, and fails with a WrittenNote. Then it runs as it was written,
+    # which also gives the right message if the mistake is in the song.
     def read
+      run(SongText.new(@code).with_written_notes)
+    rescue StandardError, ScriptError, SystemStackError
+      run(@code)
+    end
+
+    private
+
+    def run(code)
+      @steps = 0
       song = DSL::Song.new
-      watch.enable { song.instance_eval(@code, "song", 1) }
+      watch.enable { song.instance_eval(code, "song", 1) }
       song
     rescue SystemExit => e
       raise SongError, "A song can't use exit. Press Stop to end it.", e.backtrace
     end
-
-    private
 
     # Nothing can interrupt Ruby in the browser, so an endless loop has to stop itself.
     def watch

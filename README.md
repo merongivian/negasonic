@@ -49,6 +49,9 @@ Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs i
 | Cmd+. (or Ctrl+.) | Stop. Echo and reverb ring out |
 | Cmd+/ (or Ctrl+/) | Comment or uncomment lines, with Ruby's `#` |
 
+The editor suggests names and options while you type, such as the settings of an effect with their limits. Enter or
+Tab takes one, the arrows choose another, and Escape closes the list. Ctrl+Space opens it.
+
 Playing a song puts it in the page's address. Copy the address to share or save the song.
 
 If there is a mistake in the song, the page shows it and the old song keeps playing.

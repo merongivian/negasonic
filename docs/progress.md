@@ -40,6 +40,7 @@ Cmd+Enter runs a song and Cmd+. stops it. The page downloads Ruby, so it needs i
 | When each note plays | `engine.rb`, `dsl/cycle.rb` |
 | What is loaded in SunVox | `rack.rb` |
 | SunVox's synths, effects and controls | `catalog.rb` (generated) |
+| What the editor suggests | `words.rb` (the words), `browser/suggestions.js` (which ones fit) |
 
 ## Decisions, and why
 

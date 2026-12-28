@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Negasonic</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/hint/show-hint.min.css">
 <style>
   body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #16181d; color: #e8e6e1; font: 15px system-ui, sans-serif; }
   header { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #2c3038; }
@@ -35,6 +36,10 @@
   .cm-s-default .cm-string-2 { color: #b5d67a; }
   .cm-s-default .cm-error { color: #ff8f7a; }
   div.CodeMirror span.CodeMirror-matchingbracket { color: inherit; outline: 1px solid #7d8492; }
+  .CodeMirror-hints { max-width: 90vw; max-height: 14em; padding: 4px; border: 1px solid #3a404b; border-radius: 6px; background: #1f2229; font: 14px/1.6 ui-monospace, Menlo, monospace; }
+  .CodeMirror-hint { display: flex; justify-content: space-between; gap: 2em; max-width: none; padding: 0 8px; border-radius: 4px; color: #e8e6e1; }
+  .CodeMirror-hint small { color: #a5abb8; font-size: 12px; line-height: inherit; }
+  li.CodeMirror-hint-active { background: #343b49; color: #ffcf3f; }
   .mistake { background: #4a2422; }
   .flash { background: rgba(255, 255, 255, .4); filter: invert(10%); }
   /* Only words, not the brackets and commas between them, which the editor gives no class. */
@@ -57,5 +62,6 @@
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/comment/comment.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/hint/show-hint.min.js"></script>
 <script type="module" src="main.js"></script>
 </html>

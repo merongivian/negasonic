@@ -1,3 +1,5 @@
+import { suggest } from "./suggestions.js";
+
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
 const LIB = "../lib/";
 const $ = id => document.getElementById(id);
@@ -11,7 +13,43 @@ const editor = CodeMirror.fromTextArea($("code"), {
   extraKeys: {
     "Cmd-/": comment, "Ctrl-/": comment, "Shift-Tab": "indentLess",
     Tab: cm => cm.execCommand(cm.somethingSelected() ? "indentMore" : "insertSoftTab"),
+    "Ctrl-Space": () => showSuggestions(),
   },
+});
+
+// Suggests names and options while typing. `words` comes from Ruby, once.
+let words;
+const LINES_BEFORE = 50; // enough to find the start of any call
+function hints(cm) {
+  const cursor = cm.getCursor(), before = cm.getRange({ line: Math.max(0, cursor.line - LINES_BEFORE), ch: 0 }, cursor);
+  const { from, items, started } = suggest(before, words);
+  const list = items.map(({ text, about = "" }) => ({
+    text, hint: choose,
+    render: row => { row.append(text.replace(/: .*/, ":")); row.append(Object.assign(document.createElement("small"), { textContent: about })); },
+  }));
+  return { list, started, from: { line: cursor.line, ch: cursor.ch - (before.length - from) }, to: cursor };
+}
+// After `reverb: {  }`, the cursor goes between the braces, where reverb's options come next.
+function choose(cm, { from, to }, { text }) {
+  cm.replaceRange(text, from, to, "complete");
+  if (text.endsWith("{  }")) { cm.setCursor({ line: from.line, ch: from.ch + text.length - 2 }); setTimeout(showSuggestions); }
+}
+// Enter finishes a word that was started, or takes one chosen with the arrows. Otherwise it makes a new line.
+function enter(cm, list) {
+  if (list.data.started || list.moved) return list.pick();
+  list.close(); cm.execCommand("newlineAndIndent");
+}
+const move = by => (_, list) => { list.moved = true; list.moveFocus(by); };
+function showSuggestions() {
+  if (!words) return;
+  editor.showHint({ hint: hints, completeSingle: false, updateOnCursorActivity: false, extraKeys: { Enter: enter, Up: move(-1), Down: move(1) } });
+}
+// The list is made again for every key. The add-on would wait a frame, and lose an Enter pressed in between.
+editor.on("cursorActivity", cm => cm.closeHint());
+editor.on("changes", (cm, changes) => {
+  // The editor adds () and {} by itself, without calling it input.
+  const typed = changes.some(({ origin, text }) => ["+input", "+delete"].includes(origin) || (!origin && ["()", "{}"].includes(text.join(""))));
+  if (typed) showSuggestions();
 });
 
 // The song is kept in the page's address, so copying the address shares it: browser/#code=play%20%3Ac4
@@ -99,6 +137,7 @@ async function loadRuby() {
   vm.eval(`require "js"; require "json"; require "did_you_mean"`); // desktop Ruby loads did_you_mean by itself
   files.forEach(source => vm.eval(source));
   vm.eval("ENGINE = Negasonic::Engine.new");
+  words = ruby("Negasonic::Words.new.to_h");
 }
 
 const ruby = code => JSON.parse(vm.eval(`JSON.generate(${code})`).toString());
@@ -130,6 +169,7 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
 }
 
 async function run() {
+  editor.closeHint();
   try {
     audio ??= startAudio();
     const { context, node } = await audio;

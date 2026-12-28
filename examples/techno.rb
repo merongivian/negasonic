@@ -1,5 +1,5 @@
 # Techno with an acid bass. Try changing the filter's freq while it plays.
-bpm 203
+bpm 130
 
 with_fx :compressor, volume: 358 do
   with_synth :drums do

@@ -16,7 +16,7 @@ class EngineTest < Minitest::Test
   # The bars, counted from 0, in which a long cycle starts over.
   def bars_that_start(code, bars = 8)
     @engine = nil
-    start = run!("bpm 187.5\n#{code}")[:startsAt]
+    start = run!("bpm 120\n#{code}")[:startsAt]
     messages = (0...bars).flat_map { |bar| engine.tick(start + (bar * CYCLE) - 0.4) }
     messages.select { |message| message[:do] == "start" }.map { |message| ((message[:at] - start) / CYCLE).round }
   end
@@ -63,7 +63,7 @@ class EngineTest < Minitest::Test
   end
 
   def test_a_missing_end_points_to_where_the_block_starts
-    assert_equal 2, error_from("bpm 187.5\ncycle do\n  play 60\n")[:line]
+    assert_equal 2, error_from("bpm 120\ncycle do\n  play 60\n")[:line]
   end
 
   # Ruby colors some errors for a terminal, and the page isn't one.
@@ -89,25 +89,21 @@ class EngineTest < Minitest::Test
     assert_equal([0, 1, 2], note_messages("play 60; 2.times { cycle { play 64 } }").map { |m| m[:track] })
   end
 
-  # As in the original Negasonic, where a cycle was 1200 ticks and a beat 192.
-  def test_a_cycle_lasts_six_and_a_quarter_beats
-    { "bpm 60; " => 6.25, "bpm 187.5; " => 2.0, "" => 3.125 }.each do |tempo, seconds|
-      @engine = nil
-      start = run!("#{tempo}play 60")[:startsAt]
+  def test_bpm
+    first, second = note_messages("bpm 60; play 60", cycles: 4).map { |message| message[:at] }
 
-      assert_in_delta start + seconds, engine.tick(start + seconds - 0.1).last[:at], 1e-6, tempo
-    end
+    assert_in_delta 4.0, second - first
   end
 
   def test_does_not_drift
-    start = run!("bpm 187.5; play 60")[:startsAt]
+    start = run!("bpm 120; play 60")[:startsAt]
     times = (0..5000).flat_map { |i| engine.tick(i * 0.05) }.map { |m| m[:at] }
     assert_operator times.size, :>, 100
     times.each_with_index { |at, i| assert_in_delta start + (i * CYCLE), at, 1e-6 }
   end
 
   def test_carries_on_from_now_after_a_long_pause
-    run!("bpm 187.5; play 60")
+    run!("bpm 120; play 60")
     late = (0..60).flat_map { |i| engine.tick(100 + (i * 0.05)) }.map { |m| m[:at] }
     assert_includes 1..2, late.size
     assert(late.all? { |at| at >= 100 })

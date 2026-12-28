@@ -1,5 +1,5 @@
 # Slow chords with bells. Each bell only rings sometimes, so it never plays the same way twice.
-bpm 109
+bpm 70
 
 chords = [chord(:d3, :m7), chord(:g3, :major), chord(:c3, :maj7), chord(:a3, :minor)]
 

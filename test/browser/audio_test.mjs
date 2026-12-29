@@ -56,6 +56,19 @@ test("ends notes", async () => {
   play(0.15); assert.ok(loudness(play(0.1)) > 0.01); play(0.2); assert.ok(loudness(play(0.2)) < 0.001);
 });
 
+// Every cycle has its own track, which plays one note at a time.
+test("the end of a note doesn't cut the next one, which already started", async () => {
+  for (const late of [1e-15, 0.2]) {
+    const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 0.5 + late }), note(0.5, { note: 53, off: 1.5 })); play(0.8);
+    assert.ok(loudness(play(0.5)) > 0.01, `cut by an end ${late} late`); play(0.4); assert.ok(loudness(play(0.2)) < 0.001);
+  }
+});
+
+test("a note on another synth ends the one before it in its track", async () => {
+  const { play, send } = await start(); send(organ(1), organ(2), note(0.1, { note: 49, off: 0.7 }), note(0.5, { id: 2, note: 53, off: 1 })); play(0.8);
+  assert.ok(loudness(play(0.1)) > 0.01); play(0.3); assert.ok(loudness(play(0.3)) < 0.001);
+});
+
 test("stop ends the notes at once, including notes not played yet", async () => {
   const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 }), note(1, { note: 49 })); play(0.3);
   assert.ok(loudness(play(0.1)) > 0.01); send({ do: "stop" }); play(0.1); assert.ok(loudness(play(2)) < 0.001);

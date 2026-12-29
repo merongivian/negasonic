@@ -5,7 +5,7 @@ const FINE_VOLUME = 6, FULL = 32768; // for fading a block's amplifier
 registerProcessor("sunvox", class extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
-    this.queue = []; this.blocks = new Map(); this.fading = [];
+    this.queue = []; this.blocks = new Map(); this.fading = []; this.latest = new Map();
     this.port.onmessage = e => { try { e.data.forEach(m => this.receive(m)); } catch (err) { this.fail(err); } };
     this.start(processorOptions.wasm).catch(err => this.fail(err));
   }
@@ -86,6 +86,8 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
     const sv = this.sv, block = this.blocks.get(m.id);
     if (!block) return;
     if (m.do === "on" || m.do === "off") {
+      // A track plays one note at a time, so the end of an earlier one would end the note that sounds now.
+      if (m.do === "on") this.latest.set(m.track, m.start); else if (this.latest.get(m.track) !== m.start) return;
       sv._sv_set_event_t(0, 1, this.time(m.at));
       sv._sv_send_event(0, m.track, m.do === "on" ? m.note : NOTE_OFF, m.do === "on" ? m.vel : 0, block.module + 1, 0, 0);
     } else if (m.do === "control") {

@@ -14,7 +14,7 @@ module Negasonic
     TRACKS = 32 # SunVox can play this many notes at once
 
     def initialize
-      @rack = Rack.new
+      @rack = Studio::Rack.new
     end
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.

@@ -14,6 +14,6 @@ module Negasonic
     end
 
     # This module with its own settings, ready to be used in a song.
-    def with(settings = {}, **) = Device.new(self, settings, **)
+    def with(settings = {}, **) = Studio::Device.new(self, settings, **)
   end
 end

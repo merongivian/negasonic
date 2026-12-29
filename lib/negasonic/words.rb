@@ -31,8 +31,6 @@ module Negasonic
       **ENVELOPE
     }.freeze
 
-    ON_OR_OFF = %i[humanize punchcard].freeze
-
     PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE }.freeze
 
     LIST_METHODS = {
@@ -84,8 +82,10 @@ module Negasonic
     # :c4 and the rest, and then the short ones, such as :c
     def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
 
+    # The ones that are normally true or false are on or off.
     def cycle_options
-      described(CYCLE_OPTIONS).each { |option| option[:values] = [true, false] if ON_OR_OFF.include?(option[:name]) }
+      on_or_off = DSL::CycleOptions.new.to_h.select { |_, normally| [true, false].include?(normally) }
+      described(CYCLE_OPTIONS).each { |option| option[:values] = [true, false] if on_or_off.key?(option[:name]) }
     end
 
     def described(words) = words.map { |name, about| { name: name, about: about } }

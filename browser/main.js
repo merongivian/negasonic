@@ -136,7 +136,7 @@ function flash() {
 }
 
 // The code behind the notes gets invisible marks, which move along when the song is edited. While a
-// note sounds, the text of its marks is underlined. Cycles with expand or every turn purple when they start over, and fade.
+// note sounds, or a rest has its turn, the text of its marks is underlined. Cycles with expand or every turn purple when they start over, and fade.
 let marks = [], places = [], notes = []; // `places` are the marks of the song as it was last run
 const underlined = new Map();
 const FADE = 0.6; // seconds that a long cycle takes to fade after it starts over
@@ -154,9 +154,9 @@ function followNotes(messages) {
     if (written) notes.push({ kind, at, off, track, note, marks: written.map(number => places[number]) });
   });
 }
-// To the audio thread and the editor. Only the editor follows the cycles that start over.
+// To the audio thread and the editor. Only the editor follows the rests and the cycles that start over.
 function send(messages, node) {
-  if (messages.length) node.port.postMessage(messages.filter(one => one.do !== "start"));
+  if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest"].includes(one.do)));
   followNotes(messages);
 }
 function underline(mark, kind) {

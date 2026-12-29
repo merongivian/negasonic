@@ -10,7 +10,10 @@ class SongTextTest < Minitest::Test
 
   def test_each_note_of_a_play = assert_equal([%w[play :c4], %w[play :e4]], written("play :c4, :e4"))
 
-  def test_rests_have_no_note = assert_equal([%w[play :c4]], written("play :rest, :c4"))
+  def test_rests_and_holds
+    assert_equal([%w[play :rest], %w[play :c4], %w[play :h]], written("play :rest, :c4, :h"))
+    assert_equal([%w[play :c4], ["play", ":h", "alternate("]], written("play :c4, alternate(:h, :e4)"))
+  end
 
   def test_the_loop_around_a_play = assert_equal([["play", "60", "2.times"]] * 2, written("2.times { play 60 }"))
 
@@ -41,6 +44,7 @@ class SongTextTest < Minitest::Test
   def test_only_the_note_whose_turn_it_is
     assert_equal([["play", "60", "alternate("], %w[play 67]], written("play alternate(60, 64), 67"))
     assert_equal([["play", "60"], ["play", "64", "alternate("]], written("play [60, alternate(64, 67)]"))
+    assert_equal([["play", "60"], ["play", "64", "alt("]], written("play 60, alt(64, 67)"))
   end
 
   def test_lists_of_names
@@ -119,7 +123,7 @@ class SongTextTest < Minitest::Test
   def test_the_brackets_of_a_play
     assert_equal([["( 0", ") 2"]], ends("play(\n  :c4\n)"))
     assert_equal([[]], ends("play :c4"))
-    assert_equal([[]], ends("play (:c4), :rest"))
+    assert_equal([[], []], ends("play (:c4), :rest"))
   end
 
   def test_the_brackets_of_a_list
@@ -155,7 +159,7 @@ class SongTextTest < Minitest::Test
     start[:written].map { |number| text(code, result[:places][number]) }
   end
 
-  # The pieces of code behind each note that plays, in order, without what opens and closes it.
+  # The pieces of code behind each note, rest and hold, in order, without what opens and closes it.
   def written(code) = pieces(code).map { |places| places.map(&:first) - ENDS }
 
   # What opens and closes the code around each note, with its line.
@@ -167,7 +171,7 @@ class SongTextTest < Minitest::Test
   def pieces(code)
     @engine = nil
     result = run!(code)
-    notes = engine.tick(result[:startsAt]).select { |message| message[:do] == "note" }
+    notes = engine.tick(result[:startsAt]).select { |message| %w[note rest].include?(message[:do]) }
     notes.map { |note| note[:written].map { |number| piece(code, result[:places][number]) } }
   end
 

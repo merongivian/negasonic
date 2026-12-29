@@ -10,11 +10,12 @@ class WordsTest < Minitest::Test
 
   # What a song can call, but only the engine uses.
   INTERNAL = %i[calls cycle_length cycles devices].freeze
+  SHORT = %i[alt].freeze # they work, but only the long names are suggested
 
   def options(list, name) = WORDS[list][name].to_h { |option| [option[:name], option[:about]] }
 
   def test_every_method_of_a_song
-    assert_equal (Negasonic::DSL::Song.public_instance_methods - Object.instance_methods - INTERNAL).sort,
+    assert_equal (Negasonic::DSL::Song.public_instance_methods - Object.instance_methods - INTERNAL - SHORT).sort,
                  WORDS[:methods].map { |method| method[:name] }.sort
   end
 

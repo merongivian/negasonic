@@ -64,7 +64,8 @@ module Negasonic
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
 
-      # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds.
+      # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
+      # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
         return [] unless plays_in?(number)
 
@@ -101,15 +102,16 @@ module Negasonic
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
       def steps_to_play(phase, turn)
-        steps(turn).select { |step| step.position.floor == phase && rand < share(@options.probability) }
+        now = all_steps(turn).select { |step| step.position.floor == phase }
+        now.select { |step| !sounds?(step) || rand < share(@options.probability) }
       end
 
       def all_steps(turn) = hold(spread(Alternate.pick(@slots, turn), 0, Rational(@options.expand, 1)))
 
       # Adds the time of each :hold to the step before it.
       def hold(steps)
-        steps.slice_before { |step| step.note != :hold }.map do |first, *held|
-          first.with(length: first.length + held.sum(&:length))
+        steps.slice_before { |step| step.note != :hold }.flat_map do |first, *held|
+          [first.with(length: first.length + held.sum(&:length)), *held]
         end
       end
 
@@ -129,8 +131,8 @@ module Negasonic
 
       def message(step, start, length)
         time = start + (step.position * length).to_f + human_delay
-        { do: "note", track: track, note: step.note, vel: velocity, at: time, off: time + (step.length * length).to_f,
-          synth: step.synth, calls: step.calls }
+        { do: sounds?(step) ? "note" : "rest", track: track, note: step.note, vel: velocity, at: time,
+          off: time + (step.length * length).to_f, synth: step.synth, calls: step.calls }
       end
 
       # An option from 0 to 1 can also be true or false.

@@ -108,6 +108,20 @@ class CycleTest < Minitest::Test
     assert_equal 2, error_from("play 60\nplay 64, sustain: 'long'")[:line]
   end
 
+  # For the editor, which underlines them.
+  def test_rests_and_holds_have_their_turn_too
+    start = run!("bpm 120\nplay 60, :hold, :rest, 60")[:startsAt]
+    turns = engine.tick(start).map { |m| [m[:do], *m.values_at(:at, :off).map { |time| (time - start).round(4) }] }
+
+    assert_equal [["note", 0.0, 0.5], ["rest", 0.5, 0.75], ["rest", 1.0, 1.25], ["note", 1.5, 1.75]], turns
+  end
+
+  def test_probability_only_skips_notes
+    run!("cycle(probability: 0) { play 60, :rest }")
+
+    assert_equal(["rest"], engine.tick(0.3).map { |message| message[:do] })
+  end
+
   def test_humanize_stays_close_to_the_beat
     note_messages("cycle(humanize: true) { 50.times { play 60 } }").each_with_index do |m, i|
       assert_includes 0.0..0.0201, (m[:at] - @start - (i * CYCLE / 50)).round(6)

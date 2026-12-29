@@ -11,6 +11,10 @@ class AlternateTest < Minitest::Test
     assert_equal [[0, 37], [1, 41], [2, 44], [3, 37]], notes("play alternate(60, 64, 67)", cycles: 4)
   end
 
+  def test_its_short_name
+    assert_equal notes("play 60, alternate(64, :hold)", cycles: 2), notes("play 60, alt(64, :h)", cycles: 2)
+  end
+
   def test_it_takes_the_time_of_one_note
     assert_equal [[0, 37], [0.5, 41], [1, 37], [1.5, 44]], notes("play 60, alternate(64, 67)", cycles: 2)
   end

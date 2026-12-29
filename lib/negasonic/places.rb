@@ -5,6 +5,7 @@ module Negasonic
   # They count from 0, like the editor.
   class Places
     LISTED = %i[INTEGER SYM STR].freeze
+    ALTERNATE = %i[alternate alt].freeze
 
     def initialize(lines)
       @lines = lines
@@ -31,7 +32,7 @@ module Negasonic
 
     # A list's [ and ]. The first can also be %i[, %w[ or alternate(.
     def list_ends(list)
-      return ends(list, "alternate(".size, 1) if alternate?(list)
+      return ends(list, list.children.first.size + 1, 1) if alternate?(list)
 
       ends(list, percent?(list) ? 3 : 1, 1)
     end
@@ -63,7 +64,8 @@ module Negasonic
 
     # alternate(60, 64) is like a list too.
     def alternate?(node)
-      node.type == :FCALL && node.children.first == :alternate && character(node, "alternate".size) == "("
+      name = node.children.first
+      node.type == :FCALL && ALTERNATE.include?(name) && character(node, name.size) == "("
     end
 
     def character(node, after = 0) = @lines[node.first_lineno - 1].byteslice(node.first_column + after)

@@ -2,8 +2,8 @@
 // notes move past it: those that already played are on its left.
 const BARS = 2; // how many it shows
 // All the pictures have the same size and the line in the same place, so that they can be compared. NAMES is the room on the left, and
-// GAP is between a name there and the boxes.
-const WIDTH = 540, HEIGHT = 80, BAR = WIDTH / BARS, LINE = WIDTH / 2, NAMES = 52, GAP = 6; // in pixels
+// GAP is what stays free between the longest name and the boxes.
+const WIDTH = 540, HEIGHT = 80, BAR = WIDTH / BARS, LINE = WIDTH / 2, NAMES = 48, GAP = 5; // in pixels
 const FONT = 14, SMALLEST = 9, GRAY = "#7d8492"; // the code's font has 16 pixels
 
 // Its notes, each one once, from the highest to the lowest.
@@ -43,7 +43,7 @@ export function drawCard({ boxes, rows, row, inside, pen }, now, playing) {
   const topOf = new Map(rows.map(({ note }, i) => [note, i * row])), nameOf = new Map(rows.map(({ note, name }) => [note, name]));
   pen.clearRect(0, 0, WIDTH, HEIGHT);
   pen.fillStyle = GRAY;
-  if (!inside) rows.forEach(({ note, name }) => pen.fillText(name, NAMES - GAP - pen.measureText(name).width, topOf.get(note) + row / 2));
+  if (!inside) rows.forEach(({ note, name }) => pen.fillText(name, 0, topOf.get(note) + row / 2));
   pen.save();
   pen.beginPath(); pen.rect(NAMES, 0, WIDTH - NAMES, HEIGHT); pen.clip();
   boxes.forEach(({ track, at, length, note, plays }) => {

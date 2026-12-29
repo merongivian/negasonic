@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "test_helper"
+require "test_helper"
 
 # Notes from a list in the song know where they are written. Apart from that, they are like any other value.
 class WrittenNoteTest < Minitest::Test

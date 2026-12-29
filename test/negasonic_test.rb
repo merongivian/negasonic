@@ -21,6 +21,11 @@ class NegasonicTest < Minitest::Test
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
+  def test_code_contains_only_what_reads_a_song
+    assert_equal("[:Places, :SongReader, :SongText, :WrittenNote]",
+                 in_fresh_ruby("p Negasonic::Code.constants.sort"))
+  end
+
   def test_adds_no_methods_to_every_script
     assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle with_fx with_synth]"))
   end

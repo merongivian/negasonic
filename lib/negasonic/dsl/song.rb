@@ -42,7 +42,7 @@ module Negasonic
 
         settings = { **turned_on(switches), **settings }
         cycle = add_cycle(punchcard: settings.delete(:punchcard))
-        punchcard = add_punchcard(cycle, SongText.calls(:with_synth, caller_locations).first)
+        punchcard = add_punchcard(cycle, Code::SongText.calls(:with_synth, caller_locations).first)
         synth = SYNTHS.fetch(name).with(settings, volume: volume)
         within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
                punchcard: punchcard, &block)
@@ -62,7 +62,7 @@ module Negasonic
       def cycle(*switches, attack: nil, release: nil, **, &block)
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
-        cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
+        cycle = add_cycle(call: Code::SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
         add_punchcard(cycle, cycle.call)
         @scope.punchcard&.add(cycle)
         within(cycle: cycle, envelope: { attack: attack, release: release }.compact, &block)
@@ -72,7 +72,7 @@ module Negasonic
       # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
       def play(*notes, sustain: nil, attack: nil, release: nil)
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
-        @scope.cycle.play(synth(envelope), notes, SongText.calls(:play, caller_locations), sustain: sustain)
+        @scope.cycle.play(synth(envelope), notes, Code::SongText.calls(:play, caller_locations), sustain: sustain)
       end
 
       # Notes for a `play` that take turns, one each time that the cycle plays: play :c4, alternate(:e4, :g4)

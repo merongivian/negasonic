@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Live coding with the original Negasonic's API and SunVox's synths and effects. dsl/ is what a song can use.
+# Live coding with the original Negasonic's API and SunVox's synths and effects. dsl/ is what a song can use, and
+# code/ reads the text of a song.
 # It has no dependencies, so it runs in the browser too. browser/main.js loads the files listed here.
 require_relative "negasonic/version"
 require_relative "negasonic/song_error"
@@ -14,7 +15,7 @@ require_relative "negasonic/dsl/notes/note"
 require_relative "negasonic/dsl/notes/scale"
 require_relative "negasonic/dsl/notes/chord"
 require_relative "negasonic/dsl/notes/generation"
-require_relative "negasonic/written_note"
+require_relative "negasonic/code/written_note"
 require_relative "negasonic/dsl/alternate"
 require_relative "negasonic/dsl/choose"
 require_relative "negasonic/dsl/maybe"
@@ -22,9 +23,9 @@ require_relative "negasonic/step"
 require_relative "negasonic/dsl/scales"
 require_relative "negasonic/dsl/cycle"
 require_relative "negasonic/dsl/song"
-require_relative "negasonic/places"
-require_relative "negasonic/song_text"
-require_relative "negasonic/song_reader"
+require_relative "negasonic/code/places"
+require_relative "negasonic/code/song_text"
+require_relative "negasonic/code/song_reader"
 require_relative "negasonic/mistake"
 require_relative "negasonic/rack"
 require_relative "negasonic/punchcard"

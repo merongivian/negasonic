@@ -89,7 +89,7 @@ module Negasonic
       def steps_for(step, written, calls)
         case written
         when Array, Alternate, Maybe then written.map { |one| steps_for(step, one, calls) }
-        else step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
+        else step.with(note: note_for(step.synth, Code::WrittenNote.plain(written)), calls: calls + Code::WrittenNote.code(written))
         end
       end
 

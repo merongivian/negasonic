@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "test_helper"
+require "test_helper"
 
 # Finding the code behind each note, so that the editor can underline it while the note sounds.
 class SongTextTest < Minitest::Test

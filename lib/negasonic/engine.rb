@@ -19,7 +19,7 @@ module Negasonic
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
     def run(code, now)
-      { ok: true, **play(SongReader.new(code), now) }
+      { ok: true, **play(Code::SongReader.new(code), now) }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }

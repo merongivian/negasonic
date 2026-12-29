@@ -55,7 +55,7 @@ class CatalogTest < Minitest::Test
   end
 
   def test_a_name_from_a_list_of_the_song
-    assert_equal 1, SYNTHS.fetch(:generator).controls.fetch(:waveform).check(WrittenNote.new(:saw, []))
+    assert_equal 1, SYNTHS.fetch(:generator).controls.fetch(:waveform).check(Code::WrittenNote.new(:saw, []))
   end
 
   def test_an_unknown_name_shows_the_ones_there_are

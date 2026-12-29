@@ -2,7 +2,7 @@
 import test from "node:test"; import assert from "node:assert"; import { execFileSync } from "node:child_process";
 import { suggest } from "../../browser/suggestions.js";
 
-const words = JSON.parse(execFileSync("ruby", ["-Ilib", "-rnegasonic", "-rjson", "-e", "print JSON.generate(Negasonic::Words.new.to_h)"]));
+const words = JSON.parse(execFileSync("ruby", ["-Ilib", "-rnegasonic", "-rjson", "-e", "print JSON.generate(Negasonic::Editor::Words.new.to_h)"]));
 const at = code => suggest(code.slice(0, code.indexOf("|")), words);
 const names = code => at(code).items.map(item => item.name);
 const cases = (about, list) => test(about, () => list.forEach(([code, expected]) => assert.deepEqual(names(code), expected, code)));

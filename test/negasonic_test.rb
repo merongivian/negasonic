@@ -31,6 +31,10 @@ class NegasonicTest < Minitest::Test
     assert_equal("[:Device, :Rack]", in_fresh_ruby("p Negasonic::Studio.constants.sort"))
   end
 
+  def test_editor_contains_only_what_the_page_shows
+    assert_equal("[:MissingEnd, :Mistake, :Punchcard, :Words]", in_fresh_ruby("p Negasonic::Editor.constants.sort"))
+  end
+
   def test_adds_no_methods_to_every_script
     assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle with_fx with_synth]"))
   end

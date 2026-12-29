@@ -4,7 +4,7 @@ require "test_helper"
 
 # Whether a new line needs an `end` after it. | is the cursor.
 class MissingEndTest < Minitest::Test
-  def here?(code) = Negasonic::MissingEnd.new(*code.split("|", 2)).here?
+  def here?(code) = Negasonic::Editor::MissingEnd.new(*code.split("|", 2)).here?
 
   def test_lines_that_open_a_block
     ["with_synth :fm do|", "cycle(every: 2) do|\nplay :c4", "if rand > 0.5|", "x = if true|", "while true do|",
@@ -12,7 +12,7 @@ class MissingEndTest < Minitest::Test
   end
 
   def test_a_block_that_takes_a_value
-    assert Negasonic::MissingEnd.new("notes.each do |note|", "").here?
+    assert Negasonic::Editor::MissingEnd.new("notes.each do |note|", "").here?
   end
 
   def test_a_call_on_several_lines

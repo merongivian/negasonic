@@ -119,7 +119,7 @@ module Negasonic
       def add_punchcard(cycle, call)
         return unless cycle.punchcard?
 
-        Punchcard.new(call).tap do |punchcard|
+        Editor::Punchcard.new(call).tap do |punchcard|
           punchcard.add(cycle)
           @punchcards << punchcard
         end

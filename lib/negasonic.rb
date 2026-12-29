@@ -2,6 +2,7 @@
 
 # Live coding with the original Negasonic's API and SunVox's synths and effects. dsl/ is what a song can use, and
 # code/ reads the text of a song. studio/ is the synths and effects that a song has loaded.
+# editor/ is what the page shows around the code.
 # It has no dependencies, so it runs in the browser too. browser/main.js loads the files listed here.
 require_relative "negasonic/version"
 require_relative "negasonic/song_error"
@@ -26,9 +27,9 @@ require_relative "negasonic/dsl/song"
 require_relative "negasonic/code/places"
 require_relative "negasonic/code/song_text"
 require_relative "negasonic/code/song_reader"
-require_relative "negasonic/mistake"
+require_relative "negasonic/editor/mistake"
 require_relative "negasonic/studio/rack"
-require_relative "negasonic/punchcard"
+require_relative "negasonic/editor/punchcard"
 require_relative "negasonic/engine"
-require_relative "negasonic/words"
-require_relative "negasonic/missing_end"
+require_relative "negasonic/editor/words"
+require_relative "negasonic/editor/missing_end"

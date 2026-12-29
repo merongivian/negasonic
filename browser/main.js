@@ -27,7 +27,7 @@ function closeBlock(cm) {
   if (!words || cm.somethingSelected() || !line.trim() || line.slice(cursor.ch).trim()) return false;
   window.beforeCursor = cm.getRange({ line: 0, ch: 0 }, cursor);
   window.afterCursor = cm.getRange(cursor, end);
-  if (!ruby("Negasonic::MissingEnd.new(JS.global[:beforeCursor].to_s, JS.global[:afterCursor].to_s).here?")) return false;
+  if (!ruby("Negasonic::Editor::MissingEnd.new(JS.global[:beforeCursor].to_s, JS.global[:afterCursor].to_s).here?")) return false;
   const indent = line.match(/^\s*/)[0], inside = indent + " ".repeat(cm.getOption("indentUnit"));
   cm.operation(() => {
     cm.replaceRange(`\n${inside}\n${indent}end`, cursor, { line: cursor.line }, "closeBlock");
@@ -220,7 +220,7 @@ async function loadRuby() {
   vm.eval(`require "js"; require "json"; require "did_you_mean"`); // desktop Ruby loads did_you_mean by itself
   files.forEach(source => vm.eval(source));
   vm.eval("ENGINE = Negasonic::Engine.new");
-  words = ruby("Negasonic::Words.new.to_h");
+  words = ruby("Negasonic::Editor::Words.new.to_h");
 }
 
 const ruby = code => JSON.parse(vm.eval(`JSON.generate(${code})`).toString());

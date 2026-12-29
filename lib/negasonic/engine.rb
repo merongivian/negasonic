@@ -21,7 +21,7 @@ module Negasonic
     def run(code, now)
       { ok: true, **play(Code::SongReader.new(code), now) }
     rescue StandardError, ScriptError, SystemStackError => e
-      mistake = Mistake.new(e)
+      mistake = Editor::Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
     end
 

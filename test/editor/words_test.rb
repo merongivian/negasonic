@@ -6,7 +6,7 @@ require "test_helper"
 class WordsTest < Minitest::Test
   include SongHelpers
 
-  WORDS = Negasonic::Words.new.to_h
+  WORDS = Negasonic::Editor::Words.new.to_h
 
   # What a song can call, but only the engine uses.
   INTERNAL = %i[calls cycle_length cycles devices punchcards].freeze

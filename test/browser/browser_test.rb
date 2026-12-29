@@ -35,6 +35,14 @@ class BrowserTest < Minitest::Test
     assert_equal [in_browser, in_browser], [in_workflow, in_tool_versions]
   end
 
+  # They are in text that JavaScript gives to Ruby, so nothing else would notice a wrong name.
+  def test_every_ruby_class_that_the_page_uses_exists
+    names = File.read("#{ROOT}/browser/main.js").scan(/\bNegasonic(?:::[A-Z]\w*)+/).uniq
+
+    assert_equal 3, names.size
+    names.each { |name| assert_kind_of Class, Object.const_get(name) }
+  end
+
   def test_every_file_the_page_loads_exists
     files = File.read("#{ROOT}/lib/negasonic.rb").scan(/^require_relative "(.+)"/).flatten.map do |f|
       "lib/#{f}.rb"

@@ -7,7 +7,7 @@
 require_relative "negasonic/version"
 require_relative "negasonic/song_error"
 require_relative "negasonic/sunvox/control"
-require_relative "negasonic/sunvox/sunvox_module"
+require_relative "negasonic/sunvox/unit"
 require_relative "negasonic/sunvox/synth"
 require_relative "negasonic/studio/device"
 require_relative "negasonic/sunvox/catalog"

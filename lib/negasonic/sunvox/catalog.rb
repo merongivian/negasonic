@@ -298,7 +298,7 @@ module Negasonic
     SYNTHS.merge!(analog: SYNTHS[:analog_generator], drums: SYNTHS[:drum_synth]).freeze
 
     EFFECTS = [
-      SunvoxModule.new(
+      Unit.new(
         :amplifier, "Amplifier",
         [
           Control.new(:volume, 0, 0..1024, 256),
@@ -312,7 +312,7 @@ module Negasonic
           Control.new(:bipolar_dc_offset, 8, -16_384..16_384, 0)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :compressor, "Compressor",
         [
           Control.new(:volume, 0, 0..512, 256),
@@ -324,13 +324,13 @@ module Negasonic
           Control.new(:side_chain_input, 6, 0..32, 0)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :dc_blocker, "DC Blocker",
         [
           Control.new(:channels, 0, 0..1, 0, %i[stereo mono])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :delay, "Delay",
         [
           Control.new(:dry, 0, 0..512, 256),
@@ -348,7 +348,7 @@ module Negasonic
           Control.new(:all_pass_filter, 12, 0..1, 0, %i[off on])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :distortion, "Distortion",
         [
           Control.new(:volume, 0, 0..256, 128),
@@ -361,7 +361,7 @@ module Negasonic
           Control.new(:noise, 5, 0..256, 0)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :echo, "Echo",
         [
           Control.new(:dry, 0, 0..256, 256),
@@ -375,7 +375,7 @@ module Negasonic
           Control.new(:f_freq, 8, 0..22_000, 2000)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :eq, "EQ",
         [
           Control.new(:low, 0, 0..512, 256),
@@ -384,7 +384,7 @@ module Negasonic
           Control.new(:channels, 3, 0..1, 0, %i[stereo mono])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :filter, "Filter",
         [
           Control.new(:volume, 0, 0..256, 256),
@@ -404,7 +404,7 @@ module Negasonic
           Control.new(:lfo_waveform, 14, 0..4, 0, %i[sin saw saw2 square random])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :filter_pro, "Filter Pro",
         [
           Control.new(:volume, 0, 0..32_768, 32_768),
@@ -428,7 +428,7 @@ module Negasonic
           Control.new(:lfo_freq_unit, 16, 0..6, 0, %i[hz002 ms hz tick line line2 line3])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :flanger, "Flanger",
         [
           Control.new(:dry, 0, 0..256, 256),
@@ -443,7 +443,7 @@ module Negasonic
           Control.new(:lfo_freq_unit, 9, 0..6, 0, %i[hz005 ms hz tick line line2 line3])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :lfo, "LFO",
         [
           Control.new(:volume, 0, 0..512, 256),
@@ -463,7 +463,7 @@ module Negasonic
           Control.new(:finetune, 14, -256..256, 0)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :pitch_shifter, "Pitch shifter",
         [
           Control.new(:volume, 0, 0..512, 256),
@@ -475,7 +475,7 @@ module Negasonic
           Control.new(:bypass_if_pitch0, 6, 0..2, 0, %i[off slow_transition fast_transition])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :reverb, "Reverb",
         [
           Control.new(:dry, 0, 0..256, 256),
@@ -490,7 +490,7 @@ module Negasonic
           Control.new(:random_seed, 9, 0..32_768, 0)
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :vibrato, "Vibrato",
         [
           Control.new(:volume, 0, 0..256, 256),
@@ -502,7 +502,7 @@ module Negasonic
           Control.new(:exponential_amplitude, 6, 0..1, 0, %i[off on])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :vocal_filter, "Vocal filter",
         [
           Control.new(:volume, 0, 0..512, 256),
@@ -521,7 +521,7 @@ module Negasonic
           Control.new(:vowel5, 13, 0..4, 4, %i[a e i o u])
         ]
       ),
-      SunvoxModule.new(
+      Unit.new(
         :wave_shaper, "WaveShaper",
         [
           Control.new(:input_volume, 0, 0..512, 256),

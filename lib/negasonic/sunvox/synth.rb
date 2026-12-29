@@ -5,7 +5,7 @@ module Negasonic
     # A SunVox module that plays notes.
     # It turns a note from a song, such as :c4 or 60, into the SunVox note with the same pitch,
     # because SunVox numbers notes differently on each synth.
-    class Synth < SunvoxModule
+    class Synth < Unit
       SUNVOX_NOTES = 1..120
       PITCHES = %w[c cs d ds e f fs g gs a as b].freeze
 

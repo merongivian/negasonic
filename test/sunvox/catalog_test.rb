@@ -40,7 +40,7 @@ class CatalogTest < Minitest::Test
     assert_equal %i[hq hq_mono lq lq_mono], names(EFFECTS[:reverb], :mode)
   end
 
-  def names(sunvox_module, control) = sunvox_module.controls.fetch(control).names
+  def names(unit, control) = unit.controls.fetch(control).names
 
   def test_every_value_has_a_name_of_its_own_that_a_song_can_write
     assert_operator named_controls.size, :>, 90
@@ -89,7 +89,7 @@ class CatalogTest < Minitest::Test
     assert_equal [25, 46, 30], [drums.sunvox_note(:kick), drums.sunvox_note(:snare), drums.sunvox_note(30)]
   end
 
-  def test_a_device_is_a_module_with_settings
+  def test_a_device_is_a_unit_with_settings
     device = EFFECTS.fetch(:reverb).with({ wet: 80 })
 
     assert_equal :reverb, device.name

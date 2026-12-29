@@ -85,7 +85,7 @@ ${list("Synth", SYNTHS)}
     SYNTHS.merge!(analog: SYNTHS[:analog_generator], drums: SYNTHS[:drum_synth]).freeze
 
     EFFECTS = [
-${list("SunvoxModule", EFFECTS)}
+${list("Unit", EFFECTS)}
     ].to_h { |effect| [effect.name, effect] }.freeze
   end
 end

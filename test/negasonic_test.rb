@@ -36,7 +36,7 @@ class NegasonicTest < Minitest::Test
   end
 
   def test_sunvox_contains_only_what_sunvox_offers
-    assert_equal("[:Control, :DrumSynth, :EFFECTS, :SYNTHS, :SunvoxModule, :Synth]",
+    assert_equal("[:Control, :DrumSynth, :EFFECTS, :SYNTHS, :Synth, :Unit]",
                  in_fresh_ruby("p Negasonic::Sunvox.constants.sort"))
   end
 

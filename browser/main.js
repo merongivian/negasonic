@@ -159,7 +159,7 @@ function followNotes(messages) {
 function send(messages, node) {
   if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest", "bar"].includes(one.do)));
   followNotes(messages);
-  messages.filter(one => one.do === "bar").forEach(bar => cards.filter(({ cycle }) => cycle.track === bar.track).forEach(card => addBar(card, bar)));
+  messages.filter(one => one.do === "bar").forEach(bar => addBar(cards[bar.card], bar));
 }
 function underline(mark, kind) {
   const text = mark.find();
@@ -188,15 +188,15 @@ function underlineNotes(now) {
   });
 }
 
-// The punchcards of the song that plays, each one under its cycle and as indented as the code.
+// The punchcards of the song that plays, each one under its cycle or synth, and as indented as the code.
 let song, cards = [], place = 0; // `place` is where the song is, in bars. It stays there after a stop
-function showPunchcards({ start, bar, cycles }) {
+function showPunchcards({ start, bar, cards: wanted }) {
   song = { start, bar };
   cards.forEach(card => card.widget.clear());
-  cards = cycles.map(cycle => {
-    const card = makeCard(cycle);
-    card.canvas.style.marginLeft = `${editor.getLine(cycle.line).search(/\S/)}ch`;
-    return { ...card, widget: editor.addLineWidget(cycle.line, card.canvas) };
+  cards = wanted.map(({ line, notes }) => {
+    const card = makeCard(notes);
+    card.canvas.style.marginLeft = `${editor.getLine(line).search(/\S/)}ch`;
+    return { ...card, widget: editor.addLineWidget(line, card.canvas) };
   });
 }
 function drawPunchcards(now) {

@@ -73,5 +73,11 @@
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/closebrackets.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/hint/show-hint.min.js"></script>
-<script type="module" src="main.js"></script>
+<script type="module">
+  // The browser may keep an old copy of a file, which doesn't fit the new ones. "no-cache" makes it ask for changes first.
+  const latest = file => fetch(file, { cache: "no-cache" }).then(response => response.text());
+  const main = await latest("main.js");
+  await Promise.all([...main.matchAll(/^import .+ from "(.+)";$/gm)].map(([, file]) => latest(file)));
+  await import("./main.js");
+</script>
 </html>

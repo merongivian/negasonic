@@ -2,13 +2,13 @@
 
 require "test_helper"
 
-# What the page needs to draw the punchcards: the notes of the cycles that ask for one, and when the bars start.
+# What the page needs to draw the punchcards of cycles and synths: their notes, and when the bars start.
 class PunchcardTest < Minitest::Test
   include SongHelpers
 
   def punchcard(code, now = 0.0) = run!("bpm 120\n#{code}", now)[:punchcard]
 
-  def cards(code) = punchcard(code)[:cycles]
+  def cards(code) = punchcard(code)[:cards]
 
   # What it draws in the first bars, each as [position, length, name, whether it plays], in bars.
   def boxes(code, bars: 1)
@@ -123,11 +123,39 @@ class PunchcardTest < Minitest::Test
   def test_a_cycle_of_rests_has_no_card = assert_empty(cards("cycle(punchcard: true) { play :r }"))
 
   # What plays can be found in its card.
-  def test_a_note_and_its_card_have_the_same_track_and_number
-    card = cards("with_synth(:drums) { cycle(punchcard: true) { play :snare } }").first
-    note = engine.tick(0.3).find { |message| message[:do] == "note" }
+  def test_a_note_and_its_box_have_the_same_track_and_number
+    run!("play 60; with_synth(:drums) { cycle(punchcard: true) { play :snare } }")
+    messages = engine.tick(0.3)
+    note = messages.select { |message| message[:do] == "note" }.last
 
-    assert_equal note.values_at(:track, :note), [card[:track], card[:notes].first[:note]]
+    assert_equal note.values_at(:track, :note), sent_boxes(messages).first.values_at(:track, :note)
+  end
+
+  def test_one_card_for_all_the_cycles_of_a_synth
+    code = "with_synth(:drums, :punchcard) { play :kick; cycle { play :rest, :hat }; cycle(every: 2) { play :snare } }"
+
+    assert_equal 1, cards(code).size
+    assert_equal [[0.0, "kick", true], [0.5, "hat", true], [0.0, "snare", true],
+                  [1.0, "kick", true], [1.5, "hat", true], [1.0, "snare", false]],
+                 boxes(code, bars: 2).map { |at, _, name, plays| [at, name, plays] }.uniq
+  end
+
+  def test_the_card_of_a_synth_is_under_its_end
+    assert_equal 3, cards("with_synth(:fm, punchcard: true, volume: 50) do\n  play 60\nend").first[:line]
+    assert_empty cards("with_synth(:fm, punchcard: false) { play 60 }")
+  end
+
+  def test_a_cycle_in_it_can_have_its_own_too
+    both = cards("with_synth(:fm, :punchcard) do\n  cycle(:punchcard) { play 60 }\n  play 64\nend")
+
+    assert_equal([[4, 2], [2, 1]], both.map { |card| [card[:line], card[:notes].size] })
+  end
+
+  # Their notes have other numbers in SunVox.
+  def test_a_synth_inside_another_is_not_in_its_card
+    outer = cards("with_synth(:fm, :punchcard) { play 60; with_synth(:drums) { play :kick } }").first
+
+    assert_equal(["c4"], outer[:notes].map { |note| note[:name] })
   end
 
   def test_the_first_bar_and_its_length

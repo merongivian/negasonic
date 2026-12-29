@@ -79,7 +79,7 @@ test("alternate suggests its notes right away, like chord", () => {
 
 cases("settings that a name alone turns on", [
   ["cycle(:|", ["maybe", "humanize", "punchcard"]], ["cycle(:punchcard, :|", ["maybe", "humanize"]], ["cycle(:punchcard, ex|", ["expand"]],
-  ["with_synth(:kicker, :no|", ["no_click"]], ["with_synth(:kicker, :no_click, wave|", ["waveform"]],
+  ["with_synth(:kicker, :no|", ["no_click"]], ["with_synth(:drums, :p|", ["punchcard"]], ["with_synth(:fm, pun|", ["punchcard"]], ["with_synth(:kicker, :no_click, wave|", ["waveform"]],
   ["with_fx(:reverb, :fr|", ["freeze"]], ["with_fx(:reverb, :freeze, we|", ["wet"]], ["with_fx(:delay, :reverb, :fr|", ["freeze"]],
   ["with_synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["with_fx(:wave_shaper, :dc|", ["dc_blocker"]],
 ]);

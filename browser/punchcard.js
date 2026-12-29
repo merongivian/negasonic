@@ -1,4 +1,4 @@
-// Draws the punchcard of a cycle, with a row for each of its notes. As in Strudel, the line stays in the middle and the
+// Draws the punchcard of a cycle or a synth, with a row for each of its notes. As in Strudel, the line stays in the middle and the
 // notes move past it: those that already played are on its left.
 const BARS = 2; // how many it shows
 const WIDTH = 540, BAR = WIDTH / BARS, LINE = WIDTH / 2, NAMES = 76, HIGHEST_CARD = 160; // in pixels
@@ -7,16 +7,16 @@ const FONT = 14, HIGHEST_ROW = 20, GRAY = "#7d8492"; // the code's font has 16 p
 // Its notes, each one once, from the highest to the lowest.
 export const rowsOf = notes => [...new Map(notes.map(({ note, name }) => [note, { note, name }])).values()].sort((a, b) => b.note - a.note);
 
-export function makeCard(cycle) {
-  const rows = rowsOf(cycle.notes), row = Math.min(HIGHEST_ROW, HIGHEST_CARD / rows.length), height = Math.ceil(row * rows.length);
+export function makeCard(notes) {
+  const rows = rowsOf(notes), row = Math.min(HIGHEST_ROW, HIGHEST_CARD / rows.length), height = Math.ceil(row * rows.length);
   const sharp = window.devicePixelRatio || 1, canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
   Object.assign(canvas, { className: "punchcard", width: WIDTH * sharp, height: height * sharp });
   Object.assign(canvas.style, { width: `${WIDTH}px`, height: `${height}px` });
   pen.scale(sharp, sharp);
   Object.assign(pen, { font: `${FONT}px ui-monospace, Menlo, monospace`, textBaseline: "middle" });
   // The names go on the boxes if they fit in all of them, and if not, at the start of the rows. Thin rows have none.
-  const fit = cycle.notes.every(({ name, length }) => pen.measureText(name).width + 4 <= widthOf(length));
-  return { cycle, boxes: [], rows, row, height, pen, canvas, names: row < FONT ? "none" : fit ? "on the boxes" : "on the left" };
+  const fit = notes.every(({ name, length }) => pen.measureText(name).width + 4 <= widthOf(length));
+  return { boxes: [], rows, row, height, pen, canvas, names: row < FONT ? "none" : fit ? "on the boxes" : "on the left" };
 }
 const widthOf = length => Math.max(length * BAR - 1, 2);
 
@@ -26,16 +26,16 @@ export function addBar(card, { bar, notes }) {
 }
 
 // `now` is where the song is, in bars, and `playing` has the notes that sound.
-export function drawCard({ cycle, boxes, rows, row, height, pen, names }, now, playing) {
-  const sounding = new Set(playing.filter(({ track }) => track === cycle.track).map(({ note }) => note));
+export function drawCard({ boxes, rows, row, height, pen, names }, now, playing) {
+  const sounding = new Set(playing.map(({ track, note }) => `${track} ${note}`));
   const topOf = new Map(rows.map(({ note }, i) => [note, i * row])), nameOf = new Map(rows.map(({ note, name }) => [note, name])), left = names === "on the left" ? NAMES : 0;
   pen.clearRect(0, 0, WIDTH, height);
   pen.fillStyle = GRAY;
   if (left) rows.forEach(({ note, name }) => pen.fillText(name, 0, topOf.get(note) + row / 2, NAMES - 8));
   pen.save();
   pen.beginPath(); pen.rect(left, 0, WIDTH - left, height); pen.clip();
-  boxes.forEach(({ at, length, note, plays }) => {
-    const lit = plays && now >= at && now < at + length && sounding.has(note);
+  boxes.forEach(({ track, at, length, note, plays }) => {
+    const lit = plays && now >= at && now < at + length && sounding.has(`${track} ${note}`);
     pen.globalAlpha = plays ? 1 : 0.2;
     drawBox(pen, LINE + (at - now) * BAR, topOf.get(note) + 1, widthOf(length), Math.max(row - 2, 1), lit, names === "on the boxes" ? nameOf.get(note) : "");
   });

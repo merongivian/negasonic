@@ -9,7 +9,7 @@ class WordsTest < Minitest::Test
   WORDS = Negasonic::Words.new.to_h
 
   # What a song can call, but only the engine uses.
-  INTERNAL = %i[calls cycle_length cycles devices].freeze
+  INTERNAL = %i[calls cycle_length cycles devices punchcards].freeze
   SHORT = %i[alt].freeze # they work, but only the long names are suggested
 
   def options(list, name) = WORDS[list][name].to_h { |option| [option[:name], option[:about]] }
@@ -45,7 +45,8 @@ class WordsTest < Minitest::Test
   # with_synth has a volume of its own, in place of SunVox's.
   def test_the_options_of_a_synth
     assert_equal [:volume, "percent, 0 to 400, normally 100"], options(:synth_options, :analog).first
-    assert_equal [*Negasonic::SYNTHS[:analog].controls.keys, :fx].sort, options(:synth_options, :analog).keys.sort
+    assert_equal [*Negasonic::SYNTHS[:analog].controls.keys, :fx, :punchcard].sort,
+                 options(:synth_options, :analog).keys.sort
     assert_equal options(:synth_options, :analog), options(:synth_options, :analog_generator)
   end
 

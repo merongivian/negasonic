@@ -75,7 +75,7 @@ module Negasonic
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
         steps_in(number).select { |step| sounds?(step) }.map do |step|
-          { note: step.note, at: (number - phase(number) + step.position).to_f, length: step.length.to_f,
+          { track: track, note: step.note, at: (number - phase(number) + step.position).to_f, length: step.length.to_f,
             plays: plays?(step, number) }
         end
       end

@@ -1,34 +1,34 @@
 # frozen_string_literal: true
 
 module Negasonic
-  # A picture of the cycles with `punchcard: true`: a card for each one, with all its notes. browser/punchcard.js
-  # draws them, and the page shows each one under its cycle.
+  # A picture of the notes of a cycle, or of all the cycles of a synth. browser/punchcard.js draws it, and the page
+  # shows it under the code that asked for it.
   class Punchcard
-    # `start` is when the first bar began, in seconds. `ranges` has the pieces of code of the song's calls.
-    def initialize(song, start, ranges)
-      @song = song
-      @start = start
-      @ranges = ranges
+    attr_reader :call
+
+    # `call` is the song's cycle or with_synth.
+    def initialize(call)
+      @call = call
+      @cycles = []
     end
 
-    def to_h = { start: @start, bar: @song.cycle_length, cycles: cards }
+    def add(cycle) = @cycles << cycle
+
+    def empty? = steps.empty?
+
+    # Its place, and every note that it could show. `ranges` has the pieces of code of the song's calls.
+    def to_h(ranges) = { line: last_line(ranges), notes: steps.map { |step| note(step) } }
+
+    # The notes of a bar. The engine sends them a bar ahead.
+    def boxes(number) = @cycles.flat_map { |cycle| cycle.boxes(number) }
 
     private
 
-    # A cycle without notes has no card.
-    def cards
-      cards = @song.cycles.select(&:punchcard?).map { |cycle| card(cycle) }
-      cards.reject { |card| card[:notes].empty? }
-    end
+    def steps = @cycles.flat_map(&:possible_steps)
 
-    # `notes` are all that it could play. Engine sends the ones of each bar, a bar ahead.
-    def card(cycle)
-      { line: last_line(cycle.call), track: cycle.track, notes: cycle.possible_steps.map { |step| note(step) } }
-    end
-
-    # Where the cycle ends, or where it starts if its piece of code isn't known.
-    def last_line(call)
-      _, (line,) = @ranges.fetch(call) { return call.line - 1 }.last
+    # Where the code ends, or where it starts if its piece isn't known.
+    def last_line(ranges)
+      _, (line,) = ranges.fetch(@call) { return @call.line - 1 }.last
       line
     end
 

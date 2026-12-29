@@ -119,6 +119,8 @@ cycle(every: 2) { play :g3 }
 `sustain`, `maybe`, `humanize` and `punchcard` also take `true` and `false`. To turn one on, its name is enough:
 `cycle(:punchcard, expand: 2)`. For `sustain` that is 1, and for `maybe` it is 0.5.
 
+`with_synth(:drums, :punchcard)` shows all the notes of that synth in one picture, from every cycle in it.
+
 ### Synths and effects
 
 They work like Sonic Pi's. `with_synth` chooses what plays the notes inside it, and `with_fx` sends everything

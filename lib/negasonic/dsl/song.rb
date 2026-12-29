@@ -12,8 +12,8 @@ module Negasonic
       TEMPOS = 20..400
 
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
-      # attack and release.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope)
+      # attack and release. `punchcard` is the synth's, if it has one.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -23,7 +23,8 @@ module Negasonic
         @devices = []
         @cycles = []
         @synths = {}
-        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle, {})
+        @punchcards = []
+        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle, {}, nil)
       end
 
       def bpm(tempo)
@@ -39,8 +40,12 @@ module Negasonic
       def with_synth(name, *switches, volume: 100, fx: [], **settings, &block)
         raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
 
-        synth = SYNTHS.fetch(name).with({ **turned_on(switches), **settings }, volume: volume)
-        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: add_cycle, envelope: {}, &block)
+        settings = { **turned_on(switches), **settings }
+        cycle = add_cycle(punchcard: settings.delete(:punchcard))
+        punchcard = add_punchcard(cycle, SongText.calls(:with_synth, caller_locations).first)
+        synth = SYNTHS.fetch(name).with(settings, volume: volume)
+        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
+               punchcard: punchcard, &block)
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
@@ -58,6 +63,8 @@ module Negasonic
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
         cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
+        add_punchcard(cycle, cycle.call)
+        @scope.punchcard&.add(cycle)
         within(cycle: cycle, envelope: { attack: attack, release: release }.compact, &block)
         cycle.rehearse
       end
@@ -79,7 +86,8 @@ module Negasonic
       def maybe(note, chance = 0.5) = Maybe.new(note, chance)
 
       def cycles = @cycles.reject(&:empty?)
-      def calls = [*@cycles.filter_map(&:call), *cycles.flat_map(&:calls)].uniq
+      def punchcards = @punchcards.reject(&:empty?)
+      def calls = [*@cycles.filter_map(&:call), *punchcards.map(&:call), *cycles.flat_map(&:calls)].uniq
 
       # In seconds.
       def cycle_length = BEATS_PER_CYCLE * 60.0 / @tempo
@@ -95,6 +103,16 @@ module Negasonic
       end
 
       def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
+
+      # A picture of the cycle, if it asks for one.
+      def add_punchcard(cycle, call)
+        return unless cycle.punchcard?
+
+        Punchcard.new(call).tap do |punchcard|
+          punchcard.add(cycle)
+          @punchcards << punchcard
+        end
+      end
 
       def turned_on(names) = names.to_h { |name| [name, true] }
 

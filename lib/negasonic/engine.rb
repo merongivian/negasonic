@@ -49,7 +49,12 @@ module Negasonic
       places = find_places(ranges)
       messages = switch_to(song, now)
       { messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
-        punchcard: Punchcard.new(song, first_bar, ranges).to_h }
+        punchcard: punchcard(ranges) }
+    end
+
+    # What the page needs to draw the punchcards. `start` is when the first bar began, in seconds.
+    def punchcard(ranges)
+      { start: first_bar, bar: @song.cycle_length, cards: @song.punchcards.map { |card| card.to_h(ranges) } }
     end
 
     def assign_tracks(cycles)
@@ -130,8 +135,8 @@ module Negasonic
     # What the punchcards show: this bar, and the ones before and after it.
     def bars
       numbers = [@number - 1, @number, @number + 1].reject(&:negative?)
-      @song.cycles.select(&:punchcard?).product(numbers).map do |cycle, number|
-        { do: "bar", track: cycle.track, bar: number, notes: cycle.boxes(number) }
+      @song.punchcards.each_with_index.to_a.product(numbers).map do |(punchcard, card), number|
+        { do: "bar", card: card, bar: number, notes: punchcard.boxes(number) }
       end
     end
 

@@ -98,7 +98,7 @@ module Negasonic
 
     def code_of(call, node)
       ends = block_ends(node)
-      call.name == :cycle ? @places.first_and_last(node, ends) : [*pieces(node, call.argument), *ends]
+      BLOCKS.include?(call.name) ? @places.first_and_last(node, ends) : [*pieces(node, call.argument), *ends]
     end
 
     def block_ends(call) = @blocks.key?(call.node_id) ? @places.block_ends(@blocks[call.node_id]) : []

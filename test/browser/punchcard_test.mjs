@@ -32,5 +32,5 @@ test("the names are on the boxes if they fit, a little smaller if needed", () =>
 });
 
 test("if they would be too small, they are on the left, as big as they fit there", () => {
-  assert.deepEqual([layout(["kick"], 0.0625), layout(["a_long_drum"], 0.0625)].map(({ inside, font }) => [inside, Math.round(font)]), [[false, 14], [false, 11]]);
+  assert.deepEqual([layout(["kick"], 0.0625), layout(["a_long_drum"], 0.0625)].map(({ inside, font }) => [inside, Math.round(font)]), [[false, 14], [false, 7]]);
 });

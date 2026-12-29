@@ -49,7 +49,8 @@ class SongTextTest < Minitest::Test
 
   def test_steps
     assert_equal([["play", "60", "steps("], ["play", "64", "steps("], ["play", "60", "steps("]],
-                 written("play steps(60, 64, per_bar: 3)"))
+                 written("play steps(60, 64, per_cycle: 3)"))
+    assert_equal written("play steps(60, 64, per_cycle: 3)"), written("play steps(3, 60, 64)")
   end
 
   def test_a_note_that_may_play

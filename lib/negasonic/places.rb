@@ -52,10 +52,9 @@ module Negasonic
       node.type == :LIST && of(node).first != of(node.children.first).first && ["[", "%"].include?(character(node))
     end
 
-    # The numbers and names written in a list. After its note, maybe has a chance, which isn't one of them.
+    # The numbers and names written in a list.
     def values_in(list)
-      values = takes_notes?(list) ? list.children.last.children : list.children
-      values = values.first(1) if list.children.first == :maybe
+      values = takes_notes?(list) ? notes_of(list) : list.children
       values.compact.select { |node| LISTED.include?(node.type) }
     end
 
@@ -68,6 +67,20 @@ module Negasonic
       name = node.children.first
       node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "("
     end
+
+    # Without the chance of maybe(60, 0.8) and the 4 of steps(4, 60, 64), which aren't notes.
+    def notes_of(call)
+      name, arguments = call.children
+      notes = arguments.children.compact
+      case name
+      when :maybe then notes.first(1)
+      when :steps then how_many_first?(notes) ? notes.drop(1) : notes
+      else notes
+      end
+    end
+
+    # With per_cycle: at the end, a number at the start is a note.
+    def how_many_first?(notes) = notes.first.type == :INTEGER && notes.last.type != :HASH
 
     def character(node, after = 0) = @lines[node.first_lineno - 1].byteslice(node.first_column + after)
 

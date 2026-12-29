@@ -88,7 +88,7 @@ cases("alternate takes what play does", [
   ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
   ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
   ["with_synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
-  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play ste|", ["steps"]], ["play steps(:c4, per|", ["per_bar"]], ["play steps(:c4, per_bar: |", []], ["play steps(:c4, per_bar: 4, pe|", []], ["play cho|", ["choose", "chord", "chord_degree"]],
+  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play ste|", ["steps"]], ["play steps(:c4, per|", ["per_cycle"]], ["play steps(:c4, per_cycle: |", []], ["play steps(:c4, per_cycle: 4, pe|", []], ["play cho|", ["choose", "chord", "chord_degree"]],
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 

@@ -8,8 +8,8 @@ class MaybeTest < Minitest::Test
   include SongHelpers
 
   def test_a_note_with_its_chance
-    assert_equal [[0, 37]], notes("play 60, maybe(64, 0)")
-    assert_equal [[0, 37], [0.5, 41]], notes("play 60, maybe(64, 1)")
+    assert_equal [[0, 37]], notes("play 60, maybe(64, 0.0)")
+    assert_equal [[0, 37], [0.5, 41]], notes("play 60, maybe(64, 1.0)")
   end
 
   def test_half_of_the_times
@@ -23,17 +23,51 @@ class MaybeTest < Minitest::Test
   end
 
   def test_both_together
-    assert_empty notes("cycle(maybe: 1) { play maybe(60, 0) }")
-    assert_empty notes("cycle(maybe: 0) { play maybe(60, 1) }")
+    assert_empty notes("cycle(maybe: 1) { play maybe(60, 0.0) }")
+    assert_empty notes("cycle(maybe: 0) { play maybe(60, 1.0) }")
     assert_includes 20..90, notes("cycle(:maybe) { 200.times { play maybe(60) } }").size
   end
 
-  # Each note of a list has its own chance.
-  def test_with_lists_and_alternate
-    assert_equal [[0, 37], [0.5, 41]], notes("play maybe([60, 64], 1)")
-    assert_includes 50..150, notes("play maybe([60] * 200)").size
-    assert_equal [[0, 37], [2, 37]], notes("play alternate(60, maybe(64, 0))", cycles: 3)
-    assert_equal [[0, 37], [1, 41]], notes("play maybe(alternate(60, 64), 1)", cycles: 2)
+  # The notes of each cycle where `code` plays.
+  def bars(code, count = 200)
+    notes(code, cycles: count).group_by { |at, _| at.floor }.values.map { |bar| bar.map(&:last) }
+  end
+
+  def test_every_note_has_its_own_chance
+    assert_equal [[37], [37, 41], [41]], bars("play maybe(60, 64)").uniq.sort
+    assert_equal [[0, 37], [0.5, 41], [0.75, 44]], notes("play 60, maybe(64, 67, 1.0)")
+    assert_equal [[0, 37]], notes("play 60, maybe(64, 67, 0.0)")
+  end
+
+  def test_a_list_plays_whole_or_not_at_all
+    bars = bars("play maybe([60, [64, 67]])")
+
+    assert_equal [[37, 41, 44]], bars.uniq
+    assert_includes 50..150, bars.size
+  end
+
+  def test_a_list_over_several_bars_is_still_one_group
+    pairs = bars("cycle(expand: 2) { play maybe([60, 64]) }").flatten.each_slice(2)
+
+    assert_equal [[37, 41]], pairs.to_a.uniq
+  end
+
+  def test_a_group_and_a_note_together
+    assert_equal [[37, 41], [37, 41, 44], [44]], bars("play maybe([60, 64], 67)").uniq.sort
+  end
+
+  def test_one_inside_the_other
+    assert_equal [[37], [37, 41]], bars("play maybe([60, maybe(64)])").uniq.sort
+  end
+
+  def test_each_time_in_the_same_cycle_has_its_own_chance
+    assert_includes 50..150, notes("play steps(200, maybe([60, 64]))").size / 2
+    assert_equal [[37], [37, 37]], bars("play steps(2, maybe(60))").uniq.sort
+  end
+
+  def test_with_alternate
+    assert_equal [[0, 37], [2, 37]], notes("play alternate(60, maybe(64, 0.0))", cycles: 3)
+    assert_equal [[0, 37], [1, 41]], notes("play maybe(alternate(60, 64), 1.0)", cycles: 2)
   end
 
   def test_only_notes_are_skipped

@@ -68,15 +68,11 @@ module Negasonic
       node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "("
     end
 
-    # Without the chance of maybe(60, 0.8) and the 4 of steps(4, 60, 64), which aren't notes.
+    # Without the 4 of steps(4, 60, 64), which isn't a note.
     def notes_of(call)
       name, arguments = call.children
       notes = arguments.children.compact
-      case name
-      when :maybe then notes.first(1)
-      when :steps then how_many_first?(notes) ? notes.drop(1) : notes
-      else notes
-      end
+      name == :steps && how_many_first?(notes) ? notes.drop(1) : notes
     end
 
     # With per_cycle: at the end, a number at the start is a note.

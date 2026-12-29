@@ -1,6 +1,22 @@
 # frozen_string_literal: true
 
 module Negasonic
-  # A note, or a list of them, that plays only some of the times: maybe(:hat, 0.8). The chance goes from 0 to 1.
-  Maybe = Data.define(:note, :chance)
+  # A note that plays only some of the times: maybe(:hat, 0.8). The chance goes from 0 to 1. The notes of a list
+  # play all together or not at all.
+  class Maybe
+    attr_reader :note, :chance
+
+    def initialize(note, chance)
+      @note = note
+      @chance = chance
+    end
+
+    # What it could play in a turn. See Alternate.
+    def pick(turn) = Maybe.new(Alternate.pick(note, turn), chance)
+
+    def map = Maybe.new(yield(note), chance)
+
+    # The song's calls behind all its notes.
+    def calls = [note].flatten.flat_map(&:calls)
+  end
 end

@@ -10,7 +10,7 @@ module Negasonic
       alternate: "notes that take turns, one each time",
       choose: "one of its notes, at random each time",
       steps: "takes the next notes in each cycle",
-      maybe: "a note that plays half of the times",
+      maybe: "notes that play half of the times",
       with_synth: "plays the notes inside it",
       with_fx: "an effect on the sound inside it",
       bpm: "the tempo, 20 to 400",

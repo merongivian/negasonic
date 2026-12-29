@@ -47,7 +47,7 @@ class ChooseTest < Minitest::Test
 
     assert_equal [[37]], in_turns.values_at(*0.step(198, 2)).uniq
     assert_equal [[41], [44]], in_turns.values_at(*1.step(199, 2)).uniq.sort
-    assert_equal [[41]], bars("play choose(maybe(60, 0), 64)").values.uniq
+    assert_equal [[41]], bars("play choose(maybe(60, 0.0), 64)").values.uniq
   end
 
   def test_mistakes

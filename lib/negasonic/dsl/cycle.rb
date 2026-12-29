@@ -11,11 +11,6 @@ module Negasonic
     # It turns the pattern into "note" messages with exact times, following its CycleOptions. A song has
     # one for each `with_synth` and `cycle` block, plus one for the notes outside them.
     class Cycle
-      # A note in the pattern, the synth that plays it, and the song's code that led to it. Position and
-      # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
-      # `chance` is how often it plays, from 0 to 1.
-      Step = Data.define(:position, :length, :synth, :note, :calls, :chance)
-
       RESTS = [:rest, :r, nil, 0].freeze
       HOLDS = %i[hold h].freeze
 
@@ -44,7 +39,7 @@ module Negasonic
 
         play, *around = calls
         sustain = @options.sustain if sustain.nil?
-        step = Step.new(0, 1 * share(sustain), synth, nil, nil, chance)
+        step = Step.new(0, 1 * share(sustain), synth, nil, nil, [])
         @slots << notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end
@@ -58,7 +53,7 @@ module Negasonic
       def punchcard? = on?(@options.punchcard)
 
       # Every note that it could play, with all the choices of an alternate or a choose.
-      def possible_steps = place(@slots).select { |step| sounds?(step) }
+      def possible_steps = place(@slots).select(&:sounds?)
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
@@ -68,13 +63,13 @@ module Negasonic
       def messages(number, start, length)
         return [] unless plays_in?(number)
 
-        steps_in(number).select { |step| !sounds?(step) || plays?(step, number) }
+        steps_in(number).select { |step| !step.sounds? || plays?(step, number) }
                         .map { |step| message(step, number, start, length) }
       end
 
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
-        steps_in(number).select { |step| sounds?(step) }.map do |step|
+        steps_in(number).select(&:sounds?).map do |step|
           { track: track, note: step.note, at: (number - phase(number) + step.position).to_f, length: step.length.to_f,
             plays: plays?(step, number) }
         end
@@ -93,8 +88,7 @@ module Negasonic
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
         case written
-        when Array, Alternate then written.map { |one| steps_for(step, one, calls) }
-        when Maybe then steps_for(step.with(chance: step.chance * written.chance), written.note, calls)
+        when Array, Alternate, Maybe then written.map { |one| steps_for(step, one, calls) }
         else step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
         end
       end
@@ -116,11 +110,8 @@ module Negasonic
         place(Alternate.pick(@slots, number / every)).select { |step| step.position.floor == phase(number) }
       end
 
-      # Whether a note plays: not if `every` makes it wait, or if the dice say no. They always fall the same way
-      # for the same step and number, so that the punchcard can know it early.
-      def plays?(step, number)
-        plays_in?(number) && Random.new([@seed, number, step.position].hash).rand < step.chance
-      end
+      # Whether a note plays: not if `every` makes it wait, or if one of its dice says no.
+      def plays?(step, number) = plays_in?(number) && step.plays?(@seed, number / @options.expand)
 
       # Gives the steps their position and length.
       def place(slots) = hold(spread(slots, 0, Rational(@options.expand, 1)))
@@ -145,15 +136,13 @@ module Negasonic
         case step
         when Array then spread(step, start, length)
         when Alternate then step.choices.flat_map { |choice| spread_one(choice, start, length) }
-        else step.with(position: start, length: length * step.length)
+        when Maybe then spread([step.note], start, length).map { |one| one.with_chance(step.chance, start) }
+        else step.with(position: start, length: length * step.length).with_chance(chance, start)
         end
       end
 
-      # A :hold at the very start has no note to keep going.
-      def sounds?(step) = step.note && step.note != :hold
-
       def message(step, number, start, length)
-        { do: sounds?(step) ? "note" : "rest", track: track, note: step.note, vel: velocity,
+        { do: step.sounds? ? "note" : "rest", track: track, note: step.note, vel: velocity,
           **times(step, number, start + human_delay, length), synth: step.synth, calls: step.calls }
       end
 

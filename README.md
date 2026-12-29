@@ -81,8 +81,10 @@ play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
 ```
 
 `alternate`, or `alt` for short, moves on each time that its cycle plays. It can take rests, holds, lists, and another `alternate`.
-`choose` is the same at random. `choose([:e4, :g4], :rest)` plays both notes or none, and in `maybe([:e4, :g4])` each
-note has its own chance.
+`choose` is the same at random. In `maybe(:e4, :g4)`, each note has its own chance. The chance can go at the end, always
+with a decimal point: `maybe(:e4, :g4, 0.8)`.
+
+In all of them, a list is a group that counts as one note. `maybe([:e4, :g4])` plays both notes or none.
 
 `steps` takes the next notes in each cycle, and goes back to the first one when they run out. `steps(2, :c4, :e4, :g4)`
 is c4 e4 in the first cycle, then g4 c4, and then e4 g4. The number says how many it takes, and without it that's 4.

@@ -23,7 +23,7 @@ function callAt(code) {
       const itsBrackets = mark === "(" && here.call && before.word === here.call;
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
-      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, call: here.call === "maybe" ? "alternate" : here.call, inBrackets: true }; // in a list, maybe has no chance
+      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, inBrackets: true };
       else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
@@ -70,7 +70,6 @@ function afterColon(here, start, words, code) {
     return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
   }
   if (VALUES[call]) return valuesOf(here, start, words);
-  if (call === "maybe" && commas > 0) return []; // its chance
   if (AROUND_NOTES.includes(call)) return playable(start, words, code);
   return call === "play" && (start || isDrums(synthAt(code))) ? playable(start, words, code) : [];
 }
@@ -80,7 +79,6 @@ function withoutColon(here, start, words, code) {
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
-  if (call === "maybe" && commas > 0) return [];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
   if (call === "steps" && start.length > 1) return [...free(words.note_options.steps), ...plain(words.methods)];
   if (call === "cycle") return free(words.cycle_options);

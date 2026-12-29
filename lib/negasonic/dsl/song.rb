@@ -89,8 +89,12 @@ module Negasonic
         alternate(*notes.cycle.each_slice(per_cycle).first(notes.size))
       end
 
-      # A note for a `play` that plays only some of the times, normally half: play :kick, maybe(:hat, 0.8)
-      def maybe(note, chance = 0.5) = Maybe.new(note, chance)
+      # Notes that play only some of the times, normally half: play :kick, maybe(:hat, :snare, 0.8)
+      # Each one has its own chance, and a list inside is like one note.
+      def maybe(*notes)
+        chance = (notes in [*, Float]) ? notes.pop : 0.5
+        notes.map { |note| Maybe.new(note, chance) }
+      end
 
       def cycles = @cycles.reject(&:empty?)
       def punchcards = @punchcards.reject(&:empty?)

@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# steps(:c4, :e4, :g4) in a play: 4 of its notes in every bar, and the next bar carries on where the last one stopped.
+# steps(:c4, :e4, :g4) in a play: the next 4 of its notes in each cycle, going back to the first when they run out.
 # SunVox's numbers for the default synth's c4, e4 and g4 are 37, 41 and 44.
 class StepsTest < Minitest::Test
   include SongHelpers

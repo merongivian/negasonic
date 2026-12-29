@@ -29,7 +29,7 @@ with_fx :eq, compressor: { volume: 333 } do
     # choose: one of its notes at random. A list plays whole or, here, not at all.
     cycle(every: 2) { play :rest, choose([:rest, :hat, :hat], :rest) }
 
-    # steps: a pattern of 3 that doesn't fit in the bar. The next bar carries on where it stopped.
+    # steps: a pattern of 3 that doesn't fit in the cycle. The next cycle carries on where it stopped.
     cycle(maybe: 0.5) { play steps(16, :hat, :rest, :rest) }
 
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.

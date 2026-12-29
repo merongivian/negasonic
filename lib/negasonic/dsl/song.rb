@@ -82,7 +82,7 @@ module Negasonic
       # One of its notes, at random, each time that the cycle plays: play :c4, choose(:e4, :g4)
       def choose(*notes) = Choose.new(notes)
 
-      # Notes that go on from bar to bar: steps(2, :c4, :e4, :g4) takes turns with [:c4, :e4], [:g4, :c4] and
+      # The next notes in each cycle: steps(2, :c4, :e4, :g4) takes turns with [:c4, :e4], [:g4, :c4] and
       # [:e4, :g4]. The number is how many play in each cycle. It can also come last, as per_cycle: 2
       def steps(*notes, per_cycle: nil)
         per_cycle ||= (notes in [Integer, *]) ? notes.shift : BEATS_PER_CYCLE

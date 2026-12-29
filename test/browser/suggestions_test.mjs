@@ -72,7 +72,7 @@ test("every option, without the ones already there", () => {
 
 test("alternate suggests its notes right away, like chord", () => {
   const notes = [...words.notes.filter(name => name.endsWith("4")), "rest", "hold"], drums = [...words.drums, "rest", "hold"];
-  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
+  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
   ["with_synth(:drums) { play alternate(|", "with_synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
   assert.equal(at("play alternate(|").items[0].text, ":c4");
 });
@@ -88,7 +88,7 @@ cases("alternate takes what play does", [
   ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
   ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
   ["with_synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
-  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]],
+  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play cho|", ["choose", "chord", "chord_degree"]],
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
@@ -129,7 +129,7 @@ cases("every value of a scale or a chord, with or without the colon", [
   ["chord(:c4, :major, |", ["num_octaves", "invert"]], ["chord(:c4, :major, invert: 1, |", ["num_octaves"]],
   ["chord_degree(|", words.degrees], ["chord_degree(:v|", ["vi", "vii"]], ["chord_degree(:i, |", MIDDLE],
   ["chord_degree(:i, :c4, |", words.scales], ["chord_degree(:i, :c4, :major, |", []], ["chord_degree(:i, :c4, :major, 3, |", ["invert"]],
-  ["scale(:c4, :major, :|", []], ["scale(cho|", ["chord", "chord_degree"]],
+  ["scale(:c4, :major, :|", []], ["scale(cho|", ["choose", "chord", "chord_degree"]],
 ]);
 
 test("a name chosen without the colon gets one", () => assert.equal(at("scale(:c4, maj|").items[0].text, ":major"));

@@ -108,10 +108,11 @@ module Negasonic
     end
 
     def next_cycle
-      messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }, *skipped]
+      messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }].select { |message| message[:at] >= @from }
+      messages.concat(bars)
       @number += 1
       @next_start += @song.cycle_length
-      messages.select { |message| message[:at] >= @from }
+      messages
     end
 
     # Tells the editor which long cycles start over.
@@ -126,11 +127,11 @@ module Negasonic
       end
     end
 
-    # Tells the punchcards which notes don't play in this bar and the next, because they show a bar ahead.
-    def skipped
-      length = @song.cycle_length
-      @song.cycles.select(&:punchcard?).product([0, 1]).flat_map do |cycle, later|
-        cycle.skipped(@number + later, @next_start + (later * length), length)
+    # What the punchcards show: this bar, and the ones before and after it.
+    def bars
+      numbers = [@number - 1, @number, @number + 1].reject(&:negative?)
+      @song.cycles.select(&:punchcard?).product(numbers).map do |cycle, number|
+        { do: "bar", track: cycle.track, bar: number, notes: cycle.boxes(number) }
       end
     end
 

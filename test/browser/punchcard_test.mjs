@@ -1,32 +1,18 @@
-// Which turns of a cycle a card shows, and its rows.
+// The rows of a card, and the bars that it keeps.
 import test from "node:test"; import assert from "node:assert";
-import { isSkipped, rowsOf, turnsIn } from "../../browser/punchcard.js";
+import { addBar, rowsOf } from "../../browser/punchcard.js";
 
-const turns = (cycle, from, to) => turnsIn({ bars: 1, every: 1, turns: [[]], ...cycle }, from, to).map(({ at, waits }) => [at, waits]);
-
-test("every turn that can be seen, even a part of it", () => {
-  assert.deepEqual(turns({}, 1.5, 3.5), [[1, false], [2, false], [3, false]]);
-  assert.deepEqual(turns({ bars: 4 }, 3, 5), [[0, false], [4, false]]);
-  assert.deepEqual(turns({ bars: 4 }, 5, 7), [[4, false]]);
+test("a bar takes the place of the same one from before", () => {
+  const card = { boxes: [] }, ats = () => card.boxes.map(({ at }) => at);
+  addBar(card, { bar: 0, notes: [{ at: 0, length: 0.5 }] }); addBar(card, { bar: 1, notes: [{ at: 1, length: 0.5 }] });
+  addBar(card, { bar: 1, notes: [{ at: 1.5, length: 0.5 }] });
+  assert.deepEqual(ats(), [0, 1.5]);
 });
 
-test("nothing before the song starts", () => {
-  assert.deepEqual(turns({}, -1, 1), [[0, false]]);
-});
-
-test("every: 2 plays one turn and waits for the next", () => {
-  assert.deepEqual(turns({ every: 2 }, 0, 4), [[0, false], [1, true], [2, false], [3, true]]);
-  assert.deepEqual(turns({ bars: 2, every: 2 }, 0, 6), [[0, false], [2, true], [4, false]]);
-});
-
-test("each time it plays, the next of its turns", () => {
-  const cycle = { bars: 1, every: 2, turns: ["a", "b"] };
-  assert.deepEqual(turnsIn(cycle, 0, 6).map(({ notes }) => notes), ["a", "a", "b", "b", "a", "a"]);
-});
-
-test("a skipped note is one with its track, number and place", () => {
-  const skipped = [{ track: 1, note: 60, at: 2.5 }], is = note => isSkipped({ track: 1, note: 60, at: 2.5000001, ...note }, skipped);
-  assert.deepEqual([is({}), is({ track: 2 }), is({ note: 61 }), is({ at: 3.5 })], [true, false, false, false]);
+test("notes that can't be seen any more are forgotten, but not the long ones", () => {
+  const card = { boxes: [] };
+  addBar(card, { bar: 0, notes: [{ at: 0, length: 0.5 }, { at: 0.5, length: 6 }] }); addBar(card, { bar: 5, notes: [{ at: 5, length: 0.5 }] });
+  assert.deepEqual(card.boxes.map(({ at }) => at), [0.5, 5]);
 });
 
 test("one row for each note, with the highest first", () => {

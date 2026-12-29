@@ -1,5 +1,5 @@
 import { guidesIn, pairAt } from "./blocks.js";
-import { drawCard, makeCard } from "./punchcard.js";
+import { addBar, drawCard, makeCard } from "./punchcard.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -155,11 +155,11 @@ function followNotes(messages) {
     if (written) notes.push({ kind, at, off, track, note, marks: written.map(number => places[number]) });
   });
 }
-// To the audio thread and the editor. The rests, the cycles that start over and the skipped notes are only for the editor.
+// To the audio thread and the editor. The rests, the cycles that start over and the bars of the punchcards are only for the editor.
 function send(messages, node) {
-  if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest", "skip"].includes(one.do)));
+  if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest", "bar"].includes(one.do)));
   followNotes(messages);
-  skipped.push(...messages.filter(one => one.do === "skip").map(({ track, note, at, off }) => ({ track, note, at: barAt(at), off: barAt(off) })));
+  messages.filter(one => one.do === "bar").forEach(bar => cards.filter(({ cycle }) => cycle.track === bar.track).forEach(card => addBar(card, bar)));
 }
 function underline(mark, kind) {
   const text = mark.find();
@@ -190,10 +190,8 @@ function underlineNotes(now) {
 
 // The punchcards of the song that plays, each one under its cycle and as indented as the code.
 let song, cards = [], place = 0; // `place` is where the song is, in bars. It stays there after a stop
-let skipped = []; // the notes that `maybe` leaves out, which are dim
-const barAt = time => (time - song.start) / song.bar;
 function showPunchcards({ start, bar, cycles }) {
-  song = { start, bar }; skipped = [];
+  song = { start, bar };
   cards.forEach(card => card.widget.clear());
   cards = cycles.map(cycle => {
     const card = makeCard(cycle);
@@ -202,10 +200,9 @@ function showPunchcards({ start, bar, cycles }) {
   });
 }
 function drawPunchcards(now) {
-  if (playing) place = barAt(now);
-  skipped = skipped.filter(({ off }) => off > place - 1); // it shows one bar back
+  if (playing) place = (now - song.start) / song.bar;
   const sounding = notes.filter(({ kind, at }) => kind === "note" && at <= now);
-  cards.forEach(card => drawCard(card, place, sounding, skipped));
+  cards.forEach(card => drawCard(card, place, sounding));
 }
 
 // negasonic.rb lists the engine's files, so the list lives in one place.

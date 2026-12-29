@@ -8,6 +8,7 @@ module Negasonic
       play: "notes, sharing the time",
       cycle: "a bar that repeats",
       alternate: "notes that take turns, one each time",
+      choose: "one of its notes, at random each time",
       maybe: "a note that plays half of the times",
       with_synth: "plays the notes inside it",
       with_fx: "an effect on the sound inside it",

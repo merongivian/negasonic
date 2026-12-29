@@ -3,8 +3,8 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
-const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "alt", "maybe", "scale", "chord", "chord_degree"];
-const AROUND_NOTES = ["alternate", "alt", "maybe"], TAKES_NOTES = ["play", ...AROUND_NOTES];
+const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "alt", "choose", "maybe", "scale", "chord", "chord_degree"];
+const AROUND_NOTES = ["alternate", "alt", "choose", "maybe"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is

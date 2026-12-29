@@ -57,11 +57,8 @@ module Negasonic
       # Whether the editor shows its notes under it.
       def punchcard? = on?(@options.punchcard)
 
-      # All the notes that it can play in a turn, in order. Its turns count how often it played.
-      def steps(turn) = all_steps(turn).select { |step| sounds?(step) }
-
-      # How many turns it takes until its notes repeat.
-      def turns = Alternate.turns(@slots)
+      # Every note that it could play, with all the choices of an alternate or a choose.
+      def possible_steps = place(@slots).select { |step| sounds?(step) }
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
@@ -69,13 +66,17 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        steps_in(number).select { |step| plays?(step, number) }.map { |step| message(step, number, start, length) }
+        return [] unless plays_in?(number)
+
+        steps_in(number).select { |step| !sounds?(step) || plays?(step, number) }
+                        .map { |step| message(step, number, start, length) }
       end
 
-      # The notes that `maybe` skips in cycle `number`, for the punchcard.
-      def skipped(number, start, length)
-        steps_in(number).reject { |step| plays?(step, number) }.map do |step|
-          { do: "skip", track: track, note: step.note, **times(step, number, start, length) }
+      # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
+      def boxes(number)
+        steps_in(number).select { |step| sounds?(step) }.map do |step|
+          { note: step.note, at: (number - phase(number) + step.position).to_f, length: step.length.to_f,
+            plays: plays?(step, number) }
         end
       end
 
@@ -107,20 +108,22 @@ module Negasonic
 
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
-      # What starts in cycle `number`.
+      # Which of its bars cycle `number` is, when it lasts several.
+      def phase(number) = number % @options.expand
+
+      # What starts in cycle `number`, even if `every` makes it wait.
       def steps_in(number)
-        return [] unless plays_in?(number)
-
-        all_steps(number / every).select { |step| step.position.floor == number % @options.expand }
+        place(Alternate.pick(@slots, number / every)).select { |step| step.position.floor == phase(number) }
       end
 
-      # Whether the dice let it play. They always fall the same way for the same step and number, so that the
-      # punchcard can know it early.
+      # Whether a note plays: not if `every` makes it wait, or if the dice say no. They always fall the same way
+      # for the same step and number, so that the punchcard can know it early.
       def plays?(step, number)
-        !sounds?(step) || Random.new([@seed, number, step.position].hash).rand < step.chance
+        plays_in?(number) && Random.new([@seed, number, step.position].hash).rand < step.chance
       end
 
-      def all_steps(turn) = hold(spread(Alternate.pick(@slots, turn), 0, Rational(@options.expand, 1)))
+      # Gives the steps their position and length.
+      def place(slots) = hold(spread(slots, 0, Rational(@options.expand, 1)))
 
       # Adds the time of each :hold to the step before it.
       def hold(steps)
@@ -129,14 +132,20 @@ module Negasonic
         end
       end
 
-      # Gives every step of a list an equal part of the time. A list inside it splits its part again.
+      # Gives every step of a list an equal part of the time. A list inside it splits its part again, and
+      # choices that weren't made share the same part.
       def spread(steps, start, length)
         steps.each_with_index.flat_map do |step, index|
           part = length / steps.size
-          position = start + (part * index)
-          next spread(step, position, part) if step.is_a?(Array)
+          spread_one(step, start + (part * index), part)
+        end
+      end
 
-          step.with(position: position, length: part * step.length)
+      def spread_one(step, start, length)
+        case step
+        when Array then spread(step, start, length)
+        when Alternate then step.choices.flat_map { |choice| spread_one(choice, start, length) }
+        else step.with(position: start, length: length * step.length)
         end
       end
 
@@ -150,7 +159,7 @@ module Negasonic
 
       # When a step of cycle `number` starts and ends, in seconds.
       def times(step, number, start, length)
-        at = start + ((step.position - (number % @options.expand)) * length).to_f
+        at = start + ((step.position - phase(number)) * length).to_f
         { at: at, off: at + (step.length * length).to_f }
       end
 

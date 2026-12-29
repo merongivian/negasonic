@@ -72,6 +72,9 @@ module Negasonic
       def alternate(*notes) = Alternate.new(notes)
       alias alt alternate
 
+      # One of its notes, at random, each time that the cycle plays: play :c4, choose(:e4, :g4)
+      def choose(*notes) = Choose.new(notes)
+
       # A note for a `play` that plays only some of the times, normally half: play :kick, maybe(:hat, 0.8)
       def maybe(note, chance = 0.5) = Maybe.new(note, chance)
 

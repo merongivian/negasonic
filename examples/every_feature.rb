@@ -26,6 +26,9 @@ with_fx :eq, compressor: { volume: 333 } do
     # every: plays only one bar in 2. alternate: its notes take turns, one each time that the cycle plays.
     cycle(every: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] }
 
+    # choose: one of its notes at random. A list plays whole or, here, not at all.
+    cycle(every: 2) { play :rest, choose([:rest, :hat, :hat], :rest) }
+
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
     # maybe can also be for one note: the second tom plays half of the times.
     cycle(expand: 4) do

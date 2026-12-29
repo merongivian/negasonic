@@ -13,17 +13,10 @@ module Negasonic
       end
     end
 
-    # How many turns it takes until everything repeats.
-    def self.turns(notes)
-      case notes
-      when Alternate then notes.turns
-      when Array then notes.map { |one| turns(one) }.reduce(1, :lcm)
-      else 1
-      end
-    end
+    attr_reader :choices
 
     def initialize(choices)
-      raise SongError, "alternate needs at least one note" if choices.empty?
+      raise SongError, "#{self.class.name.split('::').last.downcase} needs at least one note" if choices.empty?
 
       @choices = choices
     end
@@ -33,9 +26,7 @@ module Negasonic
       Alternate.pick(@choices[number], round)
     end
 
-    def turns = @choices.size * Alternate.turns(@choices)
-
-    def map(&) = Alternate.new(@choices.map(&))
+    def map(&) = self.class.new(@choices.map(&))
 
     # The song's calls behind all its notes.
     def calls = @choices.flatten.flat_map(&:calls)

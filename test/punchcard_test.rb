@@ -10,17 +10,24 @@ class PunchcardTest < Minitest::Test
 
   def cards(code) = punchcard(code)[:cycles]
 
-  # The notes of a cycle, each as [position, length, name], in bars.
-  def drawn(notes, synth: :fm, **options)
-    settings = { punchcard: true, **options }.map { |name, value| "#{name}: #{value}" }.join(", ")
-    card = cards("with_synth(:#{synth}) { cycle(#{settings}) { play #{notes} } }").first
-    card[:turns].first.map { |note| note.values_at(:at, :length, :name) }
+  # What it draws in the first bars, each as [position, length, name, whether it plays], in bars.
+  def boxes(code, bars: 1)
+    @engine = nil
+    names = cards(code).first[:notes].to_h { |note| note.values_at(:note, :name) }
+    sent_boxes(play(bars)).select { |box| box[:at] < bars }
+                          .map { |box| [box[:at], box[:length], names[box[:note]], box[:plays]] }
   end
 
-  # When the notes of the first 10 bars play, or are skipped.
-  def times(messages, kind)
-    all = messages.select { |message| message[:do] == kind }.map { |message| message[:at].round(4) }
-    all.uniq.select { |at| at < 20.3 }
+  # Everything that the engine sends in the first bars.
+  def play(bars) = (0...bars).flat_map { |bar| engine.tick((bar * CYCLE) + 0.3) }
+
+  # Each bar comes more than once, always the same.
+  def sent_boxes(messages) = messages.select { |message| message[:do] == "bar" }.uniq.flat_map { |bar| bar[:notes] }
+
+  def drawn(notes, synth: :fm, **options)
+    settings = { punchcard: true, **options }.map { |name, value| "#{name}: #{value}" }.join(", ")
+    boxes("with_synth(:#{synth}) { cycle(#{settings}) { play #{notes} } }", bars: options.fetch(:expand, 1))
+      .map { |box| box.first(3) }
   end
 
   def test_only_the_cycles_that_ask_for_it
@@ -30,12 +37,6 @@ class PunchcardTest < Minitest::Test
 
   def test_the_option_can_be_a_number_too
     assert_equal 1, cards("cycle(punchcard: 1) { play 60 }; cycle(punchcard: 0) { play 60 }").size
-  end
-
-  def test_how_long_it_is_and_how_often_it_plays
-    card = cards("with_synth(:drums) { cycle(expand: 2, every: 3, punchcard: true) { play :hat } }").first
-
-    assert_equal [2, 3], card.values_at(:bars, :every)
   end
 
   # Counting from 0, like the editor. The first line is the tempo.
@@ -68,40 +69,55 @@ class PunchcardTest < Minitest::Test
     assert_equal ["30"], drawn("30", synth: :drums).map(&:last)
   end
 
-  def test_notes_that_may_be_skipped_are_there_too
-    assert_equal(1, drawn("60", maybe: 0).size)
-    assert_equal(2, drawn("60, maybe(64, 0)").size)
+  def test_notes_that_do_not_play
+    assert_equal [[0.0, 0.25, "c4", true], [0.5, 0.25, "e4", false]],
+                 boxes("cycle(:punchcard) { play 60, maybe(64, 0) }")
+    assert_equal [true, false, false, true],
+                 boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
   end
 
-  # So that the page can dim them. It shows a bar ahead, so it needs to know those of the next bar too.
-  def test_the_skipped_notes_of_this_bar_and_the_next
-    run!("bpm 120\ncycle(:punchcard) { play 60, maybe(64, 0) }")
-    skipped = engine.tick(0.3).select { |message| message[:do] == "skip" }
+  # It shows a bar back and a bar ahead.
+  def test_each_bar_is_sent_with_the_ones_beside_it
+    start = run!("bpm 120\ncycle(:punchcard) { play 60 }")[:startsAt]
+    sent = [0, 1].map { |bar| engine.tick(start + (bar * CYCLE) - 0.4).filter_map { |message| message[:bar] } }
 
-    assert_equal([[41, 1.3, 1.8], [41, 3.3, 3.8]], skipped.map { |skip| skip.values_at(:note, :at, :off) })
+    assert_equal [[0, 1], [0, 1, 2]], sent
   end
 
-  # What a bar says about the next one is what then happens: every note either plays or is skipped.
-  def test_what_is_skipped_in_the_next_bar_stays_skipped
-    run!("bpm 120\ncycle(:maybe, :punchcard) { 16.times { play 60 } }")
-    messages = (0..9).flat_map { |bar| engine.tick(bar * CYCLE) }
-    skipped, played = %w[skip note].map { |kind| times(messages, kind) }
+  # What a bar says about the next one is what then happens.
+  def test_the_dice_are_known_a_bar_ahead
+    run!("bpm 120\ncycle(:maybe, :punchcard) { 16.times { play choose(60, 64) } }")
+    messages = play(10)
+    boxes = sent_boxes(messages)
 
-    assert_empty skipped & played
-    assert_equal 160, (skipped | played).size
+    assert_equal boxes.uniq { |box| box[:at] }, boxes
+    playing = boxes.select { |box| box[:plays] && box[:at] < 10 }
+    assert_equal(played(messages), playing.map { |box| box.values_at(:at, :note) })
   end
 
-  def test_only_punchcards_need_the_skipped_notes
+  # The notes that play, as [bar, number].
+  def played(messages)
+    notes = messages.select { |message| message[:do] == "note" }
+    notes.map { |note| [((note[:at] - 0.3) / CYCLE).round(4), note[:note]] }
+  end
+
+  def test_only_punchcards_need_the_bars
     run!("cycle { play maybe(60, 0) }")
 
     assert_empty engine.tick(0.3)
   end
 
   def test_every_turn_of_alternate
-    card = cards("cycle(punchcard: true) { play alternate(:c4, :e4), alternate(:g4, :rest, :b4) }").first
+    turns = boxes("cycle(:punchcard) { play alternate(:c4, :e4), alternate(:g4, :rest, :b4) }", bars: 6)
 
     assert_equal([%w[c4 g4], %w[e4], %w[c4 b4], %w[e4 g4], %w[c4], %w[e4 b4]],
-                 card[:turns].map { |notes| notes.map { |note| note[:name] } })
+                 turns.group_by { |at, *| at.floor }.values.map { |bar| bar.map { |box| box[2] } })
+  end
+
+  def test_a_row_for_every_note_that_could_play
+    card = cards("cycle(:punchcard) { play choose(:c4, [:e4, alternate(:g4, :b4)]), maybe(:d4), :rest }").first
+
+    assert_equal(%w[c4 e4 g4 b4 d4], card[:notes].map { |note| note[:name] })
   end
 
   def test_a_cycle_of_rests_has_no_card = assert_empty(cards("cycle(punchcard: true) { play :r }"))
@@ -111,7 +127,7 @@ class PunchcardTest < Minitest::Test
     card = cards("with_synth(:drums) { cycle(punchcard: true) { play :snare } }").first
     note = engine.tick(0.3).find { |message| message[:do] == "note" }
 
-    assert_equal note.values_at(:track, :note), [card[:track], card[:turns].first.first[:note]]
+    assert_equal note.values_at(:track, :note), [card[:track], card[:notes].first[:note]]
   end
 
   def test_the_first_bar_and_its_length

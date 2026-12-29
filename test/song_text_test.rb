@@ -48,6 +48,7 @@ class SongTextTest < Minitest::Test
   end
 
   def test_a_note_that_may_play
+    assert_equal([["play", "60", "choose("]], written("play choose(60, 60)"))
     assert_equal([["play", "60", "maybe("]], written("play maybe(60, 1)"))
     assert_equal([["play", "maybe(note, 1)"]], written("note = 60\nplay maybe(note, 1)"))
   end

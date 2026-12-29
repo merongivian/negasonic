@@ -5,7 +5,7 @@ module Negasonic
   # They count from 0, like the editor.
   class Places
     LISTED = %i[INTEGER SYM STR].freeze
-    TAKE_NOTES = %i[alternate alt maybe].freeze
+    TAKE_NOTES = %i[alternate alt choose maybe].freeze
 
     def initialize(lines)
       @lines = lines

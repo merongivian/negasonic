@@ -15,7 +15,7 @@ end
 with_fx reverb: { wet: 100, room_size: 100 },
         delay: { wet: 100, delay_unit: :ms, delay_multiplier: 6, delay_l: 143, delay_r: 214 } do # 1 and 1.5 beats
   with_synth :fm, m_volume: 30, m_freq_ratio: 2, c_release: 300, volume: 60 do
-    cycle(expand: 8, probability: 0.4, humanize: true, sustain: 0.2) do
+    cycle(expand: 8, maybe: 0.4, humanize: true, sustain: 0.2) do
       chords.each do |notes|
         high = notes.map { |note| note + 12 }
         play high.shuffle, notes.map { |note| note + 24 }.shuffle

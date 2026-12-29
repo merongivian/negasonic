@@ -72,6 +72,9 @@ module Negasonic
       def alternate(*notes) = Alternate.new(notes)
       alias alt alternate
 
+      # A note for a `play` that plays only some of the times, normally half: play :kick, maybe(:hat, 0.8)
+      def maybe(note, chance = 0.5) = Maybe.new(note, chance)
+
       def cycles = @cycles.reject(&:empty?)
       def calls = [*@cycles.filter_map(&:call), *cycles.flat_map(&:calls)].uniq
 

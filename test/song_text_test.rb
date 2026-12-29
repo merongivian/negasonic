@@ -47,6 +47,11 @@ class SongTextTest < Minitest::Test
     assert_equal([["play", "60"], ["play", "64", "alt("]], written("play 60, alt(64, 67)"))
   end
 
+  def test_a_note_that_may_play
+    assert_equal([["play", "60", "maybe("]], written("play maybe(60, 1)"))
+    assert_equal([["play", "maybe(note, 1)"]], written("note = 60\nplay maybe(note, 1)"))
+  end
+
   def test_lists_of_names
     assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[c4 e4]\nplay notes"))
     assert_equal([["play", "notes", ":c4"], ["play", "notes", "'e4'"]], written("notes = [:c4, 'e4']\nplay notes"))

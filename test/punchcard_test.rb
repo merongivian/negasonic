@@ -62,7 +62,10 @@ class PunchcardTest < Minitest::Test
     assert_equal ["30"], drawn("30", synth: :drums).map(&:last)
   end
 
-  def test_notes_that_may_be_skipped_are_there_too = assert_equal(1, drawn("60", probability: 0).size)
+  def test_notes_that_may_be_skipped_are_there_too
+    assert_equal(1, drawn("60", maybe: 0).size)
+    assert_equal(2, drawn("60, maybe(64, 0)").size)
+  end
 
   def test_every_turn_of_alternate
     card = cards("cycle(punchcard: true) { play alternate(:c4, :e4), alternate(:g4, :rest, :b4) }").first

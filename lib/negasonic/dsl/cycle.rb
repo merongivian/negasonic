@@ -2,9 +2,9 @@
 
 module Negasonic
   module DSL
-    # How a cycle plays: cycle(every: 2, probability: 0.5) { ... }
-    CycleOptions = Data.define(:expand, :every, :sustain, :probability, :humanize, :punchcard) do
-      def initialize(expand: 1, every: 1, sustain: 0.5, probability: 1, humanize: false, punchcard: false) = super
+    # How a cycle plays: cycle(every: 2, maybe: 0.5) { ... }
+    CycleOptions = Data.define(:expand, :every, :sustain, :maybe, :humanize, :punchcard) do
+      def initialize(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false) = super
     end
 
     # A pattern of notes that repeats. Every `play` takes an equal share of it.
@@ -13,7 +13,8 @@ module Negasonic
     class Cycle
       # A note in the pattern, the synth that plays it, and the song's code that led to it. Position and
       # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
-      Step = Data.define(:position, :length, :synth, :note, :calls)
+      # `chance` is how often it plays, from 0 to 1.
+      Step = Data.define(:position, :length, :synth, :note, :calls, :chance)
 
       RESTS = [:rest, :r, nil, 0].freeze
       HOLDS = %i[hold h].freeze
@@ -42,7 +43,7 @@ module Negasonic
 
         play, *around = calls
         sustain = @options.sustain if sustain.nil?
-        step = Step.new(0, 1 * share(sustain), synth, nil, nil)
+        step = Step.new(0, 1 * share(sustain), synth, nil, nil, chance)
         @slots << notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end
@@ -88,6 +89,7 @@ module Negasonic
       def steps_for(step, written, calls)
         case written
         when Array, Alternate then written.map { |one| steps_for(step, one, calls) }
+        when Maybe then steps_for(step.with(chance: step.chance * written.chance), written.note, calls)
         else step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
         end
       end
@@ -103,7 +105,7 @@ module Negasonic
 
       def steps_to_play(phase, turn)
         now = all_steps(turn).select { |step| step.position.floor == phase }
-        now.select { |step| !sounds?(step) || rand < share(@options.probability) }
+        now.select { |step| !sounds?(step) || rand < step.chance }
       end
 
       def all_steps(turn) = hold(spread(Alternate.pick(@slots, turn), 0, Rational(@options.expand, 1)))
@@ -137,6 +139,9 @@ module Negasonic
 
       # An option from 0 to 1 can also be true or false.
       def share(value) = { true => 1, false => 0 }.fetch(value, value)
+
+      # How often its notes play. cycle(:maybe) is half of the times.
+      def chance = { true => 0.5, false => 1 }.fetch(@options.maybe, @options.maybe)
 
       # In Ruby, 0 counts as true.
       def on?(value) = value && value != 0

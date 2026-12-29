@@ -15,7 +15,7 @@ module Negasonic
 
     private
 
-    # Notes that `probability` may skip are there too. A cycle without notes has no card.
+    # Notes that `maybe` may skip are there too. A cycle without notes has no card.
     def cards
       cards = @song.cycles.select(&:punchcard?).map { |cycle| card(cycle) }
       cards.reject { |card| card[:turns].all?(&:empty?) }

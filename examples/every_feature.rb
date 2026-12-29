@@ -18,8 +18,8 @@ with_fx :eq, compressor: { volume: 333 } do
       play :snare
     end
 
-    # probability: how often each note plays. humanize: a little uneven, like a person.
-    cycle(probability: 0.9, humanize: true) do
+    # maybe: how often each note plays. humanize: a little uneven, like a person.
+    cycle(maybe: 0.9, humanize: true) do
       8.times { play :rest, :hat }
     end
 
@@ -27,9 +27,10 @@ with_fx :eq, compressor: { volume: 333 } do
     cycle(every: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] }
 
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
+    # maybe can also be for one note: the second tom plays half of the times.
     cycle(expand: 4) do
       3.times { play :rest }
-      play :rest, :rest, :rest, [:tom, :tom]
+      play :rest, :rest, :rest, [:tom, maybe(:tom)]
     end
   end
 end

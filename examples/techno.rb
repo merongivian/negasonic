@@ -6,7 +6,7 @@ with_fx :compressor, volume: 358 do
     4.times { play :kick }
     cycle { 4.times { play :rest, :open_hat } }
     cycle { play :rest, :snare, :rest, :snare }
-    cycle(humanize: true, probability: 0.6) { 16.times { play :hat } }
+    cycle(humanize: true, maybe: 0.6) { 16.times { play :hat } }
   end
 end
 

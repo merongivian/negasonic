@@ -8,6 +8,7 @@ module Negasonic
       play: "notes, sharing the time",
       cycle: "a bar that repeats",
       alternate: "notes that take turns, one each time",
+      maybe: "a note that plays half of the times",
       with_synth: "plays the notes inside it",
       with_fx: "an effect on the sound inside it",
       bpm: "the tempo, 20 to 400",
@@ -25,7 +26,7 @@ module Negasonic
       expand: "how many bars it lasts",
       every: "3 plays one time in 3",
       sustain: "how much of its time a note sounds, 0 to 1",
-      probability: "the chance that a note plays, 0 to 1",
+      maybe: "the chance that a note plays, 0 to 1. true is half",
       humanize: "true for a little uneven",
       punchcard: "true to see its notes under it",
       **ENVELOPE

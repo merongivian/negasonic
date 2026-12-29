@@ -3,8 +3,8 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
-const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "alt", "scale", "chord", "chord_degree"];
-const ALTERNATE = ["alternate", "alt"], TAKES_NOTES = ["play", ...ALTERNATE];
+const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "alt", "maybe", "scale", "chord", "chord_degree"];
+const AROUND_NOTES = ["alternate", "alt", "maybe"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -23,7 +23,7 @@ function callAt(code) {
       const itsBrackets = mark === "(" && here.call && before.word === here.call;
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
-      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, inBrackets: true };
+      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, call: here.call === "maybe" ? "alternate" : here.call, inBrackets: true }; // in a list, maybe has no chance
       else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
@@ -70,7 +70,8 @@ function afterColon(here, start, words, code) {
     return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
   }
   if (VALUES[call]) return valuesOf(here, start, words);
-  if (ALTERNATE.includes(call)) return playable(start, words, code);
+  if (call === "maybe" && commas > 0) return []; // its chance
+  if (AROUND_NOTES.includes(call)) return playable(start, words, code);
   return call === "play" && (start || isDrums(synthAt(code))) ? playable(start, words, code) : [];
 }
 
@@ -79,7 +80,8 @@ function withoutColon(here, start, words, code) {
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
-  if (ALTERNATE.includes(call) && !start) return playable(start, words, code);
+  if (call === "maybe" && commas > 0) return [];
+  if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);

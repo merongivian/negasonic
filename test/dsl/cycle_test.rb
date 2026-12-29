@@ -76,12 +76,6 @@ class CycleTest < Minitest::Test
     assert_equal([0, 4], notes("cycle(expand: 2, every: 2) { play 60 }", cycles: 6).map(&:first))
   end
 
-  def test_probability_zero_is_silent = assert_empty(notes("cycle(probability: 0) { play 60 }"))
-
-  def test_probability_plays_some
-    assert_includes(50..150, notes("cycle(probability: 0.5) { 200.times { play 60 } }").size)
-  end
-
   def test_sustain_is_a_share_of_the_slot
     note = note_messages("cycle(sustain: 0.25) { play 60; play 64 }").first
     assert_in_delta 0.25, note[:off] - note[:at], 1e-6
@@ -97,11 +91,10 @@ class CycleTest < Minitest::Test
                  lengths("[1, 0.5].each { |share| play 60, sustain: share }"))
   end
 
-  def test_sustain_and_probability_take_true_and_false
+  def test_sustain_takes_true_and_false
     assert_equal(lengths("play 60, sustain: 1"), lengths("play 60, sustain: true"))
     assert_equal([[0, 0]], lengths("play 60, sustain: false"))
     assert_equal(lengths("cycle(sustain: 1) { play 60 }"), lengths("cycle(sustain: true) { play 60 }"))
-    assert_equal([0, 1], [false, true].map { |on| notes("cycle(probability: #{on}) { play 60 }").size })
   end
 
   def test_a_sustain_of_the_wrong_kind_is_a_mistake
@@ -114,12 +107,6 @@ class CycleTest < Minitest::Test
     turns = engine.tick(start).map { |m| [m[:do], *m.values_at(:at, :off).map { |time| (time - start).round(4) }] }
 
     assert_equal [["note", 0.0, 0.5], ["rest", 0.5, 0.75], ["rest", 1.0, 1.25], ["note", 1.5, 1.75]], turns
-  end
-
-  def test_probability_only_skips_notes
-    run!("cycle(probability: 0) { play 60, :rest }")
-
-    assert_equal(["rest"], engine.tick(0.3).map { |message| message[:do] })
   end
 
   def test_humanize_stays_close_to_the_beat

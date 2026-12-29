@@ -22,13 +22,13 @@ class ExamplesTest < Minitest::Test
 
   def test_every_feature_uses_every_synth_and_effect
     used = run!(EVERY_FEATURE)[:messages].map { |message| message[:type] }
-    available = (Negasonic::SYNTHS.values + Negasonic::EFFECTS.values).map(&:type)
+    available = (Negasonic::Sunvox::SYNTHS.values + Negasonic::Sunvox::EFFECTS.values).map(&:type)
 
     assert_equal available.uniq.sort, used.uniq.sort
   end
 
   def test_every_feature_uses_every_drum
-    assert_empty Negasonic::DrumSynth::DRUMS.keys - EVERY_FEATURE.scan(/:(\w+)/).flatten.map(&:to_sym)
+    assert_empty Negasonic::Sunvox::DrumSynth::DRUMS.keys - EVERY_FEATURE.scan(/:(\w+)/).flatten.map(&:to_sym)
   end
 
   def test_every_feature_uses_every_cycle_option

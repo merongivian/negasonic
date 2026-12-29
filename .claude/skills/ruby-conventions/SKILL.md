@@ -20,7 +20,7 @@ formatting. These are the rules it can't check.
 ## This project
 
 - `lib/` runs inside a browser: no gems, no threads, no files, no network, no JavaScript. It returns plain messages, and `browser/` carries them out.
-- `lib/negasonic.rb` lists every file in load order. What a song can use goes in `lib/negasonic/dsl/`, what reads the text of a song in `lib/negasonic/code/`, the synths and effects that a song has loaded in `lib/negasonic/studio/`, what the page shows around the code in `lib/negasonic/editor/`, everything else in `lib/negasonic/`. Add new files there, after what they depend on.
+- `lib/negasonic.rb` lists every file in load order. What a song can use goes in `lib/negasonic/dsl/`, what reads the text of a song in `lib/negasonic/code/`, what SunVox offers in `lib/negasonic/sunvox/`, the synths and effects that a song has loaded in `lib/negasonic/studio/`, what the page shows around the code in `lib/negasonic/editor/`, everything else in `lib/negasonic/`. Add new files there, after what they depend on.
 - `catalog.rb` is generated. Change `browser/tools/generate_catalog.cjs` and run it.
 - Mistakes in a song raise `SongError` with a message a musician can act on. Never let the old song stop.
 

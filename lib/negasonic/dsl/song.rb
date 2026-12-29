@@ -24,7 +24,7 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, SYNTHS.fetch(:analog_generator).with, add_cycle, {}, nil)
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, add_cycle, {}, nil)
       end
 
       def bpm(tempo)
@@ -43,7 +43,7 @@ module Negasonic
         settings = { **turned_on(switches), **settings }
         cycle = add_cycle(punchcard: settings.delete(:punchcard))
         punchcard = add_punchcard(cycle, Code::SongText.calls(:with_synth, caller_locations).first)
-        synth = SYNTHS.fetch(name).with(settings, volume: volume)
+        synth = Sunvox::SYNTHS.fetch(name).with(settings, volume: volume)
         within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
                punchcard: punchcard, &block)
       end
@@ -140,13 +140,15 @@ module Negasonic
       def with_settings((name, settings), more) = [name, { **settings, **more }]
 
       # Whether it's a setting of an effect that is on or off. The name of an effect is always the effect.
-      def setting?(name, effect) = !EFFECTS.key?(name) && EFFECTS.fetch(effect).controls[name]&.on_or_off?
+      def setting?(name, effect)
+        !Sunvox::EFFECTS.key?(name) && Sunvox::EFFECTS.fetch(effect).controls[name]&.on_or_off?
+      end
 
       # The outer ones first.
       def add_effects(effects) = effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }
 
       def add_effect(name, settings, outer)
-        EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }
+        Sunvox::EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }
       end
 
       # The device for the synth in use. A synth needs one for each effect that its notes go into. It also needs one

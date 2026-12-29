@@ -67,10 +67,12 @@ module Negasonic
       def to_h
         {
           methods: described(METHODS), cycle_options: cycle_options, play_options: described(PLAY_OPTIONS),
-          synths: SYNTHS.invert.values, # the short names, such as :analog
-          synth_options: SYNTHS.transform_values { |synth| synth_options(synth) },
-          effects: EFFECTS.keys, effect_options: EFFECTS.transform_values { |effect| options(effect.controls.values) },
-          drums: DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes, list_methods: described(LIST_METHODS),
+          synths: Sunvox::SYNTHS.invert.values, # the short names, such as :analog
+          synth_options: Sunvox::SYNTHS.transform_values { |synth| synth_options(synth) },
+          effects: Sunvox::EFFECTS.keys,
+          effect_options: Sunvox::EFFECTS.transform_values { |effect| options(effect.controls.values) },
+          drums: Sunvox::DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes,
+          list_methods: described(LIST_METHODS),
           **scales_and_chords
         }
       end

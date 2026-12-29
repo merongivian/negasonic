@@ -21,12 +21,12 @@ class WordsTest < Minitest::Test
 
   def test_the_names_of_synths_and_effects
     assert_equal %i[analog drums fm fmx generator kicker spectra_voice], WORDS[:synths].sort
-    assert_equal Negasonic::EFFECTS.keys, WORDS[:effects]
+    assert_equal Negasonic::Sunvox::EFFECTS.keys, WORDS[:effects]
   end
 
   def test_the_options_of_an_effect
     assert_equal "0 to 256, normally 40", options(:effect_options, :reverb)[:wet]
-    assert_equal Negasonic::EFFECTS[:reverb].controls.keys, options(:effect_options, :reverb).keys
+    assert_equal Negasonic::Sunvox::EFFECTS[:reverb].controls.keys, options(:effect_options, :reverb).keys
   end
 
   def test_what_is_on_or_off_says_so
@@ -45,7 +45,7 @@ class WordsTest < Minitest::Test
   # with_synth has a volume of its own, in place of SunVox's.
   def test_the_options_of_a_synth
     assert_equal [:volume, "percent, 0 to 400, normally 100"], options(:synth_options, :analog).first
-    assert_equal [*Negasonic::SYNTHS[:analog].controls.keys, :fx, :punchcard].sort,
+    assert_equal [*Negasonic::Sunvox::SYNTHS[:analog].controls.keys, :fx, :punchcard].sort,
                  options(:synth_options, :analog).keys.sort
     assert_equal options(:synth_options, :analog), options(:synth_options, :analog_generator)
   end

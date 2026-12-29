@@ -20,15 +20,15 @@ class BlocksTest < Minitest::Test
   def path(blocks, block) = block ? [blocks[block][:type], *path(blocks, blocks[block][:to])] : []
 
   def test_every_synth_can_be_used
-    Negasonic::SYNTHS.each do |name, synth|
-      note = synth.is_a?(Negasonic::DrumSynth) ? ":kick" : "40"
+    Negasonic::Sunvox::SYNTHS.each do |name, synth|
+      note = synth.is_a?(Negasonic::Sunvox::DrumSynth) ? ":kick" : "40"
 
       assert_equal [synth.type], paths("with_synth(:#{name}) { play #{note} }")
     end
   end
 
   def test_every_effect_can_be_used
-    Negasonic::EFFECTS.each do |name, effect|
+    Negasonic::Sunvox::EFFECTS.each do |name, effect|
       assert_equal ["Analog generator > #{effect.type}"], paths("with_fx(:#{name}) { play 60 }")
     end
   end

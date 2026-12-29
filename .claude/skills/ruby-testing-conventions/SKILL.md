@@ -20,9 +20,10 @@ Tests use Minitest. JavaScript audio code is tested with Node's own runner, star
 
 | Where | What |
 |-------|------|
-| `test/` | The engine and the catalog |
+| `test/` | The engine and the examples |
 | `test/dsl/` | The language, one file per class or topic |
 | `test/code/` | Reading the text of a song |
+| `test/sunvox/` | The synths and effects that SunVox has |
 | `test/studio/` | The synths and effects that a song has loaded |
 | `test/editor/` | What the page shows around the code |
 | `test/browser/` | The page, the audio code and the catalog |

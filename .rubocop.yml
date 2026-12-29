@@ -29,7 +29,7 @@ Naming/MethodParameterName:
 Metrics/ClassLength:
   Exclude: ["test/**/*"]
 Metrics/ModuleLength:
-  Exclude: ["lib/negasonic/catalog.rb"]
+  Exclude: ["lib/negasonic/sunvox/catalog.rb"]
 Style/Documentation:
   Exclude: ["test/**/*"]
 

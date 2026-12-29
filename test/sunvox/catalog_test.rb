@@ -5,6 +5,7 @@ require "test_helper"
 # The synths and effects from SunVox: finding them by name, their controls, and their notes.
 class CatalogTest < Minitest::Test
   include Negasonic
+  include Negasonic::Sunvox
 
   def message_from(&) = assert_raises(SongError, &).message
 

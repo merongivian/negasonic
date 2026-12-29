@@ -35,6 +35,11 @@ class NegasonicTest < Minitest::Test
     assert_equal("[:MissingEnd, :Mistake, :Punchcard, :Words]", in_fresh_ruby("p Negasonic::Editor.constants.sort"))
   end
 
+  def test_sunvox_contains_only_what_sunvox_offers
+    assert_equal("[:Control, :DrumSynth, :EFFECTS, :SYNTHS, :SunvoxModule, :Synth]",
+                 in_fresh_ruby("p Negasonic::Sunvox.constants.sort"))
+  end
+
   def test_adds_no_methods_to_every_script
     assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle with_fx with_synth]"))
   end

@@ -1,4 +1,4 @@
-// Writes lib/negasonic/catalog.rb from the SunVox library itself.
+// Writes lib/negasonic/sunvox/catalog.rb from the SunVox library itself.
 // Run it again after upgrading ext/js:  node browser/tools/generate_catalog.cjs
 // With --print, it shows the result instead of saving it.
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -38,8 +38,8 @@ SunVoxLib({ wasmBinary: fs.readFileSync(path.join(js, "sunvox.wasm")), print() {
   // The names go in the same line if they fit in 120 letters, and below it if they don't.
   const withNames = (control, list) => {
     if (!list.length) return control + ")";
-    if (`        ${control}, %i[${list.join(" ")}]),`.length <= 120) return `${control}, %i[${list.join(" ")}])`;
-    const indent = " ".repeat(20), lines = [""];
+    if (`          ${control}, %i[${list.join(" ")}]),`.length <= 120) return `${control}, %i[${list.join(" ")}])`;
+    const indent = " ".repeat(22), lines = [""];
     list.forEach(name => (lines.at(-1) + " " + name).length > 90 ? lines.push(name) : lines.push(`${lines.pop()} ${name}`.trim()));
     return `${control},\n${indent}%i[${lines.join(`\n${indent}   `)}])`;
   };
@@ -52,43 +52,45 @@ SunVoxLib({ wasmBinary: fs.readFileSync(path.join(js, "sunvox.wasm")), print() {
       const [min, max, normal] = [l._sv_get_module_ctl_min, l._sv_get_module_ctl_max, l._sv_get_module_ctl_value].map(f => number(f(0, m, i, 2)));
       ctls.push(withNames(`Control.new(:${n}, ${i}, ${min}..${max}, ${normal}`, names(before, m, i)));
     }
-    const extras = EXTRAS[type] ? `,\n      ${EXTRAS[type]}` : "";
-    return `    ${type === "DrumSynth" ? "DrumSynth" : ruby}.new(
-      :${snake(type)}, "${type}",
-      [
-        ${ctls.join(",\n        ")}
-      ]${extras}
-    )`;
+    const extras = EXTRAS[type] ? `,\n        ${EXTRAS[type]}` : "";
+    return `      ${type === "DrumSynth" ? "DrumSynth" : ruby}.new(
+        :${snake(type)}, "${type}",
+        [
+          ${ctls.join(",\n          ")}
+        ]${extras}
+      )`;
   }).join(",\n");
   const catalog = `# frozen_string_literal: true
 
-# The synths and effects that SunVox has.
 # Generated from SunVox ${version} by browser/tools/generate_catalog.cjs. Do not edit.
 module Negasonic
-  # A synth where every note is a different drum. The most useful ones have names.
-  # It accepts those names, or SunVox's own note numbers, instead of musical notes.
-  class DrumSynth < Synth
-    # The SunVox note that plays each drum. The names came from measuring the sounds.
-    DRUMS = { kick: 25, tom: 28, hat: 43, open_hat: 79, snare: 46 }.freeze
+  # The synths and effects that SunVox has, with their settings.
+  module Sunvox
+    # A synth where every note is a different drum. The most useful ones have names.
+    # It accepts those names, or SunVox's own note numbers, instead of musical notes.
+    class DrumSynth < Synth
+      # The SunVox note that plays each drum. The names came from measuring the sounds.
+      DRUMS = { kick: 25, tom: 28, hat: 43, open_hat: 79, snare: 46 }.freeze
 
-    def note_name(sunvox_note) = (DRUMS.key(sunvox_note) || sunvox_note).to_s
+      def note_name(sunvox_note) = (DRUMS.key(sunvox_note) || sunvox_note).to_s
 
-    private
+      private
 
-    def number_for(note) = note.is_a?(Integer) ? note : DRUMS.fetch(note)
-  end
+      def number_for(note) = note.is_a?(Integer) ? note : DRUMS.fetch(note)
+    end
 
-  SYNTHS = [
+    SYNTHS = [
 ${list("Synth", SYNTHS)}
-  ].to_h { |synth| [synth.name, synth] }
-  SYNTHS.merge!(analog: SYNTHS[:analog_generator], drums: SYNTHS[:drum_synth]).freeze
+    ].to_h { |synth| [synth.name, synth] }
+    SYNTHS.merge!(analog: SYNTHS[:analog_generator], drums: SYNTHS[:drum_synth]).freeze
 
-  EFFECTS = [
+    EFFECTS = [
 ${list("SunvoxModule", EFFECTS)}
-  ].to_h { |effect| [effect.name, effect] }.freeze
+    ].to_h { |effect| [effect.name, effect] }.freeze
+  end
 end
 `;
   if (process.argv.includes("--print")) fs.writeSync(1, catalog);
-  else fs.writeFileSync(path.join(root, "lib/negasonic/catalog.rb"), catalog);
+  else fs.writeFileSync(path.join(root, "lib/negasonic/sunvox/catalog.rb"), catalog);
   process.exit(0);
 }).catch(e => { console.error(e); process.exit(1); });

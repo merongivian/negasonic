@@ -47,7 +47,7 @@ class AlternateTest < Minitest::Test
   def test_drums_and_scales
     drums = notes("with_synth(:drums) { play alternate(:kick, :snare) }", cycles: 2).map(&:last)
 
-    assert_equal(%i[kick snare], drums.map { |note| Negasonic::DrumSynth::DRUMS.key(note) })
+    assert_equal(%i[kick snare], drums.map { |note| Negasonic::Sunvox::DrumSynth::DRUMS.key(note) })
     assert_equal [37, 39, 41], notes("play alternate(*scale(60, :major))", cycles: 3).map(&:last)
   end
 

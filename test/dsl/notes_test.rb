@@ -40,6 +40,10 @@ class NotesTest < Minitest::Test
 
   def test_rejects_unknown_notes = assert_match(/\AInvalid note: :h9/, error_from("play :h9")[:error])
 
+  def test_rejects_what_is_not_a_note
+    assert_equal "I can't play true", error_from("play true")[:error]
+  end
+
   def test_rejects_notes_out_of_range
     assert_equal "Note 500 is out of range for analog_generator", error_from("play 500")[:error]
   end

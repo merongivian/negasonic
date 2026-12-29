@@ -5,6 +5,7 @@ require "test_helper"
 # A synth or effect with the settings of a song.
 class DeviceTest < Minitest::Test
   include Negasonic
+  include Negasonic::Sunvox
 
   WET = 1 # SunVox's number for the reverb's wet
 

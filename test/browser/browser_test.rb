@@ -16,7 +16,7 @@ class BrowserTest < Minitest::Test
 
   # If this fails after a SunVox upgrade, run: node browser/tools/generate_catalog.cjs
   def test_the_catalog_matches_sunvox
-    catalog = File.read("#{ROOT}/lib/negasonic/catalog.rb")
+    catalog = File.read("#{ROOT}/lib/negasonic/sunvox/catalog.rb")
     assert_equal catalog, node("browser/tools/generate_catalog.cjs", "--print")
     assert_includes catalog, "SunVox 2.1.4"
   end

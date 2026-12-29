@@ -191,7 +191,7 @@ In both, the effect written closest to the synth comes first. To share one effec
   `flanger`, `lfo`, `pitch_shifter`, `reverb`, `vibrato`, `vocal_filter`, `wave_shaper`
 - **Drums:** `:kick`, `:tom`, `:hat`, `:open_hat`, `:snare`
 
-Every setting, with its limits, is listed in [catalog.rb](lib/negasonic/catalog.rb).
+Every setting, with its limits, is listed in [catalog.rb](lib/negasonic/sunvox/catalog.rb).
 
 ## Coming from the first Negasonic
 

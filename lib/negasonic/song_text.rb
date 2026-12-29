@@ -12,7 +12,6 @@ module Negasonic
 
     # A value in a list, such as the 60 in [60, 64]. `places` are its own, and those of the brackets around it.
     Listed = Data.define(:places)
-    LISTED = %i[INTEGER SYM STR].freeze
 
     # They hold the parts of a song, and sound for as long as any note inside.
     BLOCKS = %i[with_synth with_fx cycle].freeze
@@ -62,15 +61,13 @@ module Negasonic
 
     # Each change is [line, first column, last column, new text].
     def changes_to(list)
-      return values_in(list).map { |node| change_to(node) } unless @places.percent?(list)
+      return @places.values_in(list).map { |node| change_to(node) } unless @places.percent?(list)
 
       # %i[c4 e4] becomes [WrittenNote.new(:c4, ...), WrittenNote.new(:e4, ...),]
       [[list.first_lineno, list.first_column, list.first_column + 3, "["],
-       *values_in(list).map { |node| change_to(node, ",") },
+       *@places.values_in(list).map { |node| change_to(node, ",") },
        [list.last_lineno, list.last_column - 1, list.last_column, "]"]]
     end
-
-    def values_in(list) = list.children.compact.select { |node| LISTED.include?(node.type) }
 
     def change_to(node, after = "")
       places = [@places.of(node), *lists_around(node).flat_map { |list| @places.list_ends(list) }]
@@ -138,12 +135,15 @@ module Negasonic
 
     # What a list holds is underlined piece by piece, so [60, 64].each is only .each
     def outside_lists(node)
-      lists = lists_in(node)
-      return [@places.of(node)] if node.type == :FCALL || lists.empty?
+      lists = makes_notes?(node) ? [] : lists_in(node)
+      return [@places.of(node)] if lists.empty?
       return [[@places.of(node.children.first).last, @places.of(node).last]] if node.type == :CALL
 
-      lists.all? { |list| values_in(list).empty? } ? [@places.of(node)] : []
+      lists.all? { |list| @places.values_in(list).empty? } ? [@places.of(node)] : []
     end
+
+    # A call such as chord(note, name) makes notes of its own, so its lists aren't the notes.
+    def makes_notes?(node) = node.type == :FCALL && !@places.list?(node)
 
     # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
     def argument_of(play, number)

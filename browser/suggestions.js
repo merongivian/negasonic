@@ -3,7 +3,8 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
-const CALLS = ["with_synth", "with_fx", "cycle", "play", "scale", "chord", "chord_degree"];
+const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "scale", "chord", "chord_degree"];
+const TAKES_NOTES = ["play", "alternate"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -22,7 +23,7 @@ function callAt(code) {
       const itsBrackets = mark === "(" && here.call && before.word === here.call;
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
-      else if (mark === "[" && here.call === "play") here = { ...here, inBrackets: true };
+      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, inBrackets: true };
       else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
@@ -58,7 +59,7 @@ function afterColon(here, start, words, code) {
   if (call === "with_synth") return commas === 0 ? named(words.synths) : [];
   if (call === "with_fx" || (call === "fx list" && !here.keys.length)) return named(words.effects);
   if (VALUES[call]) return valuesOf(here, start, words);
-  if (call !== "play") return [];
+  if (!TAKES_NOTES.includes(call)) return [];
   const drums = isDrums(synthAt(code));
   return drums || start ? [...named([...(drums ? words.drums : words.notes), ...words.rests]), ...SHORT] : [];
 }

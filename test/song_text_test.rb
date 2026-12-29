@@ -38,6 +38,11 @@ class SongTextTest < Minitest::Test
     assert_equal([%w[play 60], %w[play 64], %w[play 67]], written("play [60, [64, 67]]"))
   end
 
+  def test_only_the_note_whose_turn_it_is
+    assert_equal([["play", "60", "alternate("], %w[play 67]], written("play alternate(60, 64), 67"))
+    assert_equal([["play", "60"], ["play", "64", "alternate("]], written("play [60, alternate(64, 67)]"))
+  end
+
   def test_lists_of_names
     assert_equal([%w[play notes c4], %w[play notes e4]], written("notes = %i[c4 e4]\nplay notes"))
     assert_equal([["play", "notes", ":c4"], ["play", "notes", "'e4'"]], written("notes = [:c4, 'e4']\nplay notes"))

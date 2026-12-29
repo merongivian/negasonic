@@ -7,6 +7,7 @@ module Negasonic
     METHODS = {
       play: "notes, sharing the time",
       cycle: "a bar that repeats",
+      alternate: "notes that take turns, one each time",
       with_synth: "plays the notes inside it",
       with_fx: "an effect on the sound inside it",
       bpm: "the tempo, 20 to 400",

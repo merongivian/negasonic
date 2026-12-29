@@ -70,6 +70,13 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize", "punchcard", "attack", "release"]);
 });
 
+cases("alternate takes what play does", [
+  ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
+  ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
+  ["with_synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
+  ["play alt|", ["alternate"]],
+]);
+
 cases("methods, after two letters", [
   ["wi|", ["with_synth", "with_fx"]],
   ["with_fx(:eq) { pl|", ["play"]],

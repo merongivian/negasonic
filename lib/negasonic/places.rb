@@ -4,6 +4,8 @@ module Negasonic
   # Where the parts of Ruby's syntax tree are in a song's code, as [[line, column], [line, column]].
   # They count from 0, like the editor.
   class Places
+    LISTED = %i[INTEGER SYM STR].freeze
+
     def initialize(lines)
       @lines = lines
     end
@@ -27,8 +29,12 @@ module Negasonic
       opening ? [[of(call).first, opening.last], closing] : [of(call)]
     end
 
-    # A list's [ and ]. The first can also be %i[ or %w[.
-    def list_ends(list) = ends(list, percent?(list) ? 3 : 1, 1)
+    # A list's [ and ]. The first can also be %i[, %w[ or alternate(.
+    def list_ends(list)
+      return ends(list, "alternate(".size, 1) if alternate?(list)
+
+      ends(list, percent?(list) ? 3 : 1, 1)
+    end
 
     # The ( and ) of a call, if it has them.
     def call_ends(call, name)
@@ -40,12 +46,25 @@ module Negasonic
 
     # Ruby also calls the arguments of a call a list. That one starts where its first value does, or at a (.
     def list?(node)
+      return true if alternate?(node)
+
       node.type == :LIST && of(node).first != of(node.children.first).first && ["[", "%"].include?(character(node))
+    end
+
+    # The numbers and names written in a list.
+    def values_in(list)
+      values = alternate?(list) ? list.children.last : list
+      values.children.compact.select { |node| LISTED.include?(node.type) }
     end
 
     def percent?(list) = character(list) == "%"
 
     private
+
+    # alternate(60, 64) is like a list too.
+    def alternate?(node)
+      node.type == :FCALL && node.children.first == :alternate && character(node, "alternate".size) == "("
+    end
 
     def character(node, after = 0) = @lines[node.first_lineno - 1].byteslice(node.first_column + after)
 

@@ -66,6 +66,9 @@ module Negasonic
         @scope.cycle.play(synth(envelope), notes, SongText.calls(:play, caller_locations), sustain: sustain)
       end
 
+      # Notes for a `play` that take turns, one each time that the cycle plays: play :c4, alternate(:e4, :g4)
+      def alternate(*notes) = Alternate.new(notes)
+
       def cycles = @cycles.reject(&:empty?)
       def calls = [*@cycles.filter_map(&:call), *cycles.flat_map(&:calls)].uniq
 

@@ -16,12 +16,15 @@ module Negasonic
     private
 
     # Notes that `probability` may skip are there too. A cycle without notes has no card.
-    def cards = @song.cycles.select(&:punchcard?).map { |cycle| card(cycle) }.reject { |card| card[:notes].empty? }
+    def cards
+      cards = @song.cycles.select(&:punchcard?).map { |cycle| card(cycle) }
+      cards.reject { |card| card[:turns].all?(&:empty?) }
+    end
 
-    # `bars` is how many it lasts, and `every` how often it plays.
+    # `bars` is how many it lasts, and `every` how often it plays. `turns` has the notes of each time that it plays.
     def card(cycle)
       { line: last_line(cycle.call), track: cycle.track, bars: cycle.options.expand, every: cycle.options.every,
-        notes: cycle.steps.map { |step| note(step) } }
+        turns: Array.new(cycle.turns) { |turn| cycle.steps(turn).map { |step| note(step) } } }
     end
 
     # Where the cycle ends, or where it starts if its piece of code isn't known.

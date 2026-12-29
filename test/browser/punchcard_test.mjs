@@ -2,7 +2,7 @@
 import test from "node:test"; import assert from "node:assert";
 import { rowsOf, turnsIn } from "../../browser/punchcard.js";
 
-const turns = (cycle, from, to) => turnsIn({ bars: 1, every: 1, ...cycle }, from, to).map(({ at, waits }) => [at, waits]);
+const turns = (cycle, from, to) => turnsIn({ bars: 1, every: 1, turns: [[]], ...cycle }, from, to).map(({ at, waits }) => [at, waits]);
 
 test("every turn that can be seen, even a part of it", () => {
   assert.deepEqual(turns({}, 1.5, 3.5), [[1, false], [2, false], [3, false]]);
@@ -17,6 +17,11 @@ test("nothing before the song starts", () => {
 test("every: 2 plays one turn and waits for the next", () => {
   assert.deepEqual(turns({ every: 2 }, 0, 4), [[0, false], [1, true], [2, false], [3, true]]);
   assert.deepEqual(turns({ bars: 2, every: 2 }, 0, 6), [[0, false], [2, true], [4, false]]);
+});
+
+test("each time it plays, the next of its turns", () => {
+  const cycle = { bars: 1, every: 2, turns: ["a", "b"] };
+  assert.deepEqual(turnsIn(cycle, 0, 6).map(({ notes }) => notes), ["a", "a", "b", "b", "a", "a"]);
 });
 
 test("one row for each note, with the highest first", () => {

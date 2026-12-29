@@ -55,8 +55,11 @@ module Negasonic
       # Whether the editor shows its notes under it.
       def punchcard? = on?(@options.punchcard)
 
-      # All the notes that it can play, in order.
-      def steps = all_steps.select { |step| sounds?(step) }
+      # All the notes that it can play in a turn, in order. Its turns count how often it played.
+      def steps(turn) = all_steps(turn).select { |step| sounds?(step) }
+
+      # How many turns it takes until its notes repeat.
+      def turns = Alternate.turns(@slots)
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
@@ -67,22 +70,25 @@ module Negasonic
 
         phase = number % @options.expand
         pattern_start = start - (phase * length)
-        steps_to_play(phase).map { |step| message(step, pattern_start, length) }
+        steps_to_play(phase, number / every).map { |step| message(step, pattern_start, length) }
       end
 
       # Whether it starts over in cycle `number`. If it does so in every one, that says nothing.
       def starts_over?(number)
-        every = @options.expand * @options.every
         every > 1 && (number % every).zero?
       end
 
       private
 
+      # How many bars pass from one turn to the next.
+      def every = @options.expand * @options.every
+
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
-        return written.map { |one| steps_for(step, one, calls) } if written.is_a?(Array)
-
-        step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
+        case written
+        when Array, Alternate then written.map { |one| steps_for(step, one, calls) }
+        else step.with(note: note_for(step.synth, WrittenNote.plain(written)), calls: calls + WrittenNote.code(written))
+        end
       end
 
       # What SunVox should play: a note, nil for a rest, or :hold to keep the last note going.
@@ -94,11 +100,11 @@ module Negasonic
 
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
-      def steps_to_play(phase)
-        steps.select { |step| step.position.floor == phase && rand < share(@options.probability) }
+      def steps_to_play(phase, turn)
+        steps(turn).select { |step| step.position.floor == phase && rand < share(@options.probability) }
       end
 
-      def all_steps = hold(spread(@slots, 0, Rational(@options.expand, 1)))
+      def all_steps(turn) = hold(spread(Alternate.pick(@slots, turn), 0, Rational(@options.expand, 1)))
 
       # Adds the time of each :hold to the step before it.
       def hold(steps)

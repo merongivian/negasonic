@@ -23,8 +23,8 @@ with_fx :eq, compressor: { volume: 333 } do
       8.times { play :rest, :hat }
     end
 
-    # every: plays only one bar in 2.
-    cycle(every: 2) { play :rest, :rest, :rest, [:rest, :open_hat] }
+    # every: plays only one bar in 2. alternate: its notes take turns, one each time that the cycle plays.
+    cycle(every: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] }
 
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
     cycle(expand: 4) do

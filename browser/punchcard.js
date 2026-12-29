@@ -4,10 +4,12 @@ const BARS = 2; // how many it shows
 const WIDTH = 540, BAR = WIDTH / BARS, LINE = WIDTH / 2, NAMES = 76, HIGHEST_CARD = 160; // in pixels
 const FONT = 14, HIGHEST_ROW = 20, GRAY = "#7d8492"; // the code's font has 16 pixels
 
-// The turns of a cycle between two moments, and whether it waits in them. Everything is in bars since the song started.
-export function turnsIn({ bars, every }, from, to) {
+// The turns of a cycle between two moments, with their notes, and whether it waits in them. Everything is in bars since the song started.
+export function turnsIn({ bars, every, turns: played }, from, to) {
   const turns = [];
-  for (let turn = Math.max(0, Math.floor(from / bars)); turn * bars < to; turn++) turns.push({ at: turn * bars, waits: turn % every !== 0 });
+  for (let turn = Math.max(0, Math.floor(from / bars)); turn * bars < to; turn++) {
+    turns.push({ at: turn * bars, waits: turn % every !== 0, notes: played[Math.floor(turn / every) % played.length] });
+  }
   return turns;
 }
 
@@ -15,14 +17,14 @@ export function turnsIn({ bars, every }, from, to) {
 export const rowsOf = notes => [...new Map(notes.map(({ note, name }) => [note, { note, name }])).values()].sort((a, b) => b.note - a.note);
 
 export function makeCard(cycle) {
-  const rows = rowsOf(cycle.notes), row = Math.min(HIGHEST_ROW, HIGHEST_CARD / rows.length), height = Math.ceil(row * rows.length);
+  const all = cycle.turns.flat(), rows = rowsOf(all), row = Math.min(HIGHEST_ROW, HIGHEST_CARD / rows.length), height = Math.ceil(row * rows.length);
   const sharp = window.devicePixelRatio || 1, canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
   Object.assign(canvas, { className: "punchcard", width: WIDTH * sharp, height: height * sharp });
   Object.assign(canvas.style, { width: `${WIDTH}px`, height: `${height}px` });
   pen.scale(sharp, sharp);
   Object.assign(pen, { font: `${FONT}px ui-monospace, Menlo, monospace`, textBaseline: "middle" });
   // The names go on the boxes if they fit in all of them, and if not, at the start of the rows. Thin rows have none.
-  const fit = cycle.notes.every(({ name, length }) => pen.measureText(name).width + 4 <= widthOf(length));
+  const fit = all.every(({ name, length }) => pen.measureText(name).width + 4 <= widthOf(length));
   return { cycle, rows, row, height, pen, canvas, names: row < FONT ? "none" : fit ? "on the boxes" : "on the left" };
 }
 const widthOf = length => Math.max(length * BAR - 1, 2);
@@ -36,7 +38,7 @@ export function drawCard({ cycle, rows, row, height, pen, names }, now, playing)
   if (left) rows.forEach(({ note, name }) => pen.fillText(name, 0, topOf.get(note) + row / 2, NAMES - 8));
   pen.save();
   pen.beginPath(); pen.rect(left, 0, WIDTH - left, height); pen.clip();
-  turnsIn(cycle, now - BARS / 2, now + BARS / 2).forEach(turn => cycle.notes.forEach(({ at, length, note, name }) => {
+  turnsIn(cycle, now - BARS / 2, now + BARS / 2).forEach(turn => turn.notes.forEach(({ at, length, note, name }) => {
     const start = turn.at + at, lit = now >= start && now < start + length && sounding.has(note);
     pen.globalAlpha = turn.waits ? 0.2 : 1;
     drawBox(pen, LINE + (start - now) * BAR, topOf.get(note) + 1, widthOf(length), Math.max(row - 2, 1), lit, names === "on the boxes" ? name : "");

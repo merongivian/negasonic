@@ -14,7 +14,7 @@ class PunchcardTest < Minitest::Test
   def drawn(notes, synth: :fm, **options)
     settings = { punchcard: true, **options }.map { |name, value| "#{name}: #{value}" }.join(", ")
     card = cards("with_synth(:#{synth}) { cycle(#{settings}) { play #{notes} } }").first
-    card[:notes].map { |note| note.values_at(:at, :length, :name) }
+    card[:turns].first.map { |note| note.values_at(:at, :length, :name) }
   end
 
   def test_only_the_cycles_that_ask_for_it
@@ -64,6 +64,13 @@ class PunchcardTest < Minitest::Test
 
   def test_notes_that_may_be_skipped_are_there_too = assert_equal(1, drawn("60", probability: 0).size)
 
+  def test_every_turn_of_alternate
+    card = cards("cycle(punchcard: true) { play alternate(:c4, :e4), alternate(:g4, :rest, :b4) }").first
+
+    assert_equal([%w[c4 g4], %w[e4], %w[c4 b4], %w[e4 g4], %w[c4], %w[e4 b4]],
+                 card[:turns].map { |notes| notes.map { |note| note[:name] } })
+  end
+
   def test_a_cycle_of_rests_has_no_card = assert_empty(cards("cycle(punchcard: true) { play :r }"))
 
   # What plays can be found in its card.
@@ -71,7 +78,7 @@ class PunchcardTest < Minitest::Test
     card = cards("with_synth(:drums) { cycle(punchcard: true) { play :snare } }").first
     note = engine.tick(0.3).find { |message| message[:do] == "note" }
 
-    assert_equal note.values_at(:track, :note), [card[:track], card[:notes].first[:note]]
+    assert_equal note.values_at(:track, :note), [card[:track], card[:turns].first.first[:note]]
   end
 
   def test_the_first_bar_and_its_length

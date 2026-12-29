@@ -188,14 +188,13 @@ function underlineNotes(now) {
   });
 }
 
-// The punchcards of the song that plays, each one under its cycle or synth, and as indented as the code.
+// The punchcards of the song that plays, each one under its cycle or synth.
 let song, cards = [], place = 0; // `place` is where the song is, in bars. It stays there after a stop
 function showPunchcards({ start, bar, cards: wanted }) {
   song = { start, bar };
   cards.forEach(card => card.widget.clear());
   cards = wanted.map(({ line, notes }) => {
     const card = makeCard(notes);
-    card.canvas.style.marginLeft = `${editor.getLine(line).search(/\S/)}ch`;
     return { ...card, widget: editor.addLineWidget(line, card.canvas) };
   });
 }

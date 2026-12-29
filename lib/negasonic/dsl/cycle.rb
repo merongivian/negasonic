@@ -39,7 +39,7 @@ module Negasonic
 
         play, *around = calls
         sustain = @options.sustain if sustain.nil?
-        step = Step.new(0, 1 * share(sustain), synth, nil, nil, [])
+        step = Step.new(synth, 1 * share(sustain))
         @slots << notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end

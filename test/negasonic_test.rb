@@ -16,8 +16,9 @@ class NegasonicTest < Minitest::Test
 
   def test_has_a_version = assert_match(/\d+\.\d+\.\d+/, in_fresh_ruby("puts Negasonic::VERSION"))
 
+  # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Maybe, :Scales, :Song]",
+    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Maybe, :Scales, :Song, :Step]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 

@@ -191,10 +191,11 @@ let song, cards = [], place = 0; // `place` is where the song is, in bars. It st
 function showPunchcards({ start, bar, cycles }) {
   song = { start, bar };
   cards.forEach(card => card.widget.clear());
-  cards = cycles.map(makeCard);
-  cards.forEach(card => {
-    card.canvas.style.marginLeft = `${editor.getLine(card.cycle.line).search(/\S/)}ch`;
-    card.widget = editor.addLineWidget(card.cycle.line, card.canvas);
+  const space = editor.getScrollInfo().clientWidth - editor.getGutterElement().offsetWidth - 8; // and its padding
+  cards = cycles.map(cycle => {
+    const indent = editor.getLine(cycle.line).search(/\S/) * editor.defaultCharWidth(), card = makeCard(cycle, space - indent);
+    card.canvas.style.marginLeft = `${indent}px`;
+    return { ...card, widget: editor.addLineWidget(cycle.line, card.canvas) };
   });
 }
 function drawPunchcards(now) {

@@ -112,6 +112,7 @@ cycle(every: 2) { play :g3 }
 | `attack: 100`, `release: 100` | How its notes come in and ring, as for `play` |
 
 `sustain`, `probability`, `humanize` and `punchcard` also take `true` and `false`, for 1 and 0.
+To turn one on, its name is enough: `cycle(:punchcard, expand: 2)`.
 
 ### Synths and effects
 
@@ -137,6 +138,7 @@ takes `true` and `false`. The editor suggests them all:
 with_synth(:generator, waveform: :saw) { play :c4 }  # the same as waveform: 1
 with_fx(:filter, type: :hp, freq: 800) { play :c4 }
 with_fx(:reverb, freeze: true) { play :c4 }
+with_fx(:reverb, :freeze) { play :c4 }               # the same: what is on or off needs only its name
 ```
 
 The sound goes from the inside out: the `:fm` synth goes to the echo and then to the reverb. The `:analog` synth goes

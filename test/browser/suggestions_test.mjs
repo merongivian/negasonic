@@ -70,6 +70,20 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "probability", "humanize", "punchcard", "attack", "release"]);
 });
 
+test("alternate suggests its notes right away, like chord", () => {
+  const notes = [...words.notes.filter(name => name.endsWith("4")), "rest", "hold"], drums = [...words.drums, "rest", "hold"];
+  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
+  ["with_synth(:drums) { play alternate(|", "with_synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
+  assert.equal(at("play alternate(|").items[0].text, ":c4");
+});
+
+cases("settings that a name alone turns on", [
+  ["cycle(:|", ["humanize", "punchcard"]], ["cycle(:punchcard, :|", ["humanize"]], ["cycle(:punchcard, ex|", ["expand"]],
+  ["with_synth(:kicker, :no|", ["no_click"]], ["with_synth(:kicker, :no_click, wave|", ["waveform"]],
+  ["with_fx(:reverb, :fr|", ["freeze"]], ["with_fx(:reverb, :freeze, we|", ["wet"]], ["with_fx(:delay, :reverb, :fr|", ["freeze"]],
+  ["with_synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["with_fx(:wave_shaper, :dc|", ["dc_blocker"]],
+]);
+
 cases("alternate takes what play does", [
   ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
   ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],

@@ -48,34 +48,45 @@ const SHORT = ["r", "h"].map(name => ({ name, hidden: true })); // for :rest and
 // What each value of scale, chord and chord_degree can be, in order.
 const VALUES = { scale: ["notes", "scales"], chord: ["notes", "chords"], chord_degree: ["degrees", "notes", "scales"] };
 const OPTIONS_FROM = { scale: 2, chord: 2, chord_degree: 4 }; // chord_degree's fourth is how many notes, a number
+const notesFor = (start, words) => start ? words.notes : words.notes.filter(name => name.endsWith("4")); // all of them are too many
 function valuesOf({ call, commas }, start, words) {
-  const kind = VALUES[call][commas], list = words[kind] ?? [];
-  return named(kind === "notes" && !start ? list.filter(name => name.endsWith("4")) : list); // all the notes are too many
+  const kind = VALUES[call][commas];
+  return named(kind === "notes" ? notesFor(start, words) : words[kind] ?? []);
 }
+// What a play or an alternate can play.
+const playable = (start, words, code) => [...named([...(isDrums(synthAt(code)) ? words.drums : notesFor(start, words)), ...words.rests]), ...SHORT];
 const isDrums = synth => synth === "drums" || synth === "drum_synth";
+
+// The settings that their name alone turns on, such as :punchcard. The name of an effect is always the effect.
+const onOrOff = (options, { names }, words) => (options ?? []).filter(({ name, values }) => values?.[0] === true && !names.includes(name) && !words.effects.includes(name))
+  .map(({ name, about }) => ({ name, about, text: ":" + name }));
+const effectsIn = ({ names }, words) => names.filter(name => words.effects.includes(name));
 
 function afterColon(here, start, words, code) {
   const { call, commas } = here;
-  if (call === "with_synth") return commas === 0 ? named(words.synths) : [];
-  if (call === "with_fx" || (call === "fx list" && !here.keys.length)) return named(words.effects);
+  if (call === "cycle") return onOrOff(words.cycle_options, here, words);
+  if (call === "with_synth") return commas === 0 ? named(words.synths) : onOrOff(words.synth_options[here.names[0]], here, words);
+  if (call === "with_fx" || (call === "fx list" && !here.keys.length)) {
+    return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
+  }
   if (VALUES[call]) return valuesOf(here, start, words);
-  if (!TAKES_NOTES.includes(call)) return [];
-  const drums = isDrums(synthAt(code));
-  return drums || start ? [...named([...(drums ? words.drums : words.notes), ...words.rests]), ...SHORT] : [];
+  if (call === "alternate") return playable(start, words, code);
+  return call === "play" && (start || isDrums(synthAt(code))) ? playable(start, words, code) : [];
 }
 
 function withoutColon(here, start, words, code) {
   const { call, names, keys, commas } = here;
-  const free = list => (list ?? []).filter(({ name }) => !keys.includes(name)).map(option);
+  const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
+  if (call === "alternate" && !start) return playable(start, words, code);
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);
   if (call === "fx list" && !start && !keys.length) return named(words.effects);
   if (call === "fx list" || call === "fx settings") return words.effects.filter(name => !keys.includes(name)).map(effect);
   if (call === "with_fx") {
-    const own = words.effect_options[names[0]] ?? [], alone = names.length === 1 && keys.every(key => own.some(({ name }) => name === key));
+    const own = words.effect_options[names[0]] ?? [], alone = effectsIn(here, words).length === 1 && keys.every(key => own.some(({ name }) => name === key));
     const effects = start && !(alone && keys.length) ? words.effects.filter(name => !keys.includes(name)).map(effect) : [];
     return alone && commas > 0 ? [...free(own), ...effects] : effects;
   }

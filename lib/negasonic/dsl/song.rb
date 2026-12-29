@@ -4,6 +4,7 @@ module Negasonic
   module DSL
     # A whole song: its tempo, its synths and effects, and the cycles they play.
     # The code in the editor runs inside this object, so its public methods are what a song can call.
+    # The name of a setting alone turns it on: cycle(:punchcard) is cycle(punchcard: true).
     class Song
       include Scales
 
@@ -35,10 +36,10 @@ module Negasonic
 
       # Plays the notes in the block with a synth, in a cycle of their own: with_synth(:fm, volume: 80) { play :c4 }
       # Its effects go from left to right: with_synth(:fm, fx: [:distortion, reverb: { wet: 80 }]) { play :c4 }
-      def with_synth(name, volume: 100, fx: [], **settings, &block)
+      def with_synth(name, *switches, volume: 100, fx: [], **settings, &block)
         raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
 
-        synth = SYNTHS.fetch(name).with(settings, volume: volume)
+        synth = SYNTHS.fetch(name).with({ **turned_on(switches), **settings }, volume: volume)
         within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: add_cycle, envelope: {}, &block)
       end
 
@@ -47,15 +48,16 @@ module Negasonic
       def with_fx(*names, **settings, &block)
         raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
 
-        one = names.one? && settings.values.grep(Hash).empty?
-        within(effect: add_effects(one ? [[names.first, settings]] : effects_in([*names, settings])), &block)
+        effects = effects_in(names)
+        one = effects.one? && settings.values.grep(Hash).empty?
+        within(effect: add_effects(one ? [with_settings(effects.first, settings)] : effects + settings.to_a), &block)
       end
 
       # A bar that repeats. See CycleOptions. Its attack and release are for the notes in it.
-      def cycle(attack: nil, release: nil, **, &block)
+      def cycle(*switches, attack: nil, release: nil, **, &block)
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
 
-        cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **)
+        cycle = add_cycle(call: SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
         within(cycle: cycle, envelope: { attack: attack, release: release }.compact, &block)
         cycle.rehearse
       end
@@ -87,8 +89,22 @@ module Negasonic
 
       def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
 
+      def turned_on(names) = names.to_h { |name| [name, true] }
+
       # Each effect with its settings: [:eq, { echo: { wet: 80 } }] is [[:eq, {}], [:echo, { wet: 80 }]].
-      def effects_in(list) = [list].flatten.flat_map { |fx| fx.is_a?(Hash) ? fx.to_a : [[fx, {}]] }
+      # A setting's name belongs to the effect before it: [:reverb, :freeze] is [[:reverb, { freeze: true }]].
+      def effects_in(list)
+        [list].flatten.reduce([]) do |(*before, last), fx|
+          next [*before, with_settings(last, turned_on([fx]))] if last && setting?(fx, last.first)
+
+          [*before, *[last].compact, *(fx.is_a?(Hash) ? fx : { fx => {} })]
+        end
+      end
+
+      def with_settings((name, settings), more) = [name, { **settings, **more }]
+
+      # Whether it's a setting of an effect that is on or off. The name of an effect is always the effect.
+      def setting?(name, effect) = !EFFECTS.key?(name) && EFFECTS.fetch(effect).controls[name]&.on_or_off?
 
       # The outer ones first.
       def add_effects(effects) = effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }

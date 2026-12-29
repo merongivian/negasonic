@@ -9,6 +9,7 @@ module Negasonic
       cycle: "a bar that repeats",
       alternate: "notes that take turns, one each time",
       choose: "one of its notes, at random each time",
+      steps: "notes that go on from bar to bar",
       maybe: "a note that plays half of the times",
       with_synth: "plays the notes inside it",
       with_fx: "an effect on the sound inside it",
@@ -50,7 +51,9 @@ module Negasonic
 
     NUM_OCTAVES = { num_octaves: "how many octaves it covers, normally 1" }.freeze
     INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
-    NOTE_OPTIONS = { scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
+    PER_BAR = { per_bar: "how many of its notes play in each bar, normally 4" }.freeze
+    NOTE_OPTIONS = { steps: PER_BAR, scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT },
+                     chord_degree: INVERT }.freeze
 
     # The rest come after these.
     USUAL_SCALES = %i[major minor major_pentatonic minor_pentatonic].freeze

@@ -72,7 +72,7 @@ test("every option, without the ones already there", () => {
 
 test("alternate suggests its notes right away, like chord", () => {
   const notes = [...words.notes.filter(name => name.endsWith("4")), "rest", "hold"], drums = [...words.drums, "rest", "hold"];
-  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
+  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play steps(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
   ["with_synth(:drums) { play alternate(|", "with_synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
   assert.equal(at("play alternate(|").items[0].text, ":c4");
 });
@@ -88,7 +88,7 @@ cases("alternate takes what play does", [
   ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
   ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
   ["with_synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
-  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play cho|", ["choose", "chord", "chord_degree"]],
+  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, |", []], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play ste|", ["steps"]], ["play steps(:c4, per|", ["per_bar"]], ["play steps(:c4, per_bar: |", []], ["play steps(:c4, per_bar: 4, pe|", []], ["play cho|", ["choose", "chord", "chord_degree"]],
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 

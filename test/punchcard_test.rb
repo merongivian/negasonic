@@ -114,6 +114,14 @@ class PunchcardTest < Minitest::Test
                  turns.group_by { |at, *| at.floor }.values.map { |bar| bar.map { |box| box[2] } })
   end
 
+  # The page needs it to know if the names fit.
+  def test_the_length_of_steps
+    card = cards("cycle(:punchcard) { play steps(:c4, :e4, :g4, per_bar: 8) }").first
+
+    assert_equal([["c4", 0.0625], ["e4", 0.0625], ["g4", 0.0625]],
+                 card[:notes].map { |note| note.values_at(:name, :length) }.uniq)
+  end
+
   def test_a_row_for_every_note_that_could_play
     card = cards("cycle(:punchcard) { play choose(:c4, [:e4, alternate(:g4, :b4)]), maybe(:d4), :rest }").first
 

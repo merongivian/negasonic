@@ -93,7 +93,7 @@ notes written as numbers need one before them: `steps(4, 60, 64, 67)`.
 
 | Option | What it does |
 | --- | --- |
-| `sustain: 0.5` | How much of its time each note sounds for, from 0 to 1 |
+| `sustain: 0.5` | How much of its time each note sounds for. 1 is until the next note, and 2 goes on under it |
 | `attack: 100` | How slowly it comes in |
 | `release: 100` | How long it rings after its end |
 
@@ -116,7 +116,7 @@ cycle(every: 2) { play :g3 }
 | --- | --- |
 | `expand: 2` | Stretches the cycle over 2 bars |
 | `every: 3` | Plays every third time |
-| `sustain: 0.5` | How much of its time each note sounds for, from 0 to 1 |
+| `sustain: 0.5` | How much of its time each note sounds for. 1 is until the next note, and 2 goes on under it |
 | `maybe: 0.5` | The chance that each note plays, from 0 to 1 |
 | `humanize: true` | Makes the timing and loudness a little uneven |
 | `punchcard: true` | Shows its notes under it while the song plays, with a line where the song is |

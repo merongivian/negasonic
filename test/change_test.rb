@@ -58,19 +58,6 @@ class ChangeTest < Minitest::Test
     assert_equal [[5.1, 37], [6.1, 37], [7.1, 37], [8.1, 37]], played(engine.tick(@start + 4.7))
   end
 
-  # A long note may still sound, and a new note on its track would end it.
-  def test_a_new_song_uses_other_tracks
-    two = "bpm 120\n2.times { cycle { 4.times { play 60 } } }"
-
-    assert_equal([2, 3], find(change(two, two, 0.7), "note").map { |note| note[:track] }.uniq)
-  end
-
-  def test_the_tracks_start_again_after_the_last_one
-    many = "bpm 120\n20.times { cycle { 4.times { play 60 } } }"
-
-    assert_equal([*0..7, *20..31], find(change(many, many, 0.7), "note").map { |note| note[:track] }.uniq.sort)
-  end
-
   def test_changes_do_not_move_the_beat
     start = run!(FOUR)[:startsAt]
     300.times { |i| run!(FOUR, start + (i * 0.37)) }

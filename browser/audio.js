@@ -1,11 +1,12 @@
 // Runs on the browser's audio thread, in the same file as ext/js/sunvox.js (see main.js).
-const BASE = 1e6, FRAMES = 128, NOTE_OFF = 128, ALL_NOTES_OFF = 129, SET_BPM = 0x1f;
+const BASE = 1e6, FRAMES = 128, NOTE_OFF = 128, ALL_NOTES_OFF = 129, SET_BPM = 0x1f, TRACKS = 32;
 const FINE_VOLUME = 6, FULL = 32768; // for fading a block's amplifier
 
 registerProcessor("sunvox", class extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
-    this.queue = []; this.blocks = new Map(); this.fading = []; this.latest = new Map();
+    this.queue = []; this.blocks = new Map(); this.fading = [];
+    this.tracks = Array.from({ length: TRACKS }, (_, number) => ({ number })); // SunVox plays one note at a time on each. The one used last is at the end
     this.port.onmessage = e => { try { e.data.forEach(m => this.receive(m)); } catch (err) { this.fail(err); } };
     this.start(processorOptions.wasm).catch(err => this.fail(err));
   }
@@ -32,7 +33,7 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
     if (m.do === "add") return this.addBlock(m);
     if (m.do === "stop") return this.endNotes();
     if (m.do === "change") return this.forgetNotes(m.at);
-    if (m.do === "note") { this.enqueue({ ...m, do: "on", start: m.at }); this.enqueue({ ...m, do: "off", start: m.at, at: m.off }); } else this.enqueue(m);
+    if (m.do === "note") { this.enqueue({ do: "on", at: m.at, start: m.at, note: m }); this.enqueue({ do: "off", at: m.off, start: m.at, note: m }); } else this.enqueue(m);
   }
 
   // Forgets the notes that start from `time` on. The ones that sound still get their end.
@@ -78,19 +79,39 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
   // Lets go of every note and forgets the ones to come. The effects ring out by themselves.
   endNotes() {
     this.queue = this.queue.filter(m => m.do !== "on" && m.do !== "off");
+    this.tracks.forEach(track => { track.note = null; });
     this.sv._sv_set_event_t(0, 1, this.time(currentTime));
     this.sv._sv_send_event(0, 0, ALL_NOTES_OFF, 0, 0, 0, 0);
   }
 
-  perform(m) {
-    const sv = this.sv, block = this.blocks.get(m.id);
+  // Every note has a track of its own while it sounds, so that they can overlap. If all are taken, it gets the oldest one's.
+  startNote(note) {
+    const track = this.tracks.find(track => !track.note) ?? this.tracks[0];
+    track.note = note;
+    this.tracks = [...this.tracks.filter(other => other !== track), track];
+    this.sendNote(track, note.at, note.note, note.vel);
+  }
+
+  endNote(note) {
+    const track = this.tracks.find(track => track.note === note);
+    if (!track) return; // a newer note took it
+    this.sendNote(track, note.off, NOTE_OFF, 0);
+    track.note = null;
+  }
+
+  sendNote({ number, note: { id } }, at, pitch, velocity) {
+    const block = this.blocks.get(id);
     if (!block) return;
-    if (m.do === "on" || m.do === "off") {
-      // A track plays one note at a time, so the end of an earlier one would end the note that sounds now.
-      if (m.do === "on") this.latest.set(m.track, m.start); else if (this.latest.get(m.track) !== m.start) return;
-      sv._sv_set_event_t(0, 1, this.time(m.at));
-      sv._sv_send_event(0, m.track, m.do === "on" ? m.note : NOTE_OFF, m.do === "on" ? m.vel : 0, block.module + 1, 0, 0);
-    } else if (m.do === "control") {
+    this.sv._sv_set_event_t(0, 1, this.time(at));
+    this.sv._sv_send_event(0, number, pitch, velocity, block.module + 1, 0, 0);
+  }
+
+  perform(m) {
+    if (m.do === "on") return this.startNote(m.note);
+    if (m.do === "off") return this.endNote(m.note);
+    const block = this.blocks.get(m.id);
+    if (!block) return;
+    if (m.do === "control") {
       this.control(block, m.control, m.value);
     } else if (m.do === "connect") {
       this.connect(block, m.to);

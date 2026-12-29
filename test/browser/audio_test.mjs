@@ -56,17 +56,43 @@ test("ends notes", async () => {
   play(0.15); assert.ok(loudness(play(0.1)) > 0.01); play(0.2); assert.ok(loudness(play(0.2)) < 0.001);
 });
 
-// Every cycle has its own track, which plays one note at a time.
-test("the end of a note doesn't cut the next one, which already started", async () => {
-  for (const late of [1e-15, 0.2]) {
-    const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 0.5 + late }), note(0.5, { note: 53, off: 1.5 })); play(0.8);
-    assert.ok(loudness(play(0.5)) > 0.01, `cut by an end ${late} late`); play(0.4); assert.ok(loudness(play(0.2)) < 0.001);
+// How loud one pitch is. These are the pitches of the organ's notes 49 and 53.
+const LOW = 523.25, HIGH = 659.26;
+function pitch(sound, frequency) {
+  const part = wave => sound.reduce((sum, x, i) => sum + x * wave(2 * Math.PI * frequency * i / RATE), 0) / sound.length;
+  return Math.hypot(part(Math.cos), part(Math.sin));
+}
+const heard = sound => [LOW, HIGH].map(frequency => pitch(sound, frequency) > 0.005);
+const low = extra => note(0.1, { note: 49, off: 1.1, ...extra }), high = extra => note(0.5, { note: 53, off: 1.5, ...extra });
+
+test("a long note goes on under the next one of its cycle", async () => {
+  for (const id of [1, 2]) {
+    const { play, send } = await start(); send(organ(1), organ(2), low(), high({ id })); play(0.2);
+    assert.deepEqual(heard(play(0.2)), [true, false]); play(0.2); assert.deepEqual(heard(play(0.4)), [true, true]);
+    play(0.2); assert.deepEqual(heard(play(0.2)), [false, true]); play(0.2); assert.ok(loudness(play(0.2)) < 0.001);
   }
 });
 
-test("a note on another synth ends the one before it in its track", async () => {
-  const { play, send } = await start(); send(organ(1), organ(2), note(0.1, { note: 49, off: 0.7 }), note(0.5, { id: 2, note: 53, off: 1 })); play(0.8);
-  assert.ok(loudness(play(0.1)) > 0.01); play(0.3); assert.ok(loudness(play(0.3)) < 0.001);
+test("a note that ends just after the next one starts doesn't cut it", async () => {
+  const { play, send } = await start(); send(organ(1), low({ off: 0.5 + 1e-15 }), high()); play(0.7);
+  assert.deepEqual(heard(play(0.5)), [false, true]); play(0.4); assert.ok(loudness(play(0.2)) < 0.001);
+});
+
+test("stop ends notes that overlap", async () => {
+  const { play, send } = await start(); send(organ(1), low({ off: 9 }), high({ off: 9 })); play(0.8);
+  send({ do: "stop" }); play(0.1); assert.ok(loudness(play(0.5)) < 0.001);
+  send(low({ at: 1.6, off: 1.9 })); play(0.3); assert.deepEqual(heard(play(0.15)), [true, false]);
+});
+
+test("with more notes than SunVox can play, the newest ones sound, and all of them end", async () => {
+  const many = Array.from({ length: 40 }, (_, i) => note(0.1 + i / 100, { note: 49, off: 2 }));
+  const { play, send } = await start(); send(organ(1), ...many, high({ at: 0.6 })); play(0.8);
+  assert.ok(pitch(play(0.4), HIGH) > 0.005); play(1); assert.ok(loudness(play(0.3)) < 0.001);
+});
+
+test("a note whose synth is gone makes room for others", async () => {
+  const { p, play, send } = await start(); send(organ(1), low(), { do: "release", id: 1, at: 0.3, fade: 0.1 }); play(1.3);
+  assert.equal(p.blocks.size, 0); assert.ok(p.tracks.every(track => !track.note));
 });
 
 test("stop ends the notes at once, including notes not played yet", async () => {

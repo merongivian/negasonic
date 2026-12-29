@@ -11,11 +11,10 @@ module Negasonic
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
     CHANGE_DELAY = 0.2 # seconds. Reading a big song takes about half of it
-    TRACKS = 32 # SunVox can play this many cycles at once
+    TRACKS = 32 # SunVox can play this many notes at once
 
     def initialize
       @rack = Rack.new
-      @next_track = 0
     end
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
@@ -57,14 +56,12 @@ module Negasonic
       { start: first_bar, bar: @song.cycle_length, cards: @song.punchcards.map { |card| card.to_h(ranges) } }
     end
 
+    # The number that tells the page which cycle a note is from.
     def assign_tracks(cycles)
       raise SongError, "That's #{cycles.size} cycles at once. SunVox can play #{TRACKS}." if cycles.size > TRACKS
 
-      cycles.each { |cycle| cycle.track = next_track }
+      cycles.each_with_index { |cycle, number| cycle.track = number }
     end
-
-    # A long note of the last song may still sound on its track, so a new song uses the ones after it.
-    def next_track = @next_track.tap { @next_track = (@next_track + 1) % TRACKS }
 
     # Where the song's calls are written. `written` tells which of these places belong to a call.
     def find_places(ranges)

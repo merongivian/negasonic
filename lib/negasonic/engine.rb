@@ -108,7 +108,7 @@ module Negasonic
     end
 
     def next_cycle
-      messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }]
+      messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }, *skipped]
       @number += 1
       @next_start += @song.cycle_length
       messages.select { |message| message[:at] >= @from }
@@ -123,6 +123,14 @@ module Negasonic
     def notes(cycle)
       cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
         { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
+      end
+    end
+
+    # Tells the punchcards which notes don't play in this bar and the next, because they show a bar ahead.
+    def skipped
+      length = @song.cycle_length
+      @song.cycles.select(&:punchcard?).product([0, 1]).flat_map do |cycle, later|
+        cycle.skipped(@number + later, @next_start + (later * length), length)
       end
     end
 

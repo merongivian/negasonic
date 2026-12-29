@@ -34,6 +34,7 @@ module Negasonic
         @call = call
         @options = CycleOptions.new(**)
         @slots = []
+        @seed = rand
       end
 
       # Several notes in one `play` share its slot, and a list inside shares its own part of it.
@@ -68,11 +69,14 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        return [] unless plays_in?(number)
+        steps_in(number).select { |step| plays?(step, number) }.map { |step| message(step, number, start, length) }
+      end
 
-        phase = number % @options.expand
-        pattern_start = start - (phase * length)
-        steps_to_play(phase, number / every).map { |step| message(step, pattern_start, length) }
+      # The notes that `maybe` skips in cycle `number`, for the punchcard.
+      def skipped(number, start, length)
+        steps_in(number).reject { |step| plays?(step, number) }.map do |step|
+          { do: "skip", track: track, note: step.note, **times(step, number, start, length) }
+        end
       end
 
       # Whether it starts over in cycle `number`. If it does so in every one, that says nothing.
@@ -103,9 +107,17 @@ module Negasonic
 
       def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
 
-      def steps_to_play(phase, turn)
-        now = all_steps(turn).select { |step| step.position.floor == phase }
-        now.select { |step| !sounds?(step) || rand < step.chance }
+      # What starts in cycle `number`.
+      def steps_in(number)
+        return [] unless plays_in?(number)
+
+        all_steps(number / every).select { |step| step.position.floor == number % @options.expand }
+      end
+
+      # Whether the dice let it play. They always fall the same way for the same step and number, so that the
+      # punchcard can know it early.
+      def plays?(step, number)
+        !sounds?(step) || Random.new([@seed, number, step.position].hash).rand < step.chance
       end
 
       def all_steps(turn) = hold(spread(Alternate.pick(@slots, turn), 0, Rational(@options.expand, 1)))
@@ -131,10 +143,15 @@ module Negasonic
       # A :hold at the very start has no note to keep going.
       def sounds?(step) = step.note && step.note != :hold
 
-      def message(step, start, length)
-        time = start + (step.position * length).to_f + human_delay
-        { do: sounds?(step) ? "note" : "rest", track: track, note: step.note, vel: velocity, at: time,
-          off: time + (step.length * length).to_f, synth: step.synth, calls: step.calls }
+      def message(step, number, start, length)
+        { do: sounds?(step) ? "note" : "rest", track: track, note: step.note, vel: velocity,
+          **times(step, number, start + human_delay, length), synth: step.synth, calls: step.calls }
+      end
+
+      # When a step of cycle `number` starts and ends, in seconds.
+      def times(step, number, start, length)
+        at = start + ((step.position - (number % @options.expand)) * length).to_f
+        { at: at, off: at + (step.length * length).to_f }
       end
 
       # An option from 0 to 1 can also be true or false.

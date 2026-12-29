@@ -17,6 +17,12 @@ class PunchcardTest < Minitest::Test
     card[:turns].first.map { |note| note.values_at(:at, :length, :name) }
   end
 
+  # When the notes of the first 10 bars play, or are skipped.
+  def times(messages, kind)
+    all = messages.select { |message| message[:do] == kind }.map { |message| message[:at].round(4) }
+    all.uniq.select { |at| at < 20.3 }
+  end
+
   def test_only_the_cycles_that_ask_for_it
     assert_empty cards("play 60; cycle { play 60 }; cycle(punchcard: false) { play 60 }")
     assert_equal 1, cards("cycle(punchcard: true) { play 60 }; cycle { play 60 }").size
@@ -65,6 +71,30 @@ class PunchcardTest < Minitest::Test
   def test_notes_that_may_be_skipped_are_there_too
     assert_equal(1, drawn("60", maybe: 0).size)
     assert_equal(2, drawn("60, maybe(64, 0)").size)
+  end
+
+  # So that the page can dim them. It shows a bar ahead, so it needs to know those of the next bar too.
+  def test_the_skipped_notes_of_this_bar_and_the_next
+    run!("bpm 120\ncycle(:punchcard) { play 60, maybe(64, 0) }")
+    skipped = engine.tick(0.3).select { |message| message[:do] == "skip" }
+
+    assert_equal([[41, 1.3, 1.8], [41, 3.3, 3.8]], skipped.map { |skip| skip.values_at(:note, :at, :off) })
+  end
+
+  # What a bar says about the next one is what then happens: every note either plays or is skipped.
+  def test_what_is_skipped_in_the_next_bar_stays_skipped
+    run!("bpm 120\ncycle(:maybe, :punchcard) { 16.times { play 60 } }")
+    messages = (0..9).flat_map { |bar| engine.tick(bar * CYCLE) }
+    skipped, played = %w[skip note].map { |kind| times(messages, kind) }
+
+    assert_empty skipped & played
+    assert_equal 160, (skipped | played).size
+  end
+
+  def test_only_punchcards_need_the_skipped_notes
+    run!("cycle { play maybe(60, 0) }")
+
+    assert_empty engine.tick(0.3)
   end
 
   def test_every_turn_of_alternate

@@ -6,7 +6,8 @@ const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+
 const LIB = "../lib/";
 const $ = id => document.getElementById(id);
 const say = (text, bad = false) => { $("status").textContent = text; $("status").className = bad ? "bad" : ""; };
-const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`); return r; };
+// The browser may keep an old copy, even after Cmd+Shift+R. "no-cache" makes it ask whether there is a new one.
+const get = async url => { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`); return r; };
 
 const comment = cm => cm.toggleComment({ indent: true });
 const editor = CodeMirror.fromTextArea($("code"), {
@@ -154,10 +155,11 @@ function followNotes(messages) {
     if (written) notes.push({ kind, at, off, track, note, marks: written.map(number => places[number]) });
   });
 }
-// To the audio thread and the editor. Only the editor follows the rests and the cycles that start over.
+// To the audio thread and the editor. The rests, the cycles that start over and the skipped notes are only for the editor.
 function send(messages, node) {
-  if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest"].includes(one.do)));
+  if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest", "skip"].includes(one.do)));
   followNotes(messages);
+  skipped.push(...messages.filter(one => one.do === "skip").map(({ track, note, at, off }) => ({ track, note, at: barAt(at), off: barAt(off) })));
 }
 function underline(mark, kind) {
   const text = mark.find();
@@ -188,8 +190,10 @@ function underlineNotes(now) {
 
 // The punchcards of the song that plays, each one under its cycle and as indented as the code.
 let song, cards = [], place = 0; // `place` is where the song is, in bars. It stays there after a stop
+let skipped = []; // the notes that `maybe` leaves out, which are dim
+const barAt = time => (time - song.start) / song.bar;
 function showPunchcards({ start, bar, cycles }) {
-  song = { start, bar };
+  song = { start, bar }; skipped = [];
   cards.forEach(card => card.widget.clear());
   cards = cycles.map(cycle => {
     const card = makeCard(cycle);
@@ -198,9 +202,10 @@ function showPunchcards({ start, bar, cycles }) {
   });
 }
 function drawPunchcards(now) {
-  if (playing) place = (now - song.start) / song.bar;
+  if (playing) place = barAt(now);
+  skipped = skipped.filter(({ off }) => off > place - 1); // it shows one bar back
   const sounding = notes.filter(({ kind, at }) => kind === "note" && at <= now);
-  cards.forEach(card => drawCard(card, place, sounding));
+  cards.forEach(card => drawCard(card, place, sounding, skipped));
 }
 
 // negasonic.rb lists the engine's files, so the list lives in one place.

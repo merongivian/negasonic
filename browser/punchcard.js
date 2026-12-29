@@ -29,8 +29,11 @@ export function makeCard(cycle) {
 }
 const widthOf = length => Math.max(length * BAR - 1, 2);
 
-// `now` is where the song is, in bars, and `playing` has the notes that sound.
-export function drawCard({ cycle, rows, row, height, pen, names }, now, playing) {
+// Whether a note is one of the skipped ones. Adding up bars can give a tiny difference.
+export const isSkipped = ({ track, note, at }, skipped) => skipped.some(one => one.note === note && one.track === track && Math.abs(one.at - at) < 0.001);
+
+// `now` is where the song is, in bars. `playing` has the notes that sound, and `skipped` those that `maybe` leaves out.
+export function drawCard({ cycle, rows, row, height, pen, names }, now, playing, skipped) {
   const sounding = new Set(playing.filter(({ track }) => track === cycle.track).map(({ note }) => note));
   const topOf = new Map(rows.map(({ note }, i) => [note, i * row])), left = names === "on the left" ? NAMES : 0;
   pen.clearRect(0, 0, WIDTH, height);
@@ -40,7 +43,7 @@ export function drawCard({ cycle, rows, row, height, pen, names }, now, playing)
   pen.beginPath(); pen.rect(left, 0, WIDTH - left, height); pen.clip();
   turnsIn(cycle, now - BARS / 2, now + BARS / 2).forEach(turn => turn.notes.forEach(({ at, length, note, name }) => {
     const start = turn.at + at, lit = now >= start && now < start + length && sounding.has(note);
-    pen.globalAlpha = turn.waits ? 0.2 : 1;
+    pen.globalAlpha = turn.waits || isSkipped({ track: cycle.track, note, at: start }, skipped) ? 0.2 : 1;
     drawBox(pen, LINE + (start - now) * BAR, topOf.get(note) + 1, widthOf(length), Math.max(row - 2, 1), lit, names === "on the boxes" ? name : "");
   }));
   pen.restore();

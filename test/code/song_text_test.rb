@@ -59,7 +59,7 @@ class SongTextTest < Minitest::Test
     assert_equal([["play", "60", "maybe("]], written("play maybe(60, chance: 1)"))
     assert_equal([["play", "60", "maybe("], ["play", "64", "maybe("]], written("play maybe(60, 64, chance: 1)"))
     assert_equal([["play", "60", "every("]], written("play every(60, cycle: 2)"))
-    assert_equal([["play", "60", "within("]], written("play within(60, time: [0, 1])"))
+    assert_equal([["play", "60", "peek("]], written("play peek(60, at: [1, 2], of: 2)"))
     assert_equal([["play", "maybe(note, chance: 1)"]], written("note = 60\nplay maybe(note, chance: 1)"))
   end
 

@@ -37,13 +37,11 @@ module Negasonic
       # By chance: sometimes(:e4, :g4, chance: 0.3)
       def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance) }
 
-      # The notes that start in one part of the time, from 0 to 1. The first half: within(:e4, :g4, time: [0, 0.5])
-      def within(*notes, time:, &block)
-        whole(notes, block) { |lines| Within.new(lines, Code::WrittenNote.plain(time)) }
+      # The notes that start in one part of the time, and the next part in the next cycle: peek(:c4, :e4, of: 2)
+      # `at` stays in the same ones: peek(:c4, :e4, :g4, :b4, at: 1, of: 4), at: [1, 3] or at: 1..3
+      def peek(*notes, of:, at: nil, &block)
+        whole(notes, block) { |lines| Peek.new(lines, of, Code::WrittenNote.plain(at)) }
       end
-
-      # A different part in each cycle. The first quarter, then the second, and so on: part(:c4, :e4, :g4, :b4, of: 4)
-      def part(*notes, of:, &block) = whole(notes, block) { |lines| Part.new(lines, of) }
 
       private
 

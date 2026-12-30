@@ -71,7 +71,7 @@ class PunchcardTest < Minitest::Test
 
   def test_notes_that_do_not_play
     assert_equal [[0.0, 0.25, "c4", true], [0.5, 0.25, "e4", false]],
-                 boxes("cycle(:punchcard) { play 60, maybe(64, 0.0) }")
+                 boxes("cycle(:punchcard) { play 60, maybe(64, chance: 0) }")
     assert_equal [true, false, false, true],
                  boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
   end
@@ -102,7 +102,7 @@ class PunchcardTest < Minitest::Test
   end
 
   def test_only_punchcards_need_the_bars
-    run!("cycle { play maybe(60, 0.0) }")
+    run!("cycle { play maybe(60, chance: 0) }")
 
     assert_empty engine.tick(0.3)
   end

@@ -8,36 +8,27 @@ class MaybeTest < Minitest::Test
   include SongHelpers
 
   def test_a_note_with_its_chance
-    assert_equal [[0, 37]], notes("play 60, maybe(64, 0.0)")
-    assert_equal [[0, 37], [0.5, 41]], notes("play 60, maybe(64, 1.0)")
+    assert_equal [[0, 37]], notes("play 60, maybe(64, chance: 0)")
+    assert_equal [[0, 37], [0.5, 41]], notes("play 60, maybe(64, chance: 1)")
   end
 
-  def test_the_chance_can_go_first_or_last_or_have_its_name
-    ["0.0, 60, 64", "60, 64, 0.0", "60, 64, chance: 0.0", "60, 64, chance: 0"].each do |never|
-      assert_empty notes("play maybe(#{never})"), never
-    end
-    ["1.0, 60, 64", "60, 64, 1.0", "60, 64, chance: 1.0", "60, 64, chance: 1"].each do |always|
-      assert_equal [[0, 37], [0.5, 41]], notes("play maybe(#{always})"), always
-    end
+  def test_a_number_without_a_name_is_a_note
+    assert_equal [[0, 37], [0.5, 41]], notes("play maybe(60, 64, chance: 1)")
+    assert_equal [25, 30], pitches("with_synth(:drums) { play maybe(:kick, 30, chance: 1) }")
+    assert_equal "Note 0.8 is out of range for analog_generator", error_from("play maybe(60, 0.8)")[:error]
   end
 
   # If it only failed while playing, it would stop the song.
   def test_a_wrong_chance_is_a_mistake
-    ["60, chance: 80", "60, chance: 'x'", "60, chance: nil", "60, 1.5", "-0.5, 60"].each do |wrong|
+    ["60, chance: 80", "60, chance: 'x'", "60, chance: nil", "60, chance: -0.5"].each do |wrong|
       assert_equal "chance must be from 0 to 1", error_from("play 60, alternate(60, maybe(#{wrong}))")[:error], wrong
-    end
-  end
-
-  def test_a_chance_of_its_own_in_each_form
-    ["maybe(0.1, 60)", "maybe(60, chance: 0.1)"].each do |rarely|
-      assert_includes 5..50, notes("200.times { play #{rarely} }").size, rarely
     end
   end
 
   def test_half_of_the_times
     assert_includes 50..150, notes("200.times { play maybe(60) }").size
     assert_includes 50..150, notes("cycle(:maybe) { 200.times { play 60 } }").size
-    assert_includes 5..50, notes("200.times { play maybe(60, 0.1) }").size
+    assert_includes 5..50, notes("200.times { play maybe(60, chance: 0.1) }").size
   end
 
   def test_a_cycle_with_its_chance
@@ -45,8 +36,8 @@ class MaybeTest < Minitest::Test
   end
 
   def test_both_together
-    assert_empty notes("cycle(maybe: 1) { play maybe(60, 0.0) }")
-    assert_empty notes("cycle(maybe: 0) { play maybe(60, 1.0) }")
+    assert_empty notes("cycle(maybe: 1) { play maybe(60, chance: 0) }")
+    assert_empty notes("cycle(maybe: 0) { play maybe(60, chance: 1) }")
     assert_includes 20..90, notes("cycle(:maybe) { 200.times { play maybe(60) } }").size
   end
 
@@ -57,8 +48,8 @@ class MaybeTest < Minitest::Test
 
   def test_every_note_has_its_own_chance
     assert_equal [[37], [37, 41], [41]], bars("play maybe(60, 64)").uniq.sort
-    assert_equal [[0, 37], [0.5, 41], [0.75, 44]], notes("play 60, maybe(64, 67, 1.0)")
-    assert_equal [[0, 37]], notes("play 60, maybe(64, 67, 0.0)")
+    assert_equal [[0, 37], [0.5, 41], [0.75, 44]], notes("play 60, maybe(64, 67, chance: 1)")
+    assert_equal [[0, 37]], notes("play 60, maybe(64, 67, chance: 0)")
   end
 
   def test_a_list_plays_whole_or_not_at_all
@@ -83,13 +74,13 @@ class MaybeTest < Minitest::Test
   end
 
   def test_each_time_in_the_same_cycle_has_its_own_chance
-    assert_includes 50..150, notes("play steps(200, maybe([60, 64]))").size / 2
-    assert_equal [[37], [37, 37]], bars("play steps(2, maybe(60))").uniq.sort
+    assert_includes 50..150, notes("play steps(maybe([60, 64]), per_cycle: 200)").size / 2
+    assert_equal [[37], [37, 37]], bars("play steps(maybe(60), per_cycle: 2)").uniq.sort
   end
 
   def test_with_alternate
-    assert_equal [[0, 37], [2, 37]], notes("play alternate(60, maybe(64, 0.0))", cycles: 3)
-    assert_equal [[0, 37], [1, 41]], notes("play maybe(alternate(60, 64), 1.0)", cycles: 2)
+    assert_equal [[0, 37], [2, 37]], notes("play alternate(60, maybe(64, chance: 0))", cycles: 3)
+    assert_equal [[0, 37], [1, 41]], notes("play maybe(alternate(60, 64), chance: 1)", cycles: 2)
   end
 
   def test_only_notes_are_skipped

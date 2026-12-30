@@ -55,7 +55,7 @@ module Negasonic
 
       # The numbers and names written in a list.
       def values_in(list)
-        values = takes_notes?(list) ? notes_of(list) : list.children
+        values = (takes_notes?(list) ? list.children.last : list).children
         values.compact.select { |node| LISTED.include?(node.type) }
       end
 
@@ -68,16 +68,6 @@ module Negasonic
         name = node.children.first
         node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "("
       end
-
-      # Without the 4 of steps(4, 60, 64), which isn't a note.
-      def notes_of(call)
-        name, arguments = call.children
-        notes = arguments.children.compact
-        name == :steps && how_many_first?(notes) ? notes.drop(1) : notes
-      end
-
-      # With per_cycle: at the end, a number at the start is a note.
-      def how_many_first?(notes) = notes.first.type == :INTEGER && notes.last.type != :HASH
 
       def character(node, after = 0) = @lines[node.first_lineno - 1].byteslice(node.first_column + after)
 

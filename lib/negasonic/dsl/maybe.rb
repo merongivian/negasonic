@@ -2,8 +2,8 @@
 
 module Negasonic
   module DSL
-    # A note that plays only some of the times: maybe(:hat, 0.8). The chance goes from 0 to 1. The notes of a list
-    # play all together or not at all.
+    # A note that plays only some of the times: maybe(:hat, chance: 0.8). The chance goes from 0 to 1.
+    # The notes of a list play all together or not at all.
     class Maybe
       attr_reader :note, :chance
 

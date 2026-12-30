@@ -80,7 +80,7 @@ function withoutColon(here, start, words, code) {
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
-  if (call === "steps" && start.length > 1) return [...free(words.note_options.steps), ...plain(words.methods)];
+  if (["steps", "maybe"].includes(call) && start.length > 1) return [...free(words.note_options[call]), ...plain(words.methods)];
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);

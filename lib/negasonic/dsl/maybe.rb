@@ -8,6 +8,8 @@ module Negasonic
       attr_reader :note, :chance
 
       def initialize(note, chance)
+        raise SongError, "chance must be from 0 to 1" unless (0..1).cover?(chance)
+
         @note = note
         @chance = chance
       end

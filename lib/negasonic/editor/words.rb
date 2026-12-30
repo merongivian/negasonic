@@ -53,7 +53,8 @@ module Negasonic
       NUM_OCTAVES = { num_octaves: "how many octaves it covers, normally 1" }.freeze
       INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
       PER_CYCLE = { per_cycle: "how many of its notes play in each cycle, normally 4" }.freeze
-      NOTE_OPTIONS = { steps: PER_CYCLE, scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT },
+      CHANCE = { chance: "how often each note plays, 0 to 1, normally 0.5" }.freeze
+      NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT },
                        chord_degree: INVERT }.freeze
 
       # The rest come after these.

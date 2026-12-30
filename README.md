@@ -81,8 +81,8 @@ play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
 ```
 
 `alternate`, or `alt` for short, moves on each time that its cycle plays. It can take rests, holds, lists, and another `alternate`.
-`choose` is the same at random. In `maybe(:e4, :g4)`, each note has its own chance. The chance can go at the end, always
-with a decimal point: `maybe(:e4, :g4, 0.8)`.
+`choose` is the same at random. In `maybe(:e4, :g4)`, each note has its own chance. To change it, write `maybe(0.8, :e4)`,
+`maybe(:e4, 0.8)` or `maybe(:e4, chance: 0.8)`. Without its name, it always needs the decimal point, because 1 is a note.
 
 In all of them, a list is a group that counts as one note. `maybe([:e4, :g4])` plays both notes or none.
 

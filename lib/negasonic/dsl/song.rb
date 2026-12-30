@@ -7,6 +7,7 @@ module Negasonic
     # The name of a setting alone turns it on: cycle(:punchcard) is cycle(punchcard: true).
     class Song
       include Scales
+      include Patterns
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
@@ -73,27 +74,6 @@ module Negasonic
       def play(*notes, sustain: nil, attack: nil, release: nil)
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         @scope.cycle.play(synth(envelope), notes, Code::SongText.calls(:play, caller_locations), sustain: sustain)
-      end
-
-      # Notes for a `play` that take turns, one each time that the cycle plays: play :c4, alternate(:e4, :g4)
-      def alternate(*notes) = Alternate.new(notes)
-      alias alt alternate
-
-      # One of its notes, at random, each time that the cycle plays: play :c4, choose(:e4, :g4)
-      def choose(*notes) = Choose.new(notes)
-
-      # The next notes in each cycle: steps(2, :c4, :e4, :g4) takes turns with [:c4, :e4], [:g4, :c4] and
-      # [:e4, :g4]. The number is how many play in each cycle. It can also come last, as per_cycle: 2
-      def steps(*notes, per_cycle: nil)
-        per_cycle ||= (notes in [Integer, *]) ? notes.shift : BEATS_PER_CYCLE
-        alternate(*notes.cycle.each_slice(per_cycle).first(notes.size))
-      end
-
-      # Notes that play only some of the times, normally half: play :kick, maybe(:hat, :snare, 0.8)
-      # Each one has its own chance, and a list inside is like one note.
-      def maybe(*notes)
-        chance = (notes in [*, Float]) ? notes.pop : 0.5
-        notes.map { |note| Maybe.new(note, chance) }
       end
 
       def cycles = @cycles.reject(&:empty?)

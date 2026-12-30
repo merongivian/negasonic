@@ -37,6 +37,14 @@ module Negasonic
       # By chance: sometimes(:e4, :g4, chance: 0.3)
       def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance) }
 
+      # The notes that start in one part of the time, from 0 to 1. The first half: within(:e4, :g4, time: [0, 0.5])
+      def within(*notes, time:, &block)
+        whole(notes, block) { |lines| Within.new(lines, Code::WrittenNote.plain(time)) }
+      end
+
+      # A different part in each cycle. The first quarter, then the second, and so on: part(:c4, :e4, :g4, :b4, of: 4)
+      def part(*notes, of:, &block) = whole(notes, block) { |lines| Part.new(lines, of) }
+
       private
 
       # What the given block makes of the notes in brackets, or of the lines of the song's block. That one is a line
@@ -51,7 +59,7 @@ module Negasonic
       # The same for a pattern that takes its notes as one. The cycles in its block get it too, and without any lines
       # it isn't a line itself.
       def whole(notes, song_block, &change)
-        raise SongError, "every, last and sometimes need notes in brackets, or a block" if notes.empty? && !song_block
+        raise SongError, "Give the notes in brackets or in a block" if notes.empty? && !song_block
         return pattern(notes, song_block, &change) if notes.any?
 
         lines = collect(change, &song_block)

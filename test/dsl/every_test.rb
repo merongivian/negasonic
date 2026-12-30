@@ -119,8 +119,7 @@ class EveryTest < Minitest::Test
   def test_other_mistakes
     assert_match(/whole numbers/, error_from("every(cycle: 0) { with_synth(:fm) { play 60 } }")[:error])
     assert_equal "chance must be from 0 to 1", error_from("sometimes(chance: 2) { cycle { play 60 } }")[:error]
-    assert_equal "every, last and sometimes need notes in brackets, or a block",
-                 error_from("play every(cycle: 2)")[:error]
+    assert_equal "Give the notes in brackets or in a block", error_from("play every(cycle: 2)")[:error]
   end
 
   def test_a_cycle_still_cannot_go_inside_an_alternate

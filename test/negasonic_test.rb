@@ -18,8 +18,8 @@ class NegasonicTest < Minitest::Test
 
   # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Layout, :Maybe, :Only, :Patterns, :Scales, :Song, " \
-                 ":Stack, :Step, :Turns]",
+    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Layout, :Maybe, :Only, :Part, :Patterns, :Scales, " \
+                 ":Song, :Stack, :Step, :Turns, :Within]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 

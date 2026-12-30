@@ -54,8 +54,9 @@ module Negasonic
       # A hold that never plays doesn't make any note longer.
       def spread_maybe(maybe, start, length)
         spread([maybe.note], start, length).map do |step|
-          step = step.with(note: nil) if step.hold? && maybe.chance.zero?
-          step.with_chance(maybe.chance, start)
+          chance = maybe.chance_of(step, (step.position - start) / length)
+          step = step.with(note: nil) if step.hold? && chance.zero?
+          step.with_chance(chance, start)
         end
       end
 

@@ -48,7 +48,7 @@ module Negasonic
         cycle = add_cycle(punchcard: settings.delete(:punchcard))
         punchcard = add_punchcard(cycle, Code::SongText.calls(:with_synth, caller_locations).first)
         synth = Sunvox::SYNTHS.fetch(name).with(settings, volume: volume)
-        within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
+        scoped(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
                punchcard: punchcard, lines: nil, &block)
       end
 
@@ -59,7 +59,7 @@ module Negasonic
 
         effects = effects_in(names)
         one = effects.one? && settings.values.grep(Hash).empty?
-        within(effect: add_effects(one ? [with_settings(effects.first, settings)] : effects + settings.to_a), &block)
+        scoped(effect: add_effects(one ? [with_settings(effects.first, settings)] : effects + settings.to_a), &block)
       end
 
       # A bar that repeats. See CycleOptions. Its attack and release are for the notes in it.
@@ -69,7 +69,7 @@ module Negasonic
         cycle = add_cycle(call: Code::SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
         add_punchcard(cycle, cycle.call)
         @scope.punchcard&.add(cycle)
-        within(cycle: cycle, envelope: { attack: attack, release: release }.compact, lines: nil, &block)
+        scoped(cycle: cycle, envelope: { attack: attack, release: release }.compact, lines: nil, &block)
         cycle.rehearse
       end
 
@@ -88,7 +88,7 @@ module Negasonic
 
       private
 
-      def within(**changes)
+      def scoped(**changes)
         outer = @scope
         @scope = outer.with(**changes)
         yield
@@ -102,7 +102,7 @@ module Negasonic
       # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
       def collect(change = nil, &)
         lines = []
-        within(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
+        scoped(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
         lines
       end
 

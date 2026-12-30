@@ -19,6 +19,9 @@ module Negasonic
 
       def map = Maybe.new(yield(note), chance)
 
+      # How often one of its steps plays. `place` is where it starts in the time of the notes, from 0 to 1.
+      def chance_of(_step, _place) = chance
+
       # The song's calls behind all its notes.
       def calls = [note].flatten.flat_map(&:calls)
     end

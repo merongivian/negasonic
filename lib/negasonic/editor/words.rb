@@ -18,6 +18,8 @@ module Negasonic
         sometimes: "plays everything in it, or nothing",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
+        within: "plays one part of its time: within(time: [0, 0.5])",
+        part: "plays the next part in each cycle: part(of: 4)",
         bpm: "the tempo, 20 to 400",
         scale: "the notes of a scale",
         chord: "the notes of a chord",
@@ -61,7 +63,10 @@ module Negasonic
       EVERY = { cycle: "4 plays in the first of each 4 cycles" }.freeze
       LAST = { cycles: "how many of them play, normally 1", of: "out of how many cycles" }.freeze
       SOMETIMES = { chance: "how often it plays, 0 to 1, normally 0.5" }.freeze
+      WITHIN = { time: "from and to, 0 to 1: [0, 0.5] is the first half" }.freeze
+      PART = { of: "how many parts it has" }.freeze
       NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, every: EVERY, last: LAST, sometimes: SOMETIMES,
+                       within: WITHIN, part: PART,
                        scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
 
       def to_h

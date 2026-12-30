@@ -99,7 +99,14 @@ These three play all their notes together, or none of them:
 | `last(:e4, :g4, cycles: 2, of: 8)` | In the last 2 of each 8 cycles. `cycles` is normally 1 |
 | `sometimes(:e4, :g4, chance: 0.3)` | In 3 out of 10 cycles, at random. `chance` is normally 0.5 |
 
-When they don't play, their time is silent. An `alternate` inside `every` or `last` moves on only when it plays.
+These two play only the notes that start in one part of their time:
+
+| Pattern | What plays |
+| --- | --- |
+| `within(:c4, :e4, :g4, :b4, time: [0, 0.5])` | The first half: c4 e4. The times go from 0 to 1 |
+| `part(:c4, :e4, :g4, :b4, of: 4)` | A different quarter in each cycle: c4, then e4, then g4, then b4 |
+
+What doesn't play, in any of the five, is silent. An `alternate` inside `every` or `last` moves on only when it plays.
 
 `steps` takes the next notes in each cycle, normally 4, and goes back to the first one when they run out.
 `steps(:c4, :e4, :g4, per_cycle: 2)` is c4 e4 in the first cycle, then g4 c4, and then e4 g4.
@@ -124,7 +131,7 @@ end
 Here `e4` plays in every cycle, and after it, the lines of `alternate` take turns. The third one is one of the two in
 `choose`. In a `stack`, each line is a voice. A `cycle` or `with_synth` can't go inside, but a pattern can go inside them.
 
-The blocks of `every`, `last` and `sometimes` can also go around cycles and synths:
+The blocks of `every`, `last`, `sometimes`, `within` and `part` can also go around cycles and synths:
 
 ```ruby
 every cycle: 4 do

@@ -18,8 +18,8 @@ class NegasonicTest < Minitest::Test
 
   # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Layout, :Maybe, :Patterns, :Scales, :Song, :Stack, " \
-                 ":Step, :Turns]",
+    assert_equal("[:Alternate, :Choose, :Cycle, :CycleOptions, :Layout, :Maybe, :Only, :Patterns, :Scales, :Song, " \
+                 ":Stack, :Step, :Turns]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
@@ -33,7 +33,7 @@ class NegasonicTest < Minitest::Test
   end
 
   def test_editor_contains_only_what_the_page_shows
-    assert_equal("[:MissingEnd, :Mistake, :Punchcard, :Words]", in_fresh_ruby("p Negasonic::Editor.constants.sort"))
+    assert_equal("[:MissingEnd, :Mistake, :NoteNames, :Punchcard, :Words]", in_fresh_ruby("p Negasonic::Editor.constants.sort"))
   end
 
   def test_sunvox_contains_only_what_sunvox_offers

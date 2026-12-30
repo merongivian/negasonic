@@ -25,11 +25,13 @@ module Negasonic
 
       attr_reader :options
 
-      def initialize(call: nil, **)
+      # `around` are the patterns that everything in it goes through, with the outer ones first.
+      def initialize(call: nil, around: [], **)
         @call = call
         @options = CycleOptions.new(**)
         @turns = Turns.new(@options.expand, @options.every)
         @slots = []
+        @pattern = around.reverse.reduce(@slots) { |inside, change| change.call(inside) }
         @seed = rand
       end
 
@@ -67,7 +69,7 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        steps_in(number).select { |step| !step.sounds? || step.plays?(@seed, step.turn) }
+        steps_in(number).select { |step| step.plays?(@seed, step.turn) }
                         .map { |step| message(step, number, start, length) }
       end
 
@@ -77,8 +79,14 @@ module Negasonic
          *steps_in(number, @turns.skipped).select(&:sounds?).map { |step| box(step, false) }]
       end
 
-      # See Turns.
-      def start_in(number) = @turns.start_in(number)
+      # How far into bar `number` it starts over, or nil if it doesn't. If it does in every bar, that says nothing.
+      # Inside an every, it starts over when it plays.
+      def start_in(number)
+        return @turns.start_in(number) if @pattern.equal?(@slots)
+
+        turn = @turns.starting_in(number).find { |one| steps_of(one, 0).any? { |step| step.plays?(@seed, one) } }
+        (turn * @turns.every) - number if turn
+      end
 
       private
 
@@ -107,10 +115,11 @@ module Negasonic
       # The steps of a turn, where they are in the song.
       def steps_of(turn, delay)
         start = (turn * @turns.every) + delay
-        place(Alternate.pick(@slots, turn)).map { |step| step.with(turn: turn, position: start + step.position) }
+        steps = place([Alternate.pick(@pattern, turn)]) { |step| step.plays?(@seed, turn) }
+        steps.map { |step| step.with(turn: turn, position: start + step.position) }
       end
 
-      def place(slots) = Layout.new(@turns.length, chance).place(slots)
+      def place(slots, &) = Layout.new(@turns.length, chance).place(slots, &)
 
       def box(step, plays)
         { track: track, note: step.note, at: step.position.to_f, length: step.length.to_f, plays: plays }

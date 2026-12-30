@@ -23,7 +23,7 @@ Layout/LineLength:
   Max: 120
 
 Naming/MethodParameterName:
-  AllowedNames: [fx]
+  AllowedNames: [fx, of]
 
 # The catalog is one long list, and test classes grow with what they test.
 Metrics/ClassLength:

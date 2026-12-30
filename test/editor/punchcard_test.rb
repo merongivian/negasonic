@@ -74,6 +74,8 @@ class PunchcardTest < Minitest::Test
                  boxes("cycle(:punchcard) { play 60, maybe(64, chance: 0) }")
     assert_equal [true, false, false, true],
                  boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
+    assert_equal [true, false, false, true],
+                 boxes("every(cycle: 3) { cycle(:punchcard) { play 60 } }", bars: 4).map(&:last)
   end
 
   def test_notes_at_the_same_time

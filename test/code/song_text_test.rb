@@ -58,6 +58,7 @@ class SongTextTest < Minitest::Test
     assert_equal([["play", "60", "stack("], ["play", "64", "stack("]], written("play stack(60, 64)"))
     assert_equal([["play", "60", "maybe("]], written("play maybe(60, chance: 1)"))
     assert_equal([["play", "60", "maybe("], ["play", "64", "maybe("]], written("play maybe(60, 64, chance: 1)"))
+    assert_equal([["play", "60", "every("]], written("play every(60, cycle: 2)"))
     assert_equal([["play", "maybe(note, chance: 1)"]], written("note = 60\nplay maybe(note, chance: 1)"))
   end
 

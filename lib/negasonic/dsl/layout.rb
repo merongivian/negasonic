@@ -10,7 +10,12 @@ module Negasonic
         @chance = chance
       end
 
-      def place(slots) = hold(spread(slots, 0, @length))
+      # The block says whether a step plays. A hold that doesn't is a rest.
+      def place(slots)
+        steps = spread(slots, 0, @length)
+        steps = steps.map { |step| step.hold? && !yield(step) ? step.with(note: nil) : step } if block_given?
+        hold(steps)
+      end
 
       private
 
@@ -38,8 +43,19 @@ module Negasonic
         when Array then spread(step, start, length)
         when Stack then spread_stack(step, start, length)
         when Alternate then step.choices.flat_map { |choice| spread_one(choice, start, length) }
-        when Maybe then spread([step.note], start, length).map { |one| one.with_chance(step.chance, start) }
-        else step.at(start, length).with_chance(@chance, start)
+        when Maybe then spread_maybe(step, start, length)
+        else spread_note(step.at(start, length), start)
+        end
+      end
+
+      # The chance of the cycle is only for what sounds.
+      def spread_note(step, start) = step.sounds? ? step.with_chance(@chance, start) : step
+
+      # A hold that never plays doesn't make any note longer.
+      def spread_maybe(maybe, start, length)
+        spread([maybe.note], start, length).map do |step|
+          step = step.with(note: nil) if step.hold? && maybe.chance.zero?
+          step.with_chance(maybe.chance, start)
         end
       end
 

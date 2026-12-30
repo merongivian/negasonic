@@ -27,6 +27,16 @@ module Negasonic
         pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance) } }
       end
 
+      # Notes that play all together in some cycles, and are silent in the others. A block can also go around cycles
+      # and synths. This one plays in the first of each 4 cycles: every(:e4, :g4, cycle: 4)
+      def every(*notes, cycle:, &block) = whole(notes, block) { |lines| Only.new(lines, 0...1, cycle) }
+
+      # In the last 2 of each 8 cycles: last(:e4, :g4, cycles: 2, of: 8)
+      def last(*notes, of:, cycles: 1, &block) = whole(notes, block) { |lines| Only.new(lines, (of - cycles)...of, of) }
+
+      # By chance: sometimes(:e4, :g4, chance: 0.3)
+      def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance) }
+
       private
 
       # What the given block makes of the notes in brackets, or of the lines of the song's block. That one is a line
@@ -36,6 +46,16 @@ module Negasonic
         raise SongError, "Give the notes in brackets or in a block, but not both" if notes.any?
 
         yield(collect(&song_block)).tap { |made| add(made) }
+      end
+
+      # The same for a pattern that takes its notes as one. The cycles in its block get it too, and without any lines
+      # it isn't a line itself.
+      def whole(notes, song_block, &change)
+        raise SongError, "every, last and sometimes need notes in brackets, or a block" if notes.empty? && !song_block
+        return pattern(notes, song_block, &change) if notes.any?
+
+        lines = collect(change, &song_block)
+        add(yield(lines)) if lines.any?
       end
     end
   end

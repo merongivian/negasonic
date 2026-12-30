@@ -76,6 +76,7 @@ play :c4, choose(:e4, :g4) # one of them, at random each time
 play stack(:c4, :e4, :g4), :c5 # a chord, and then one note
 play steps(:c4, :e4, :g4) # the next 4 in each cycle: c4 e4 g4 c4, then e4 g4 c4 e4
 play :c4, maybe(:e4) # e4 plays half of the times. maybe(:e4, chance: 0.8) plays 8 out of 10
+play :c4, every(:e4, :g4, cycle: 4) # e4 g4 play in the first of each 4 cycles, and are silent in the others
 play scale(:c, :major)
 play chord(:d, :minor)
 play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
@@ -89,6 +90,16 @@ play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
 time, so `stack(:c3, [:e4, :g4])` is one long note under two short ones.
 
 In all of them, a list is a group that counts as one note. `maybe([:e4, :g4])` plays both notes or none.
+
+These three play all their notes together, or none of them:
+
+| Pattern | When it plays |
+| --- | --- |
+| `every(:e4, :g4, cycle: 4)` | In the first of each 4 cycles |
+| `last(:e4, :g4, cycles: 2, of: 8)` | In the last 2 of each 8 cycles. `cycles` is normally 1 |
+| `sometimes(:e4, :g4, chance: 0.3)` | In 3 out of 10 cycles, at random. `chance` is normally 0.5 |
+
+When they don't play, their time is silent. An `alternate` inside `every` or `last` moves on only when it plays.
 
 `steps` takes the next notes in each cycle, normally 4, and goes back to the first one when they run out.
 `steps(:c4, :e4, :g4, per_cycle: 2)` is c4 e4 in the first cycle, then g4 c4, and then e4 g4.
@@ -112,6 +123,18 @@ end
 
 Here `e4` plays in every cycle, and after it, the lines of `alternate` take turns. The third one is one of the two in
 `choose`. In a `stack`, each line is a voice. A `cycle` or `with_synth` can't go inside, but a pattern can go inside them.
+
+The blocks of `every`, `last` and `sometimes` can also go around cycles and synths:
+
+```ruby
+every cycle: 4 do
+  with_synth(:fm) { play :c4, :e4 }
+  cycle(expand: 2) { play :g4 }
+end
+```
+
+Each cycle in it counts its own times, and has its own chance. The second one here lasts 2 bars, so it plays every 8 bars.
+Lines without a cycle of their own are one part of the cycle around the block.
 
 `play` takes three options:
 

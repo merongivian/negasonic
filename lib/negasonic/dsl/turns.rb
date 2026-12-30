@@ -19,6 +19,9 @@ module Negasonic
         [first, 0].max...((number - delay + 1) / every).ceil
       end
 
+      # The ones that start in bar `number`.
+      def starting_in(number) = self.in(number, 0).select { |turn| (turn * every).floor == number }
+
       # When the ones that `every` skips would start, after one that plays.
       def skipped = (1...(every / length).floor).map { |number| number * length }
 

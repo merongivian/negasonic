@@ -14,8 +14,9 @@ module Negasonic
 
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
       # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
-      # it's in, such as an alternate.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines)
+      # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
+      # a cycle can't go.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -26,7 +27,7 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil)
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [])
         @scope = @scope.with(cycle: add_cycle)
       end
 
@@ -48,7 +49,7 @@ module Negasonic
         punchcard = add_punchcard(cycle, Code::SongText.calls(:with_synth, caller_locations).first)
         synth = Sunvox::SYNTHS.fetch(name).with(settings, volume: volume)
         within(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
-               punchcard: punchcard, &block)
+               punchcard: punchcard, lines: nil, &block)
       end
 
       # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
@@ -68,7 +69,7 @@ module Negasonic
         cycle = add_cycle(call: Code::SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
         add_punchcard(cycle, cycle.call)
         @scope.punchcard&.add(cycle)
-        within(cycle: cycle, envelope: { attack: attack, release: release }.compact, &block)
+        within(cycle: cycle, envelope: { attack: attack, release: release }.compact, lines: nil, &block)
         cycle.rehearse
       end
 
@@ -98,19 +99,19 @@ module Negasonic
       # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
       def add(line) = (@scope.lines || @scope.cycle) << line
 
-      # The lines that a block adds.
-      def collect(&)
+      # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
+      def collect(change = nil, &)
         lines = []
-        within(lines: lines, &)
+        within(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
         lines
       end
 
       def add_cycle(**)
-        if @scope.lines
+        unless @scope.around
           raise SongError, "cycle and with_synth can't go inside a pattern such as alternate. Put them around it"
         end
 
-        Cycle.new(**).tap { |cycle| @cycles << cycle }
+        Cycle.new(around: @scope.around, **).tap { |cycle| @cycles << cycle }
       end
 
       # A picture of the cycle, if it asks for one.

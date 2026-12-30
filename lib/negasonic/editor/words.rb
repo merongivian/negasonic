@@ -13,6 +13,9 @@ module Negasonic
         stack: "its notes at the same time",
         steps: "takes the next notes in each cycle",
         maybe: "notes that play half of the times",
+        every: "plays one time in 4: every(cycle: 4)",
+        last: "plays at the end: last(cycles: 2, of: 8)",
+        sometimes: "plays everything in it, or nothing",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
         bpm: "the tempo, 20 to 400",
@@ -55,16 +58,11 @@ module Negasonic
       INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
       PER_CYCLE = { per_cycle: "how many of its notes play in each cycle, normally 4" }.freeze
       CHANCE = { chance: "how often each note plays, 0 to 1, normally 0.5" }.freeze
-      NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT },
-                       chord_degree: INVERT }.freeze
-
-      # The rest come after these.
-      USUAL_SCALES = %i[major minor major_pentatonic minor_pentatonic].freeze
-      USUAL_CHORDS = %i[major minor major7 minor7].freeze
-      DEGREES = %i[i ii iii iv v vi vii].freeze
-
-      PITCHES = %i[c cs d ds db e eb f fs g gs gb a as ab b bb].freeze
-      OCTAVES = [4, 3, 5, 2, 6, 1, 7, 8].freeze # the ones that every synth can play, from the middle
+      EVERY = { cycle: "4 plays in the first of each 4 cycles" }.freeze
+      LAST = { cycles: "how many of them play, normally 1", of: "out of how many cycles" }.freeze
+      SOMETIMES = { chance: "how often it plays, 0 to 1, normally 0.5" }.freeze
+      NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, every: EVERY, last: LAST, sometimes: SOMETIMES,
+                       scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
 
       def to_h
         {
@@ -73,24 +71,15 @@ module Negasonic
           synth_options: Sunvox::SYNTHS.transform_values { |synth| synth_options(synth) },
           effects: Sunvox::EFFECTS.keys,
           effect_options: Sunvox::EFFECTS.transform_values { |effect| options(effect.controls.values) },
-          drums: Sunvox::DrumSynth::DRUMS.keys, rests: %i[rest hold], notes: notes,
           list_methods: described(LIST_METHODS),
-          **scales_and_chords
+          note_options: note_options,
+          **NoteNames.new.to_h
         }
       end
 
       private
 
-      def scales_and_chords
-        {
-          scales: USUAL_SCALES | names(NotesGeneration::Scale::SCALE),
-          chords: USUAL_CHORDS | names(NotesGeneration::Chord::CHORD_LOOKUP),
-          degrees: DEGREES, note_options: NOTE_OPTIONS.transform_values { |options| described(options) }
-        }
-      end
-
-      # :c4 and the rest, and then the short ones, such as :c
-      def notes = PITCHES.product(OCTAVES).map { |note| note.join.to_sym } + PITCHES
+      def note_options = NOTE_OPTIONS.transform_values { |options| described(options) }
 
       # The ones that are normally true or false are on or off.
       def cycle_options
@@ -127,9 +116,6 @@ module Negasonic
          { name: :punchcard, about: "true to see its notes under it", values: [true, false] },
          *options(synth.controls.except(:volume).values)]
       end
-
-      # The ones that can be written as a symbol, such as :minor. :"7sus4" can't.
-      def names(list) = list.keys.map(&:to_sym).grep(/\A[a-z]\w*\z/).uniq
     end
   end
 end

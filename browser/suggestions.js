@@ -3,8 +3,8 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
-const CALLS = ["with_synth", "with_fx", "cycle", "play", "alternate", "alt", "choose", "stack", "steps", "maybe", "scale", "chord", "chord_degree"];
-const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe"], TAKES_NOTES = ["play", ...AROUND_NOTES];
+const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "last", "sometimes"], TAKES_NOTES = ["play", ...AROUND_NOTES];
+const CALLS = ["with_synth", "with_fx", "cycle", ...TAKES_NOTES, "scale", "chord", "chord_degree"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -80,7 +80,7 @@ function withoutColon(here, start, words, code) {
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
-  if (["steps", "maybe"].includes(call) && start.length > 1) return [...free(words.note_options[call]), ...plain(words.methods)];
+  if (AROUND_NOTES.includes(call) && words.note_options[call] && start.length > 1) return [...free(words.note_options[call]), ...plain(words.methods).filter(({ name }) => !words.note_options[call].some(option => option.name === name))];
   if (call === "cycle") return free(words.cycle_options);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);

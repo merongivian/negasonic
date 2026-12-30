@@ -26,8 +26,14 @@ with_fx :eq, compressor: { volume: 333 } do
     # every: plays only one bar in 2. alternate: its notes take turns, one each time that the cycle plays.
     cycle(every: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] }
 
-    # choose: one of its notes at random. A list plays whole or, here, not at all.
-    cycle(every: 2) { play :rest, choose([:rest, :hat, :hat], :rest) }
+    # choose: one of its notes at random. In a block, each line is one of them: here, two hats or nothing.
+    cycle(every: 2) do
+      play :rest
+      choose do
+        play :rest, :hat, :hat
+        play :rest
+      end
+    end
 
     # steps: a pattern of 3 that doesn't fit in the cycle. The next cycle carries on where it stopped.
     cycle(maybe: 0.5) { play steps(:hat, :rest, :rest, per_cycle: 16) }

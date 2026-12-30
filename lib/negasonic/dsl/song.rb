@@ -13,8 +13,9 @@ module Negasonic
       TEMPOS = 20..400
 
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
-      # attack and release. `punchcard` is the synth's, if it has one.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard)
+      # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
+      # it's in, such as an alternate.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -25,7 +26,8 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, add_cycle, {}, nil)
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil)
+        @scope = @scope.with(cycle: add_cycle)
       end
 
       def bpm(tempo)
@@ -73,7 +75,7 @@ module Negasonic
       # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
       def play(*notes, sustain: nil, attack: nil, release: nil)
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
-        @scope.cycle.play(synth(envelope), notes, Code::SongText.calls(:play, caller_locations), sustain: sustain)
+        add @scope.cycle.line(synth(envelope), notes, Code::SongText.calls(:play, caller_locations), sustain: sustain)
       end
 
       def cycles = @cycles.reject(&:empty?)
@@ -93,7 +95,23 @@ module Negasonic
         @scope = outer
       end
 
-      def add_cycle(**) = Cycle.new(**).tap { |cycle| @cycles << cycle }
+      # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
+      def add(line) = (@scope.lines || @scope.cycle) << line
+
+      # The lines that a block adds.
+      def collect(&)
+        lines = []
+        within(lines: lines, &)
+        lines
+      end
+
+      def add_cycle(**)
+        if @scope.lines
+          raise SongError, "cycle and with_synth can't go inside a pattern such as alternate. Put them around it"
+        end
+
+        Cycle.new(**).tap { |cycle| @cycles << cycle }
+      end
 
       # A picture of the cycle, if it asks for one.
       def add_punchcard(cycle, call)

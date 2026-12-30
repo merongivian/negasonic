@@ -33,15 +33,20 @@ module Negasonic
         @seed = rand
       end
 
-      # Several notes in one `play` share its slot, and a list inside shares its own part of it.
+      # Adds a slot: what `line` gives, or a pattern of them.
+      def <<(slot)
+        @slots << slot
+      end
+
+      # The steps for the notes of a `play`. They share a slot, and a list inside shares its own part of it.
       # `calls` are the song's calls that led to it. `sustain` is the cycle's, unless the `play` has its own.
-      def play(synth, notes, calls, sustain: nil)
+      def line(synth, notes, calls, sustain: nil)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
         play, *around = calls
         sustain = @options.sustain if sustain.nil?
         step = Step.new(synth, 1 * share(sustain))
-        @slots << notes.each_with_index.map do |note, number|
+        notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end
       end
@@ -81,6 +86,7 @@ module Negasonic
       def steps_for(step, written, calls)
         case written
         when Array, Alternate, Maybe then written.map { |one| steps_for(step, one, calls) }
+        when Step then raise SongError, "A pattern with a block goes on a line of its own, without play"
         else step.with(note: note_for(step.synth, Code::WrittenNote.plain(written)), calls: calls + Code::WrittenNote.code(written))
         end
       end

@@ -148,6 +148,13 @@ class SongTextTest < Minitest::Test
 
   def test_only_the_blocks_around_a_note = assert_equal([["{ 1", "} 1"]], ends("2.times { }\n1.times { play 60 }"))
 
+  def test_the_block_of_a_pattern
+    assert_equal([%w[play 60 alternate]], written("alternate do\n  play 60\n  play 64\nend"))
+    assert_equal([["do 0", "end 3"]], ends("alternate do\n  play 60\n  play 64\nend"))
+    assert_equal([%w[play 60 alt], %w[play 64 stack]], written("alt { play 60 }; stack { play 64 }"))
+    assert_equal([%w[play 60 choose alternate]], written("alternate { choose { play 60 } }"))
+  end
+
   def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; 1.times { play 60 }"))
 
   def test_a_long_cycle_on_several_lines

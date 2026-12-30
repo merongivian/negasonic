@@ -28,6 +28,7 @@ module Negasonic
       def initialize(call: nil, **)
         @call = call
         @options = CycleOptions.new(**)
+        @turns = Turns.new(@options.expand, @options.every)
         @slots = []
         @seed = rand
       end
@@ -61,29 +62,20 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        return [] unless plays_in?(number)
-
-        steps_in(number).select { |step| !step.sounds? || plays?(step, number) }
+        steps_in(number).select { |step| !step.sounds? || step.plays?(@seed, step.turn) }
                         .map { |step| message(step, number, start, length) }
       end
 
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
-        steps_in(number).select(&:sounds?).map do |step|
-          { track: track, note: step.note, at: (number - phase(number) + step.position).to_f, length: step.length.to_f,
-            plays: plays?(step, number) }
-        end
+        [*steps_in(number).select(&:sounds?).map { |step| box(step, step.plays?(@seed, step.turn)) },
+         *steps_in(number, @turns.skipped).select(&:sounds?).map { |step| box(step, false) }]
       end
 
-      # Whether it starts over in cycle `number`. If it does so in every one, that says nothing.
-      def starts_over?(number)
-        every > 1 && (number % every).zero?
-      end
+      # See Turns.
+      def start_in(number) = @turns.start_in(number)
 
       private
-
-      # How many bars pass from one turn to the next.
-      def every = @options.expand * @options.every
 
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
@@ -100,21 +92,20 @@ module Negasonic
         HOLDS.include?(note) ? :hold : synth.sunvox_note(note)
       end
 
-      def plays_in?(number) = ((number / @options.expand) % @options.every).zero?
-
-      # Which of its bars cycle `number` is, when it lasts several.
-      def phase(number) = number % @options.expand
-
-      # What starts in cycle `number`, even if `every` makes it wait.
-      def steps_in(number)
-        place(Alternate.pick(@slots, number / every)).select { |step| step.position.floor == phase(number) }
+      # What starts in cycle `number`, from every turn that reaches into it. `delays` are how long after its turn.
+      def steps_in(number, delays = [0])
+        steps = delays.flat_map { |delay| @turns.in(number, delay).flat_map { |turn| steps_of(turn, delay) } }
+        steps.select { |step| step.position.floor == number }
       end
 
-      # Whether a note plays: not if `every` makes it wait, or if one of its dice says no.
-      def plays?(step, number) = plays_in?(number) && step.plays?(@seed, number / @options.expand)
+      # The steps of a turn, where they are in the song.
+      def steps_of(turn, delay)
+        start = (turn * @turns.every) + delay
+        place(Alternate.pick(@slots, turn)).map { |step| step.with(turn: turn, position: start + step.position) }
+      end
 
       # Gives the steps their position and length.
-      def place(slots) = hold(spread(slots, 0, Rational(@options.expand, 1)))
+      def place(slots) = hold(spread(slots, 0, @turns.length))
 
       # Adds the time of each :hold to the step before it.
       def hold(steps)
@@ -141,6 +132,10 @@ module Negasonic
         end
       end
 
+      def box(step, plays)
+        { track: track, note: step.note, at: step.position.to_f, length: step.length.to_f, plays: plays }
+      end
+
       def message(step, number, start, length)
         { do: step.sounds? ? "note" : "rest", track: track, note: step.note, vel: velocity,
           **times(step, number, start + human_delay, length), synth: step.synth, calls: step.calls }
@@ -148,7 +143,7 @@ module Negasonic
 
       # When a step of cycle `number` starts and ends, in seconds.
       def times(step, number, start, length)
-        at = start + ((step.position - phase(number)) * length).to_f
+        at = start + ((step.position - number) * length).to_f
         { at: at, off: at + (step.length * length).to_f }
       end
 

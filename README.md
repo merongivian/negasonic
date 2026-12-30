@@ -116,8 +116,8 @@ cycle(every: 2) { play :g3 }
 
 | Option | What it does |
 | --- | --- |
-| `expand: 2` | Stretches the cycle over 2 bars |
-| `every: 3` | Plays every third time |
+| `expand: 2` | Stretches the cycle over 2 bars. 1.5 is a bar and a half, and 0.5 plays it twice in each bar |
+| `every: 3` | Plays every third time. With 1.5, it plays and then waits for half of its time |
 | `sustain: 0.5` | How much of its time each note sounds for. 1 is until the next note, and 2 goes on under it |
 | `maybe: 0.5` | The chance that each note plays, from 0 to 1 |
 | `humanize: true` | Makes the timing and loudness a little uneven |

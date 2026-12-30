@@ -4,9 +4,10 @@ module Negasonic
   module DSL
     # A note in the pattern of a Cycle, the synth that plays it, and the song's code that led to it. Position and
     # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
+    # `turn` counts the times that its cycle has played.
     # A step never changes: `with` makes another one.
     class Step
-      attr_reader :synth, :length, :position, :note, :calls
+      attr_reader :synth, :length, :position, :note, :calls, :turn
 
       def initialize(synth, length)
         @synth = synth
@@ -35,7 +36,7 @@ module Negasonic
 
       private
 
-      attr_writer :length, :position, :note, :calls, :dice
+      attr_writer :length, :position, :note, :calls, :turn, :dice
     end
   end
 end

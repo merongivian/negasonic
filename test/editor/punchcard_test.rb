@@ -76,6 +76,15 @@ class PunchcardTest < Minitest::Test
                  boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
   end
 
+  def test_cycles_with_decimals
+    assert_equal [[0, true], [0.75, true], [1.5, true], [2.25, true]], turns("expand: 1.5", "60, 64", 3)
+    assert_equal [[0, true], [1, false], [2.5, true], [3.5, false]], turns("every: 2.5", "60", 5)
+  end
+
+  def turns(option, notes, bars)
+    boxes("cycle(:punchcard, #{option}) { play #{notes} }", bars: bars).map { |box| box.values_at(0, 3) }
+  end
+
   # It shows a bar back and a bar ahead.
   def test_each_bar_is_sent_with_the_ones_beside_it
     start = run!("bpm 120\ncycle(:punchcard) { play 60 }")[:startsAt]

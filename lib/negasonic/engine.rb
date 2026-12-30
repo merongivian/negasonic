@@ -119,8 +119,10 @@ module Negasonic
 
     # Tells the editor which long cycles start over.
     def starts
-      calls = @song.cycles.select { |cycle| cycle.starts_over?(@number) }.filter_map(&:call)
-      calls.empty? ? [] : [{ do: "start", at: @next_start, written: written(calls) }]
+      starting = @song.cycles.select(&:call).group_by { |cycle| cycle.start_in(@number) }.except(nil)
+      starting.map do |start, cycles|
+        { do: "start", at: @next_start + (start * @song.cycle_length), written: written(cycles.map(&:call)) }
+      end
     end
 
     def notes(cycle)

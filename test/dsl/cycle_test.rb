@@ -70,6 +70,46 @@ class CycleTest < Minitest::Test
     assert_equal([0, 1, 2, 3], notes("cycle(expand: 2) { play 60; play 64 }", cycles: 4).map(&:first))
   end
 
+  def test_expand_with_decimals_starts_again_right_away
+    assert_equal([[0, 37], [0.75, 41], [1.5, 37], [2.25, 41], [3, 37], [3.75, 41]],
+                 notes("cycle(expand: 1.5) { play 60, 64 }", cycles: 4))
+    assert_equal([0, 1.1, 2.2, 3.3, 4.4], notes("cycle(expand: 1.1) { play 60 }", cycles: 5).map(&:first))
+  end
+
+  def test_expand_below_one_plays_several_times_in_a_cycle
+    assert_equal([[0, 37], [0.25, 41], [0.5, 37], [0.75, 41]], notes("cycle(expand: 0.5) { play 60, 64 }"))
+    assert_equal([0, 0.4, 0.8, 1.2, 1.6], notes("cycle(expand: 0.4) { play 60 }", cycles: 2).map(&:first))
+  end
+
+  def test_the_choices_take_turns_each_time_that_it_starts_again
+    assert_equal([[0, 37], [0.5, 41], [1, 37], [1.5, 41]],
+                 notes("cycle(expand: 0.5) { play alternate(60, 64) }", cycles: 2))
+    assert_equal([[0, 37], [1.5, 41], [3, 37]], notes("cycle(expand: 1.5) { play alternate(60, 64) }", cycles: 4))
+  end
+
+  def test_a_note_that_goes_on_into_the_next_cycle
+    assert_equal([[0, 1.5], [1.5, 1.5]], lengths("cycle(expand: 1.5, sustain: 1) { play 60 }", cycles: 3))
+  end
+
+  def test_every_with_decimals_waits_a_part_of_a_cycle
+    assert_equal([[0, 37], [0.5, 41], [1.5, 37], [2, 41], [3, 37], [3.5, 41]],
+                 notes("cycle(every: 1.5) { play 60, 64 }", cycles: 4))
+    assert_equal([0, 3, 6], notes("cycle(expand: 1.5, every: 2) { play 60 }", cycles: 7).map(&:first))
+    assert_equal([0, 0.75, 1.5, 2.25], notes("cycle(expand: 0.5, every: 1.5) { play 60 }", cycles: 3).map(&:first))
+  end
+
+  def test_every_below_one_starts_before_the_last_one_ends
+    assert_equal([[0, 37], [0.5, 41], [0.5, 37], [1, 41], [1, 37], [1.5, 41], [1.5, 37]].sort,
+                 notes("cycle(every: 0.5) { play 60, 64 }", cycles: 2).sort)
+  end
+
+  # For the editor, which underlines the cycle.
+  def test_a_long_cycle_says_when_it_starts_over
+    first = run!("bpm 120\ncycle(expand: 1.5) { play 60 }")[:startsAt]
+    messages = [0, 2, 4, 6].flat_map { |later| engine.tick(first + later - 0.4) }
+    assert_equal([0, 3, 6], messages.filter_map { |m| (m[:at] - first).round(4) if m[:do] == "start" })
+  end
+
   def test_every_skips_cycles = assert_equal([[0, 37], [3, 37]], notes("cycle(every: 3) { play 60 }", cycles: 4))
 
   def test_every_with_expand

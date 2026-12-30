@@ -39,8 +39,9 @@ module Negasonic
 
       # The notes that start in one part of the time, and the next part in the next cycle: peek(:c4, :e4, of: 2)
       # `at` stays in the same ones: peek(:c4, :e4, :g4, :b4, at: 1, of: 4), at: [1, 3] or at: 1..3
-      def peek(*notes, of:, at: nil, &block)
-        whole(notes, block) { |lines| Peek.new(lines, of, Code::WrittenNote.plain(at)) }
+      # `parts` is how many at once: peek(:c4, :e4, :g4, :b4, parts: 2, of: 4)
+      def peek(*notes, of:, at: nil, parts: nil, &block)
+        whole(notes, block) { |lines| Peek.new(lines, of, at: Code::WrittenNote.plain(at), parts: parts) }
       end
 
       private

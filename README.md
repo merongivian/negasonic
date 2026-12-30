@@ -104,12 +104,15 @@ These three play all their notes together, or none of them:
 | Pattern | What plays |
 | --- | --- |
 | `peek(:c4, :e4, :g4, :b4, of: 4)` | A different part in each cycle: c4, then e4, then g4, then b4 |
+| `peek(:c4, :e4, :g4, :b4, parts: 2, of: 4)` | Two parts at once, moving by one: c4 e4, then e4 g4, then g4 b4, then b4 and c4 |
 | `peek(:c4, :e4, :g4, :b4, at: 1, of: 4)` | Always the first part: c4 |
 | `peek(:c4, :e4, :g4, :b4, at: 1..3, of: 4)` | Always the first three. `at: [1, 3]` is the first and the third |
+| `peek(:c4, :e4, :g4, :b4, at: 1..3, parts: 2, of: 4)` | Two at once, moving only in the first three |
 
 The parts count from 1. With more parts than notes, some of them are empty, and so are their cycles.
 
 What doesn't play, in any of these, is silent. An `alternate` inside `every` or `last` moves on only when it plays.
+Inside a `peek` that moves, it moves on when the `peek` has shown all its parts.
 
 `steps` takes the next notes in each cycle, normally 4, and goes back to the first one when they run out.
 `steps(:c4, :e4, :g4, per_cycle: 2)` is c4 e4 in the first cycle, then g4 c4, and then e4 g4.

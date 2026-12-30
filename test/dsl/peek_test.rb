@@ -25,6 +25,23 @@ class PeekTest < Minitest::Test
     end
   end
 
+  # The notes of each cycle. All of them are parts of 60, 62, 64 and 67.
+  def bars(options, count)
+    played = notes("play peek(60, 62, 64, 67, #{options}, of: 4)", cycles: count).group_by { |at, _| at.floor }
+    (0...count).map { |bar| played.fetch(bar, []).map(&:last) }
+  end
+
+  def test_several_parts_at_once_move_by_one
+    assert_equal [[37, 39], [39, 41], [41, 44], [37, 44], [37, 39]], bars("parts: 2", 5)
+    assert_equal [[37, 39, 41, 44]] * 3, bars("parts: 4", 3)
+  end
+
+  def test_with_at_they_move_only_there
+    assert_equal [[37, 39], [39, 41], [37, 41], [37, 39]], bars("at: 1..3, parts: 2", 4)
+    assert_equal [[37], [41], [37]], bars("at: [1, 3], parts: 1", 3)
+    assert_equal [[39], [39]], bars("at: 2, parts: 1", 2)
+  end
+
   def test_the_parts_are_exact
     (1..12).each { |at| assert_equal 1, notes("play peek(#{(['60'] * 12).join(', ')}, at: #{at}, of: 12)").size, at }
   end
@@ -44,7 +61,15 @@ class PeekTest < Minitest::Test
     assert_equal 1, notes("peek(at: 1, of: 2) { with_synth(:fm) { play 60, 64 } }").size
   end
 
-  def test_an_alternate_inside_moves_on_in_every_cycle
+  # If it moved on in every cycle, some of its notes could always be hidden.
+  def test_an_alternate_inside_moves_on_after_each_round
+    assert_equal [[0, 37], [1.5, 41], [2, 39], [3.5, 41], [4, 37]],
+                 notes("play peek(alternate(60, 62), 64, of: 2)", cycles: 5)
+    assert_equal [37, 41, 39, 44, 37, 41], notes("peek(of: 2) { alternate { play 60, 64; play 62, 67 } }", cycles: 6)
+      .map(&:last)
+  end
+
+  def test_an_alternate_in_parts_that_stay_moves_on_in_every_cycle
     assert_equal [[0, 37], [1, 41], [2, 37]], notes("play peek(alternate(60, 64), 67, at: 1, of: 2)", cycles: 3)
   end
 
@@ -77,6 +102,16 @@ class PeekTest < Minitest::Test
     ["0", "5", "[1, 5]", "2..5", "0..2", "3..1", "2..", "1.5", "[]", "'x'"].each do |at|
       assert_equal "at must be from 1 to 4, because of is 4", error_from("play peek(60, at: #{at}, of: 4)")[:error], at
     end
+  end
+
+  def test_too_many_parts
+    { "parts: 5" => 4, "parts: 0" => 4, "parts: 1.5" => 4, "at: 2, parts: 2" => 1 }.each do |options, most|
+      assert_equal "parts must be from 1 to #{most}, which is how many it may show",
+                   error_from("play peek(60, #{options}, of: 4)")[:error], options
+    end
+  end
+
+  def test_no_notes
     assert_equal "Give the notes in brackets or in a block", error_from("play peek(of: 2)")[:error]
   end
 end

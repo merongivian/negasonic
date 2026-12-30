@@ -3,16 +3,13 @@
 module Negasonic
   module DSL
     # Notes whose time is cut into `of` equal parts, and only those that start in some of the parts play. `at` says
-    # which parts it may show, counted from 1: a number, a list or a range. Normally that is all of them. `parts` is
-    # how many it shows at once: normally 1, or all those of `at`. If it can't show them all, it moves by one in each
-    # cycle.
+    # which parts it may show, and normally that is all of them. See Selection. `parts` is how many it shows at once:
+    # normally 1, or all those of `at`. If it can't show them all, it moves by one in each cycle.
     class Peek < Maybe
       def initialize(note, of, at: nil, parts: nil)
         super(note, 1)
-        raise SongError, "of must be a whole number, as in peek(:c4, :e4, of: 2)" unless of.is_a?(Integer) && of >= 1
-
         @of = of
-        @places = places(at)
+        @places = Selection.new(at, :of, of).numbers
         @parts = parts || (at ? @places.size : 1)
         check_parts
       end
@@ -40,16 +37,6 @@ module Negasonic
       end
 
       def moves? = @parts < @places.size
-
-      # The numbers of the parts that it may show.
-      def places(at)
-        all = (1..@of).to_a
-        found = at.is_a?(Range) ? all.select { |part| at.cover?(part) } : [*(at || all)]
-        inside = at.is_a?(Range) ? (1..@of).cover?(at) : (found - all).empty?
-        raise SongError, "at must be from 1 to #{@of}, because of is #{@of}" unless inside && found.any?
-
-        found
-      end
     end
   end
 end

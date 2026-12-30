@@ -91,12 +91,12 @@ time, so `stack(:c3, [:e4, :g4])` is one long note under two short ones.
 
 In all of them, a list is a group that counts as one note. `maybe([:e4, :g4])` plays both notes or none.
 
-These three play all their notes together, or none of them:
+These two play all their notes together, or none of them:
 
 | Pattern | When it plays |
 | --- | --- |
 | `every(:e4, :g4, cycle: 4)` | In the first of each 4 cycles |
-| `last(:e4, :g4, cycles: 2, of: 8)` | In the last 2 of each 8 cycles. `cycles` is normally 1 |
+| `every(:e4, :g4, cycle: 8, at: 7..8)` | In the last 2 of each 8. `at: 8` is only the last one, and `at: [1, 4]` the first and the fourth |
 | `sometimes(:e4, :g4, chance: 0.3)` | In 3 out of 10 cycles, at random. `chance` is normally 0.5 |
 
 `peek` cuts the time of its notes into equal parts, and plays only the notes that start in some of them:
@@ -111,7 +111,7 @@ These three play all their notes together, or none of them:
 
 The parts count from 1. With more parts than notes, some of them are empty, and so are their cycles.
 
-What doesn't play, in any of these, is silent. An `alternate` inside `every` or `last` moves on only when it plays.
+What doesn't play, in any of these, is silent. An `alternate` inside `every` moves on only when it plays.
 Inside a `peek` that moves, it moves on when the `peek` has shown all its parts.
 
 `steps` takes the next notes in each cycle, normally 4, and goes back to the first one when they run out.
@@ -137,7 +137,7 @@ end
 Here `e4` plays in every cycle, and after it, the lines of `alternate` take turns. The third one is one of the two in
 `choose`. In a `stack`, each line is a voice. A `cycle` or `with_synth` can't go inside, but a pattern can go inside them.
 
-The blocks of `every`, `last`, `sometimes` and `peek` can also go around cycles and synths:
+The blocks of `every`, `sometimes` and `peek` can also go around cycles and synths:
 
 ```ruby
 every cycle: 4 do

@@ -14,7 +14,6 @@ module Negasonic
         steps: "takes the next notes in each cycle",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
-        last: "plays at the end: last(cycles: 2, of: 8)",
         sometimes: "plays everything in it, or nothing",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
@@ -59,12 +58,11 @@ module Negasonic
       INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
       PER_CYCLE = { per_cycle: "how many of its notes play in each cycle, normally 4" }.freeze
       CHANCE = { chance: "how often each note plays, 0 to 1, normally 0.5" }.freeze
-      EVERY = { cycle: "4 plays in the first of each 4 cycles" }.freeze
-      LAST = { cycles: "how many of them play, normally 1", of: "out of how many cycles" }.freeze
+      EVERY = { cycle: "4 plays in one of each 4 cycles", at: "in which ones: 4, [1, 3] or 3..4, normally 1" }.freeze
       SOMETIMES = { chance: "how often it plays, 0 to 1, normally 0.5" }.freeze
       PEEK = { of: "how many parts to cut it into", at: "only these: 1, [1, 3] or 1..3",
                parts: "how many at once" }.freeze
-      NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, every: EVERY, last: LAST, sometimes: SOMETIMES,
+      NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
                        peek: PEEK,
                        scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
 

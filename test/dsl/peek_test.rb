@@ -94,14 +94,19 @@ class PeekTest < Minitest::Test
   end
 
   # If it only failed while playing, it would stop the song.
-  def test_mistakes
-    ["0", "1.5", "'x'", "nil"].each do |of|
-      assert_equal "of must be a whole number, as in peek(:c4, :e4, of: 2)",
-                   error_from("peek(of: #{of}) { with_synth(:fm) { play 60 } }")[:error], of
+  def test_a_wrong_of
+    ["of: 0", "of: 1.5", "of: 'x'", "of: nil", "at: 1", ""].each do |options|
+      assert_equal "of must be a whole number, such as of: 4",
+                   error_from("peek(#{options}) { with_synth(:fm) { play 60 } }")[:error], options
     end
-    ["0", "5", "[1, 5]", "2..5", "0..2", "3..1", "2..", "1.5", "[]", "'x'"].each do |at|
-      assert_equal "at must be from 1 to 4, because of is 4", error_from("play peek(60, at: #{at}, of: 4)")[:error], at
+  end
+
+  def test_a_wrong_at
+    ["0", "5", "[1, 5]", "2..5", "0..2", "2..", "1.5", "'x'"].each do |at|
+      assert_equal "at must be from 1 to 4, in whole numbers, because you wrote of: 4",
+                   error_from("play peek(60, at: #{at}, of: 4)")[:error], at
     end
+    assert_match(/at is empty/, error_from("play peek(60, at: 3..1, of: 4)")[:error])
   end
 
   def test_too_many_parts

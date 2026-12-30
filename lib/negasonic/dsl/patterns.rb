@@ -29,10 +29,10 @@ module Negasonic
 
       # Notes that play all together in some cycles, and are silent in the others. A block can also go around cycles
       # and synths. This one plays in the first of each 4 cycles: every(:e4, :g4, cycle: 4)
-      def every(*notes, cycle:, &block) = whole(notes, block) { |lines| Only.new(lines, 0...1, cycle) }
-
-      # In the last 2 of each 8 cycles: last(:e4, :g4, cycles: 2, of: 8)
-      def last(*notes, of:, cycles: 1, &block) = whole(notes, block) { |lines| Only.new(lines, (of - cycles)...of, of) }
+      # `at` says in which of them: at: 4, at: [1, 3] or at: 3..4
+      def every(*notes, cycle: nil, at: 1, &block)
+        whole(notes, block) { |lines| Every.new(lines, cycle, Code::WrittenNote.plain(at)) }
+      end
 
       # By chance: sometimes(:e4, :g4, chance: 0.3)
       def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance) }
@@ -40,7 +40,7 @@ module Negasonic
       # The notes that start in one part of the time, and the next part in the next cycle: peek(:c4, :e4, of: 2)
       # `at` stays in the same ones: peek(:c4, :e4, :g4, :b4, at: 1, of: 4), at: [1, 3] or at: 1..3
       # `parts` is how many at once: peek(:c4, :e4, :g4, :b4, parts: 2, of: 4)
-      def peek(*notes, of:, at: nil, parts: nil, &block)
+      def peek(*notes, of: nil, at: nil, parts: nil, &block)
         whole(notes, block) { |lines| Peek.new(lines, of, at: Code::WrittenNote.plain(at), parts: parts) }
       end
 
@@ -59,7 +59,12 @@ module Negasonic
       # it isn't a line itself.
       def whole(notes, song_block, &change)
         raise SongError, "Give the notes in brackets or in a block" if notes.empty? && !song_block
-        return pattern(notes, song_block, &change) if notes.any?
+        return yield(notes) unless song_block
+
+        if notes.any?
+          raise SongError, "Give the notes in brackets or in a block, but not both. " \
+                           "An option needs its name, such as cycle: 4"
+        end
 
         lines = collect(change, &song_block)
         add(yield(lines)) if lines.any?

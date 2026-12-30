@@ -14,9 +14,7 @@ module Negasonic
         @of = of
         @places = places(at)
         @parts = parts || (at ? @places.size : 1)
-        return if @parts.is_a?(Integer) && @parts.between?(1, @places.size)
-
-        raise SongError, "parts must be from 1 to #{@places.size}, which is how many it may show"
+        check_parts
       end
 
       # An alternate inside moves on after each round, so that none of its notes is always hidden.
@@ -31,6 +29,15 @@ module Negasonic
       def chance_of(step, place) = step.hold? || @places.include?((place * @of).floor + 1) ? 1 : 0
 
       private
+
+      def check_parts
+        raise SongError, "parts must be a whole number, such as parts: 2" unless @parts.is_a?(Integer) && @parts >= 1
+        raise SongError, "parts is #{@parts}, but of is only #{@of}" if @parts > @of
+        return if @parts <= @places.size
+
+        raise SongError, "parts is #{@parts}, but at has only #{@places.size}. " \
+                         "For more, give at a range, such as at: 1..#{@parts}"
+      end
 
       def moves? = @parts < @places.size
 

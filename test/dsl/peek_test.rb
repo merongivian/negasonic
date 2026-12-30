@@ -105,9 +105,18 @@ class PeekTest < Minitest::Test
   end
 
   def test_too_many_parts
-    { "parts: 5" => 4, "parts: 0" => 4, "parts: 1.5" => 4, "at: 2, parts: 2" => 1 }.each do |options, most|
-      assert_equal "parts must be from 1 to #{most}, which is how many it may show",
-                   error_from("play peek(60, #{options}, of: 4)")[:error], options
+    { "at: 1, parts: 2" => "parts is 2, but at has only 1. For more, give at a range, such as at: 1..2",
+      "at: [1, 3], parts: 3" => "parts is 3, but at has only 2. For more, give at a range, such as at: 1..3",
+      "parts: 5" => "parts is 5, but of is only 4" }.each do |options, message|
+      assert_equal message, error_from("play peek(60, #{options}, of: 4)")[:error], options
+    end
+    assert_equal "parts is 5, but of is only 4", error_from("play peek(60, at: 1, parts: 5, of: 4)")[:error]
+  end
+
+  def test_parts_that_are_not_a_number_of_parts
+    ["0", "-1", "1.5", "'x'"].each do |parts|
+      assert_equal "parts must be a whole number, such as parts: 2",
+                   error_from("play peek(60, parts: #{parts}, of: 4)")[:error], parts
     end
   end
 

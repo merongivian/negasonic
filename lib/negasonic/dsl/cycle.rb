@@ -104,33 +104,7 @@ module Negasonic
         place(Alternate.pick(@slots, turn)).map { |step| step.with(turn: turn, position: start + step.position) }
       end
 
-      # Gives the steps their position and length.
-      def place(slots) = hold(spread(slots, 0, @turns.length))
-
-      # Adds the time of each :hold to the step before it.
-      def hold(steps)
-        steps.slice_before { |step| step.note != :hold }.flat_map do |first, *held|
-          [first.with(length: first.length + held.sum(&:length)), *held]
-        end
-      end
-
-      # Gives every step of a list an equal part of the time. A list inside it splits its part again, and
-      # choices that weren't made share the same part.
-      def spread(steps, start, length)
-        steps.each_with_index.flat_map do |step, index|
-          part = length / steps.size
-          spread_one(step, start + (part * index), part)
-        end
-      end
-
-      def spread_one(step, start, length)
-        case step
-        when Array then spread(step, start, length)
-        when Alternate then step.choices.flat_map { |choice| spread_one(choice, start, length) }
-        when Maybe then spread([step.note], start, length).map { |one| one.with_chance(step.chance, start) }
-        else step.with(position: start, length: length * step.length).with_chance(chance, start)
-        end
-      end
+      def place(slots) = Layout.new(@turns.length, chance).place(slots)
 
       def box(step, plays)
         { track: track, note: step.note, at: step.position.to_f, length: step.length.to_f, plays: plays }

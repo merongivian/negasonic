@@ -76,6 +76,11 @@ class PunchcardTest < Minitest::Test
                  boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
   end
 
+  def test_notes_at_the_same_time
+    assert_equal [[0, 0.25, "c4", true], [0, 0.25, "e4", true], [0.5, 0.25, "g4", true]],
+                 boxes("cycle(:punchcard) { play stack(60, 64), 67 }")
+  end
+
   def test_cycles_with_decimals
     assert_equal [[0, true], [0.75, true], [1.5, true], [2.25, true]], turns("expand: 1.5", "60, 64", 3)
     assert_equal [[0, true], [1, false], [2.5, true], [3.5, false]], turns("every: 2.5", "60", 5)

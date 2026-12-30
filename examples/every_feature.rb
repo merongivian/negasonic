@@ -69,15 +69,13 @@ chords = [
   chord(:g3, :major)
 ]
 
-# For notes at the same time, give each one its own cycle.
+# stack: its notes play at the same time. The * takes them out of the list, which would play them one by one.
 with_fx amplifier: { stereo_width: 200 },
         reverb: { wet: 60, room_size: 40 },
         lfo: { freq: 20, type: :panning, amplitude: 60 },
         flanger: { wet: 50 } do
   with_synth :generator, attack: 40, release: 60, volume: 30 do
-    3.times do |voice|
-      cycle(expand: 4, sustain: 0.9) { chords.each { |notes| play notes[voice] } }
-    end
+    cycle(expand: 4, sustain: 0.9) { chords.each { |notes| play stack(*notes) } }
   end
 end
 

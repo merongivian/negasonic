@@ -10,6 +10,7 @@ module Negasonic
         cycle: "a bar that repeats",
         alternate: "notes that take turns, one each time",
         choose: "one of its notes, at random each time",
+        stack: "its notes at the same time",
         steps: "takes the next notes in each cycle",
         maybe: "notes that play half of the times",
         with_synth: "plays the notes inside it",

@@ -12,6 +12,9 @@ module Negasonic
       # One of its notes, at random: choose(:e4, :g4)
       def choose(*notes) = Choose.new(notes)
 
+      # Its notes at the same time: stack(:c4, :e4, :g4)
+      def stack(*notes) = Stack.new(notes)
+
       # The next notes in each cycle, normally 4: steps(:c4, :e4, :g4, per_cycle: 2) takes turns with [:c4, :e4],
       # [:g4, :c4] and [:e4, :g4]
       def steps(*notes, per_cycle: Song::BEATS_PER_CYCLE)

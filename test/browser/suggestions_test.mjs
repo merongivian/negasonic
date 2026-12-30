@@ -72,7 +72,7 @@ test("every option, without the ones already there", () => {
 
 test("alternate suggests its notes right away, like chord", () => {
   const notes = [...words.notes.filter(name => name.endsWith("4")), "rest", "hold"], drums = [...words.drums, "rest", "hold"];
-  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play steps(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
+  ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play stack(|", "play steps(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
   ["with_synth(:drums) { play alternate(|", "with_synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
   assert.equal(at("play alternate(|").items[0].text, ":c4");
 });

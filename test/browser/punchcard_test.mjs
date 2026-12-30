@@ -20,17 +20,18 @@ test("one row for each note, with the highest first", () => {
   assert.deepEqual(rowsOf(notes).map(({ name }) => name), ["hat", "kick"]);
 });
 
-// Every letter is 8 pixels wide here. A bar has 270, and the picture is 80 high.
+// Every letter is 8 pixels wide here. A bar has 270, and the picture is normally 80 high.
 const layout = (names, length) => layoutOf(names.map((name, note) => ({ note, name, length })), name => name.length * 8);
+const EIGHT = ["c4", "e4", "g4", "b4", "c5", "e5", "g5", "c6"];
 
-test("the rows share the height, and the text shrinks with them", () => {
-  assert.deepEqual([layout(["c4", "e4"], 0.5), layout(["c4", "e4", "g4", "a4", "b4", "c5", "d5", "e5"], 0.5)].map(({ row, font }) => [row, font]), [[40, 14], [10, 8]]);
+test("the rows share the height, and it grows when the names need more", () => {
+  assert.deepEqual([["c4", "e4"], EIGHT.slice(0, 5), EIGHT].map(names => layout(names, 0.5)).map(({ row, height }) => [row, height]), [[40, 80], [16, 80], [16, 128]]);
 });
 
-test("the names are on the boxes if they fit, a little smaller if needed", () => {
-  assert.deepEqual([layout(["c4"], 0.5), layout(["c4"], 0.0625)].map(({ inside, font }) => [inside, Math.round(font)]), [[true, 14], [true, 10]]);
+test("the names are on the boxes only if all of them fit", () => {
+  assert.deepEqual([layout(["c4"], 0.5), layout(EIGHT, 0.125), layout(["c4"], 0.0625), layout(["c4", "snare"], 0.125)].map(({ inside }) => inside), [true, true, false, false]);
 });
 
-test("if they would be too small, they are on the left, as big as they fit there", () => {
-  assert.deepEqual([layout(["kick"], 0.0625), layout(["a_long_drum"], 0.0625)].map(({ inside, font }) => [inside, Math.round(font)]), [[false, 14], [false, 7]]);
+test("on the left they have the room that the longest one needs", () => {
+  assert.deepEqual([layout(["c4"], 0.0625), layout(["open_hat"], 0.0625), layout(["open_hat"], 0.5)].map(({ names }) => names), [48, 69, 48]);
 });

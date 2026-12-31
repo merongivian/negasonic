@@ -164,8 +164,8 @@ Here the notes always play, and what isn't changed stays as it is. The options a
 what the line before it left. One can also go inside another, and then both have to agree:
 `every(cycle: 4) { peek(at: 2, of: 2) { |notes| notes.reverse } }`.
 
-`steps of: 3` gives the next 3 notes in each cycle, and the lines after it can change those. With a block, it changes them
-itself: `steps(of: 3) { |notes| notes.reverse }`.
+`steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can have the others
+inside: `steps(of: 3) { every(cycle: 4) { |notes| notes.reverse } }`.
 
 | In the block | What it does |
 | --- | --- |

@@ -49,7 +49,7 @@ class StepsTest < Minitest::Test
 
   def test_a_wrong_number_of_notes
     ["play steps(60, of: 0)", "play steps(60, of: 1.5)", "steps(of: nil) { play 60 }",
-     "play(60) { steps of: 0 }"].each do |wrong|
+     "play(60) { steps(of: 0) { it } }"].each do |wrong|
       assert_equal "of must be a whole number, such as of: 4", error_from(wrong)[:error], wrong
     end
   end

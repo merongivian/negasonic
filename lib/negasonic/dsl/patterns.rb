@@ -20,7 +20,7 @@ module Negasonic
       # [:g4, :c4] and [:e4, :g4]
       def steps(*notes, of: Song::BEATS_PER_CYCLE, &block)
         raise SongError, "of must be a whole number, such as of: 4" unless of.is_a?(Integer) && of >= 1
-        return change_steps(notes, of, block) if @changing
+        return change(notes, block) { |list| Alternate.new(Share.steps(list, of)) } if @changing
 
         pattern(notes, block) { |lines| Alternate.new(lines.cycle.each_slice(of).first(lines.size)) }
       end

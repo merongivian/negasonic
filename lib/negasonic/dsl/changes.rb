@@ -2,8 +2,8 @@
 
 module Negasonic
   module DSL
-    # The block of a play. In it, every, sometimes and peek change its notes instead of silencing them, and steps gives
-    # the next ones in each cycle:
+    # The block of a play. In it, every, sometimes and peek change its notes instead of silencing them, and steps
+    # changes the next ones in each cycle:
     # play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }
     # It runs once, before the song plays, so that a mistake in it can't stop the music.
     module Changes
@@ -29,20 +29,22 @@ module Negasonic
 
       # A pattern in the block of a play.
       def change(notes, song_block)
-        if notes.any? || !song_block
-          raise SongError, "In the block of a play, every, sometimes, peek and steps take no notes. " \
-                           "An option needs its name, such as cycle: 4"
-        end
-
+        check_change(notes, song_block)
         @changing = Changed.each_list(@changing) do |list|
           pattern = yield(list)
           Changed.new(pattern, pattern.versions { |part| changed(part, song_block) }, dice)
         end
       end
 
-      # It changes the notes by itself, so it doesn't need a block.
-      def change_steps(notes, count, song_block)
-        change(notes, song_block || :itself.to_proc) { |list| Alternate.new(Share.steps(list, count)) }
+      def check_change(notes, song_block)
+        if notes.any?
+          raise SongError, "In the block of a play, every, sometimes, peek and steps take no notes. " \
+                           "An option needs its name, such as cycle: 4"
+        end
+        return if song_block
+
+        raise SongError, "In the block of a play, every, sometimes, peek and steps need a block of their own, " \
+                         "such as every(cycle: 4) { it.reverse }"
       end
 
       def check_not_changing

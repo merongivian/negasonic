@@ -84,26 +84,21 @@ class PlayBlockTest < Minitest::Test
                                     "peek(of: 1) { |notes| notes.rotate(-1).reverse }\n}", 2)
   end
 
-  def test_steps_gives_the_next_notes_in_each_cycle
-    assert_equal [[37, 39, 41], [44, 37, 39], [41, 44, 37], [39, 41, 44], [37, 39, 41]], bars("steps of: 3", 5)
-    assert_equal [[*SAME, 37, 39], [41, 44, *SAME]], bars("steps of: 6", 2)
+  def test_steps_changes_the_next_notes_of_each_cycle
+    assert_equal [[41, 39, 37], [39, 37, 44], [37, 44, 41], [44, 41, 39], [41, 39, 37]],
+                 bars("steps(of: 3) { it.reverse }", 5)
+    assert_equal [[39, 37, *BACK], [*BACK, 44, 41]], bars("steps(of: 6) { it.reverse }", 2)
     assert_equal notes("play steps(60, 62, 64, 67, of: 6)", cycles: 5),
-                 notes("play(60, 62, 64, 67) { steps of: 6 }", cycles: 5)
-    assert_equal [[37, 39, 41, 44]], bars("steps", 1)
+                 notes("play(60, 62, 64, 67) { steps(of: 6) { |notes| notes } }", cycles: 5)
   end
 
-  def test_what_steps_gives_can_change
-    ["steps of: 2\nevery(cycle: 3) { it.reverse }", "steps(of: 2) { every(cycle: 3) { it.reverse } }"].each do |code|
-      assert_equal [[39, 37], [41, 44], [37, 39], [44, 41]], bars(code, 4), code
-    end
-    assert_equal [[39, 37], [44, 41]], bars("steps(of: 2) { it.reverse }", 2)
-    assert_equal [[37, 39, 44, 41]], bars("steps of: 4\npeek(at: 2, of: 2) { it.reverse }", 1)
-  end
-
-  def test_steps_inside_the_others
-    assert_equal [[37, 39], SAME, SAME, [41, 44]], bars("every(cycle: 3) { steps of: 2 }", 4)
+  def test_steps_with_the_others
+    assert_equal [[39, 37], [41, 44], [37, 39], [44, 41]],
+                 bars("steps(of: 2) { every(cycle: 3) { it.reverse } }", 4)
+    assert_equal [[37, 39, 44, 41]], bars("steps { peek(at: 2, of: 2) { it.reverse } }", 1)
+    assert_equal [[39, 37], SAME, SAME, [44, 41]], bars("every(cycle: 3) { steps(of: 2) { it.reverse } }", 4)
     assert_equal [[0, 37], [0.25, 39], [0.5, 41], [0.6667, 44], [0.8333, 41]],
-                 one_bar("peek(at: 2, of: 2) { steps of: 3 }")
+                 one_bar("peek(at: 2, of: 2) { steps(of: 3) { it.reverse } }")
   end
 
   def test_a_play_can_change_its_notes_always
@@ -243,6 +238,13 @@ class PlayBlockTest < Minitest::Test
     ["play 64", "alternate { play 64 }", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
       assert_equal "Only every, sometimes, peek and steps can go in the block of a play",
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
+    end
+  end
+
+  def test_a_change_needs_a_block
+    ["every(cycle: 4)", "sometimes", "peek(of: 2)", "steps(of: 2)", "steps"].each do |wrong|
+      assert_equal "In the block of a play, every, sometimes, peek and steps need a block of their own, " \
+                   "such as every(cycle: 4) { it.reverse }", error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
   end
 

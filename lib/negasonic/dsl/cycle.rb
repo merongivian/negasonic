@@ -94,6 +94,7 @@ module Negasonic
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
         case written
+        when Choose then written.another.map { |one| steps_for(step, one, calls) }
         when Array, Alternate, Maybe then written.map { |one| steps_for(step, one, calls) }
         when Step then raise SongError, "A pattern with a block goes on a line of its own, without play"
         else step.with(note: note_for(step.synth, Code::WrittenNote.plain(written)), calls: calls + Code::WrittenNote.code(written))

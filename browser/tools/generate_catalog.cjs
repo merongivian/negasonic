@@ -77,6 +77,9 @@ module Negasonic
 
       def note_name(sunvox_note) = (DRUMS.key(sunvox_note) || sunvox_note).to_s
 
+      # A higher note is another drum, so they stay.
+      def transpose(sunvox_note, _semitones) = sunvox_note
+
       private
 
       def number_for(note) = note.is_a?(Integer) ? note : DRUMS.fetch(note)

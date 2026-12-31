@@ -25,6 +25,9 @@ module Negasonic
       # Rests and holds don't. A :hold at the very start has no note to keep going.
       def sounds? = note && !hold?
 
+      # Rests and holds stay as they are.
+      def transpose(semitones) = sounds? ? with(note: synth.transpose(note, semitones)) : self
+
       # The same step, with one more of the chances that decide if it plays. Steps with one from the same position play
       # together. It goes first, to have the same number in all of them. `dice` are nil for those of the cycle.
       def with_chance(chance, position, dice = nil) = with(chances: [[position, chance, dice], *@chances])

@@ -171,8 +171,11 @@ what the line before it left. One can also go inside another, and then both have
 | `notes.shuffle` | Another order, at random. It stays until the song reloads |
 | `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
 | `notes * 2` | Plays all of them twice |
+| `notes.map { it + 12 }` | Plays them an octave higher, because each step is a semitone. `it - 12` is an octave lower |
+| `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |
 
-The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note. If
+The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note, and
+`+ 12` changes all its notes. Rests, holds and drums stay as they are. If
 the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
 
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a

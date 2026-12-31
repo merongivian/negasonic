@@ -27,6 +27,7 @@ module Negasonic
       def name = @unit.name
       def type = @unit.type
       def sunvox_note(note) = @unit.sunvox_note(note)
+      def transpose(sunvox_note, semitones) = @unit.transpose(sunvox_note, semitones)
       def note_name(sunvox_note) = @unit.note_name(sunvox_note)
 
       # The same synth, with some settings changed.

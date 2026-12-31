@@ -17,11 +17,12 @@ module Negasonic
         %i[attack release].each { |one| @controls[one] = @controls[:"#{envelope}_#{one}"].called(one) } if envelope
       end
 
-      def sunvox_note(note)
-        number = number_for(note)
-        return number if SUNVOX_NOTES.cover?(number)
+      def sunvox_note(note) = in_range(number_for(note), "Note #{note.inspect}")
 
-        raise SongError, "Note #{note.inspect} is out of range for #{name}"
+      # The SunVox note that is some semitones higher, or lower.
+      def transpose(sunvox_note, semitones)
+        sign = "+" if semitones.positive?
+        in_range(sunvox_note + semitones.round, "The note #{note_name(sunvox_note)} #{sign}#{semitones}")
       end
 
       # The opposite: the SunVox note for 60 is "c4".
@@ -31,6 +32,10 @@ module Negasonic
       end
 
       private
+
+      def in_range(number, written)
+        SUNVOX_NOTES.cover?(number) ? number : raise(SongError, "#{written} is out of range for #{name}")
+      end
 
       def number_for(note)
         midi = Negasonic::NotesGeneration::Note.resolve_midi_note(note)

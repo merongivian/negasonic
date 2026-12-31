@@ -142,11 +142,62 @@ class PlayBlockTest < Minitest::Test
                  error_from("play(60, 62) { every(cycle: 4) { |notes| notes.drop(2) } }")[:error]
   end
 
-  def test_a_block_that_changes_a_note
-    ["notes.map { |note| note + 12 }", "notes.first.succ"].each do |wrong|
-      assert_equal "This block can move, repeat or remove its notes, but not change a note itself",
+  HIGHER = "every(cycle: 2) { |notes| notes.map { it + 12 } }"
+
+  def test_notes_go_up_and_down
+    assert_equal [SAME.map { it + 12 }, SAME], bars(HIGHER, 2)
+    assert_equal [[36, 38, 40, 43]], bars("every(cycle: 1) { |notes| notes.map { it - 1 } }", 1)
+    assert_equal [[0, 49], [0.5, 41]],
+                 one_bar("peek(at: 1, of: 2) { |notes| notes.map { it + 12 } }", notes: ":c4, :e4")
+    assert_equal [[37, 49, 41, 53]],
+                 bars("every(cycle: 1) { |notes| notes.flat_map { [it, it + 12] } }", 1, notes: ":c4, :e4")
+  end
+
+  def test_everything_in_a_list_or_a_pattern_goes_up
+    assert_equal [[49, 53, 56], [37, 41, 44]], bars(HIGHER, 2, notes: "[60, 64], 67")
+    assert_equal [[49, 56], [41, 44]], bars(HIGHER, 2, notes: "alternate(60, 64), 67")
+    assert_equal [[49, 53], [37, 41]], bars(HIGHER, 2, notes: "stack(60, 64)").map(&:sort)
+    assert_equal [[49], []], bars(HIGHER, 2, notes: "every(60, cycle: 2)")
+    assert_equal [[49], [41]], bars(HIGHER, 2, notes: "peek(60, 64, of: 2)")
+    assert_equal [[49], [37]], bars(HIGHER, 2, notes: "maybe(60, chance: 1)")
+  end
+
+  def test_a_random_melody_stays_the_same_when_it_goes_up
+    random = (["choose(60, 62, 64, 67)"] * 8).join(", ")
+    higher, normal = notes("freeze { play(#{random}) { #{HIGHER} } }", cycles: 2).map(&:last).each_slice(8).to_a
+
+    assert_equal(higher, normal.map { |note| note + 12 })
+  end
+
+  def test_rests_holds_and_drums_stay
+    assert_equal [[0, 49], [0.75, 53]], one_bar(HIGHER, notes: ":c4, :h, :r, :e4")
+    assert_equal pitches("with_synth(:drums) { play :kick, :snare }"),
+                 pitches("with_synth(:drums) { play(:kick, :snare) { |notes| notes.map { it + 12 } } }")
+  end
+
+  def test_a_note_that_goes_too_far
+    { "+ 100" => "+100", "- 100" => "-100" }.each do |move, written|
+      assert_equal "The note c4 #{written} is out of range for fm",
+                   error_from("with_synth(:fm) { play(:c4) { |notes| notes.map { it #{move} } } }")[:error]
+    end
+  end
+
+  def test_what_a_note_cannot_do
+    ["it * 2", "it + :c4", "it + nil", "it - nil", "it.succ"].each do |wrong|
+      assert_equal "A note in this block can only go up or down, in semitones, such as it + 12",
+                   error_from("play(60, 62) { every(cycle: 4) { |notes| notes.map { #{wrong} } } }")[:error], wrong
+    end
+    assert_match(/into Integer/, error_from("play(60, 62) { |notes| notes.take(:c4) }")[:error])
+  end
+
+  def test_moving_the_list_instead_of_its_notes
+    ["notes + 12", "notes - 12"].each do |wrong|
+      assert_equal "This is the whole list. To move each of its notes: { |notes| notes.map { it + 12 } }",
                    error_from("play(60, 62) { every(cycle: 4) { |notes| #{wrong} } }")[:error], wrong
     end
+  end
+
+  def test_other_mistakes_keep_the_words_of_ruby
     assert_match(/undefined method 'revers'/,
                  error_from("play(60, 62) { every(cycle: 4) { |notes| notes.revers } }")[:error])
   end

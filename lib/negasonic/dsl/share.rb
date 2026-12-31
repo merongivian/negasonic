@@ -5,6 +5,9 @@ module Negasonic
     # A note in the list that the block of a play gets, with the size of its part of the time. Moving it to another
     # place in the list keeps its size, and the ones that fill the time of others take a bigger or smaller part.
     class Share
+      ONLY_UP_OR_DOWN = "A note in this block can only go up or down, in semitones, such as it + 12"
+      private_constant :ONLY_UP_OR_DOWN
+
       attr_reader :note, :size
 
       # The notes of a play, with the same size for all. If it has only a list, such as a scale, they are the list's.
@@ -26,9 +29,11 @@ module Negasonic
       def self.made_by(block, shares)
         block.call(shares)
       rescue NoMethodError => e
-        raise unless e.receiver.is_a?(Share)
+        e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
+      rescue TypeError => e
+        raise unless e.message.end_with?("into Array")
 
-        raise SongError, "This block can move, repeat or remove its notes, but not change a note itself"
+        raise SongError, "This is the whole list. To move each of its notes: { |notes| notes.map { it + 12 } }"
       end
       private_class_method :made_by
 
@@ -49,11 +54,26 @@ module Negasonic
 
       def resize(times) = Share.new(note, size * times)
 
+      # The same note, some semitones higher or lower. In a list or a pattern, all its notes are.
+      def +(other)
+        raise SongError, ONLY_UP_OR_DOWN unless other.is_a?(Numeric)
+
+        Share.new(transpose(note, other), size)
+      end
+
+      def -(other) = self + (other.is_a?(Numeric) ? -other : other)
+
       # What to play in a turn. See Alternate.
       def pick(turn) = Share.new(Alternate.pick(note, turn), size)
 
       # The song's calls behind all its notes.
       def calls = [note].flatten.flat_map(&:calls)
+
+      private
+
+      def transpose(notes, semitones)
+        notes.is_a?(Step) ? notes.transpose(semitones) : notes.map { |one| transpose(one, semitones) }
+      end
     end
   end
 end

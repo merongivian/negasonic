@@ -161,11 +161,12 @@ end
 ```
 
 Here the notes always play, and what isn't changed stays as it is. The options are the same as before. Each line works on
-what the line before it left. One can also go inside another, and then both have to agree:
+what the line before it left. One can also follow another, and then both have to agree:
+`every(cycle: 4).peek(at: 2, of: 2) { |notes| notes.reverse }`. It's short for one inside the other:
 `every(cycle: 4) { peek(at: 2, of: 2) { |notes| notes.reverse } }`.
 
-`steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can have the others
-inside: `steps(of: 3) { every(cycle: 4) { |notes| notes.reverse } }`.
+`steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can follow the
+others too: `steps(of: 3).every(cycle: 4) { |notes| notes.reverse }`.
 
 | In the block | What it does |
 | --- | --- |

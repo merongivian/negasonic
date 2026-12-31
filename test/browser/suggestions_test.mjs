@@ -92,6 +92,12 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
+cases("one after the other, in the block of a play", [
+  ["play :c4 do\n  every(cycle: 4).pe|", ["peek"]], ["play :c4 do\n  every(cycle: 4).|", ["steps", "every", "sometimes", "peek"]],
+  ["play :c4 do\n  every(cycle: 4).peek(at|", ["at"]], ["play :c4 do\n  sometimes.every(cy|", ["cycle"]], ["play :c4 do\n  sometimes.every(ch|", ["choose", "chord", "chord_degree"]],
+  ["[:c4].r|", ["reverse", "rotate"]],
+]);
+
 cases("freeze has options, and no notes", [
   ["free|", ["freeze"]], ["freeze se|", ["seed"]], ["freeze(seed: 30, |", ["cycles"]], ["freeze seed: 30 do\n  play :c4, choo|", ["choose"]],
 ]);

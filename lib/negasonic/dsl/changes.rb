@@ -22,6 +22,7 @@ module Negasonic
         outer = @changing
         @changing = notes
         yield
+        check_finished
         @changing
       ensure
         @changing = outer
@@ -29,25 +30,39 @@ module Negasonic
 
       # A pattern in the block of a play. Its block runs once for each list that the notes can be, always with the same
       # random numbers, so that a sometimes doesn't depend on what the other patterns do.
-      def change(notes, song_block)
-        check_change(notes, song_block)
+      def change(notes, song_block, &pattern)
+        check_finished
+        check_no_notes(notes)
+        return chain(&pattern) unless song_block
+
         own_dice = dice
         seed = rand(2**64)
         @changing = Changed.each_list(@changing) do |list|
-          pattern = yield(list)
-          Changed.new(pattern, pattern.versions { |part| seeded(seed) { changed(part, song_block) } }, own_dice)
+          rule = pattern.call(list)
+          Changed.new(rule, rule.versions { |part| seeded(seed) { changed(part, song_block) } }, own_dice)
         end
       end
 
-      def check_change(notes, song_block)
-        if notes.any?
-          raise SongError, "In the block of a play, every, sometimes, peek and steps take no notes. " \
-                           "An option needs its name, such as cycle: 4"
+      # Without a block, the next pattern after a dot can still have it. `@unfinished` is the mistake if it doesn't.
+      def chain(&)
+        @unfinished = SongError.new("In the block of a play, every, sometimes, peek and steps need a block of their " \
+                                    "own, such as every(cycle: 4) { it.reverse }")
+        @unfinished.set_backtrace(caller)
+        Chain.new(self) do |song_block|
+          @unfinished = nil
+          change([], song_block, &)
         end
-        return if song_block
+      end
 
-        raise SongError, "In the block of a play, every, sometimes, peek and steps need a block of their own, " \
-                         "such as every(cycle: 4) { it.reverse }"
+      def check_finished
+        raise @unfinished if @unfinished
+      end
+
+      def check_no_notes(notes)
+        return if notes.empty?
+
+        raise SongError, "In the block of a play, every, sometimes, peek and steps take no notes. " \
+                         "An option needs its name, such as cycle: 4"
       end
 
       def check_not_changing

@@ -84,6 +84,35 @@ class PlayBlockTest < Minitest::Test
                                     "peek(of: 1) { |notes| notes.rotate(-1).reverse }\n}", 2)
   end
 
+  def test_one_after_the_other_is_like_one_inside_the_other
+    { "every(cycle: 4).peek(at: 3, of: 4) { it * 2 }" => "every(cycle: 4) { peek(at: 3, of: 4) { it * 2 } }",
+      "sometimes.steps(of: 3) { it.reverse }" => "sometimes { steps(of: 3) { it.reverse } }",
+      "every(cycle: 2)\n.sometimes(chance: 0.6)\n.peek(of: 2) { it.reverse }" =>
+        "every(cycle: 2) { sometimes(chance: 0.6) { peek(of: 2) { it.reverse } } }",
+      "peek(of: 2).every(cycle: 3) { peek(at: 1, of: 2) { it * 3 } }" =>
+        "peek(of: 2) { every(cycle: 3) { peek(at: 1, of: 2) { it * 3 } } }" }.each do |chained, nested|
+      songs = [chained, nested].map { |block| "freeze(cycles: 9) { play(60, 62, 64, 67) {\n#{block}\n} }" }
+
+      assert_equal(*songs.map { |song| notes(song, cycles: 9) }, chained)
+    end
+  end
+
+  def test_a_chain_changes_what_the_line_before_it_left
+    assert_equal [[44, 41, 37, 39], SAME],
+                 bars("every(cycle: 2) { it.reverse }\nevery(cycle: 2).peek(at: 2, of: 2) { it.reverse }", 2)
+  end
+
+  def test_a_chain_without_a_block
+    ["every(cycle: 4).peek(of: 2)", "every(cycle: 4)\nsometimes { it.reverse }",
+     "sometimes.every(cycle: 4).steps"].each do |wrong|
+      result = error_from("play 60, 62 do\n#{wrong}\nend")
+
+      assert_match(/need a block of their own/, result[:error], wrong)
+      assert_equal 2, result[:line], wrong
+    end
+    assert_match(/take no notes/, error_from("play(60, 62) { every(cycle: 4).peek(60, of: 2) { it.reverse } }")[:error])
+  end
+
   def test_steps_changes_the_next_notes_of_each_cycle
     assert_equal [[41, 39, 37], [39, 37, 44], [37, 44, 41], [44, 41, 39], [41, 39, 37]],
                  bars("steps(of: 3) { it.reverse }", 5)

@@ -2,6 +2,8 @@
 import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
+// In the block of a play, these can follow each other: every(cycle: 4).peek(of: 3) { }
+const CHAINED = ["every", "sometimes", "peek", "steps"], CHAIN = new RegExp(`\\b(?:${CHAINED.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const CALLS = ["with_synth", "with_fx", "cycle", "freeze", ...TAKES_NOTES, "scale", "chord", "chord_degree"];
@@ -120,6 +122,8 @@ function afterDot(object, start, words) {
 export function suggest(code, words) {
   const nothing = { from: code.length, items: [], started: false };
   if (inText(code)) return nothing;
+  const chain = CHAIN.exec(code);
+  if (chain) return choose(plain(words.methods).filter(({ name }) => CHAINED.includes(name)), chain.groups.start, code.length - chain.groups.start.length);
   const method = METHOD.exec(code);
   if (method) return choose(afterDot(method.groups.object, method.groups.start, words), method.groups.start, code.length - method.groups.start.length);
   const typing = TYPING.exec(code);

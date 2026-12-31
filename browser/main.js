@@ -1,5 +1,6 @@
 import { guidesIn, pairAt } from "./blocks.js";
 import { addBar, drawCard, makeCard } from "./punchcard.js";
+import { placeSliders, showSliders } from "./sliders.js";
 import { suggest } from "./suggestions.js";
 
 const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
@@ -57,8 +58,9 @@ function drawGuides() {
   });
   editor.getWrapperElement().querySelector(".CodeMirror-sizer").prepend(...guides.map(guide => guide.line));
 }
-editor.on("changes", drawGuides);
-editor.on("refresh", drawGuides);
+function drawOverCode() { drawGuides(); placeSliders(editor); }
+editor.on("changes", drawOverCode);
+editor.on("refresh", drawOverCode);
 
 // Suggests names and options while typing. `words` comes from Ruby, once.
 let words;
@@ -251,28 +253,48 @@ globalThis.crypto ??= { getRandomValues: a => { for (let i = 0; i < a.length; i+
   return { context, node, limiter };
 }
 
-async function run() {
-  editor.closeHint();
+// Plays the song that is written, and says whether it could. `again` is for a slider that moved: the random notes stay.
+async function load(again) {
   try {
     audio ??= startAudio();
     const { context, node } = await audio;
     await context.resume();
     window.songCode = editor.getValue();
-    putInAddress(window.songCode);
+    if (!again) putInAddress(window.songCode);
     // Ruby asks for the time once it has read the song. In some browsers currentTime waits for it to finish, so this counts by itself.
     const asked = context.currentTime, began = performance.now();
     window.songTime = () => asked + (performance.now() - began) / 1000;
-    const result = ruby("ENGINE.run(JS.global[:songCode].to_s) { JS.global.songTime.to_f }");
+    const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, again: ${again}) { JS.global.songTime.to_f }`);
     markMistake(result.line);
-    if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
-    editor.operation(() => { markPlaces(result.places); showPunchcards(result.punchcard); }); // all at once, which is faster
-    drawGuides(); // the punchcards move the lines
+    if (!result.ok) return void say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
+    // All at once, which is faster.
+    editor.operation(() => { markPlaces(result.places); showPunchcards(result.punchcard); showSliders(editor, result.sliders, again, sliderMoved); });
+    drawOverCode(); // the punchcards move the lines
     send(result.messages, node);
     playedSong = window.songCode;
     setPlaying(true);
-    flash();
     say(result.silent ? "Nothing to play" : "");
+    return true;
   } catch (e) { audio = undefined; say(e.message, true); console.error(e); }
+}
+async function run() {
+  editor.closeHint();
+  if (await load(false)) flash();
+}
+
+// While a slider moves, the song changes every so often, because each number would be too much.
+let moved = false, changing = false;
+async function sliderMoved() {
+  moved = true;
+  if (changing) return;
+  changing = true;
+  while (moved) {
+    moved = false;
+    await new Promise(done => setTimeout(done, 100));
+    if (playing) await load(true);
+  }
+  changing = false;
+  putInAddress(editor.getValue()); // some browsers complain if it changes too often
 }
 
 async function stop() {

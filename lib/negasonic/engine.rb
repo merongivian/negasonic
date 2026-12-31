@@ -19,7 +19,9 @@ module Negasonic
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
     # The block gives the time. It's asked once the song is read, because a big one can take longer than CHANGE_DELAY.
-    def run(code, &)
+    # `again` keeps the random numbers of the last time, for a slider that moves.
+    def run(code, again: false, &)
+      srand(@seed = again ? @seed : Random.new_seed)
       { ok: true, **play(Code::SongReader.new(code), &) }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Editor::Mistake.new(e)
@@ -47,10 +49,10 @@ module Negasonic
       assign_tracks(song.cycles)
       ranges = reader.text.ranges(song.calls)
       places = find_places(ranges)
-      cards = song.punchcards.map { |card| card.to_h(ranges) }
+      cards = song.cards(ranges)
       messages = switch_to(song, yield)
       { messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
-        punchcard: punchcard(cards) }
+        punchcard: punchcard(cards), sliders: reader.text.sliders }
     end
 
     # What the page needs to draw them. `start` is when the first bar began, in seconds.

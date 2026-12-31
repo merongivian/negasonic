@@ -47,7 +47,7 @@ class BrowserTest < Minitest::Test
     files = File.read("#{ROOT}/lib/negasonic.rb").scan(/^require_relative "(.+)"/).flatten.map do |f|
       "lib/#{f}.rb"
     end
-    files += %w[audio.js blocks.js punchcard.js suggestions.js example.rb].map { |f| "browser/#{f}" }
+    files += %w[audio.js blocks.js punchcard.js sliders.js suggestions.js example.rb].map { |f| "browser/#{f}" }
     (files + %w[ext/js/sunvox.js ext/js/sunvox.wasm]).each do |f|
       assert_path_exists "#{ROOT}/#{f}"
     end

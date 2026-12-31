@@ -98,6 +98,10 @@ cases("one after the other, in the block of a play", [
   ["[:c4].r|", ["reverse", "rotate"]],
 ]);
 
+cases("a slider for any number", [
+  ["play steps(:c4, of: sl|", ["slider"]], ["with_fx :reverb, wet: sl|", ["slider"]], ["play :c4, sustain: |", []],
+]);
+
 cases("the seed of random methods", [
   ["play scale(:c4, :major).shuffle(se|", ["seed"]], ["[:c4].sample(4, se|", ["seed"]], ["play rand(60..72, se|", ["seed"]],
   ["play [:c4].shuffle, su|", ["sustain"]], ["play rand, su|", ["sustain"]], ["play [:c4].shuffle(seed: 3), su|", ["sustain"]],

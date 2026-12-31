@@ -49,6 +49,8 @@ module Negasonic
                  .reduce(listed.to_h { |value| [value, value.places] }, :merge)
       end
 
+      def sliders = @sliders ||= Sliders.new(@tree, @places).to_a
+
       # The song's code, with the values in its lists as WrittenNotes: [60] becomes [WrittenNote.new(60, ...)].
       # Every line stays where it was.
       def with_written_notes

@@ -319,6 +319,20 @@ In both, the effect written closest to the synth comes first. To share one effec
 
 Every setting, with its limits, is listed in [catalog.rb](lib/negasonic/sunvox/catalog.rb).
 
+### Sliders
+
+Any number can have a slider. Moving it writes the number in the code, and changes the song while it plays, with the same
+random notes:
+
+```ruby
+play steps(:c4, :e4, :g4, of: slider(2))
+with_fx(:reverb, wet: slider(80)) { play :c4 }
+```
+
+It goes from the lowest to the highest number that the setting can have: `wet` is from 0 to 256, and `chance` moves smoothly
+from 0 to 1. What has no limit, such as the `of` of `steps`, goes from 1 to 16. It can also have limits of its own:
+`slider(2, 1..32)`. With a decimal, as in `slider(1.5)`, it moves smoothly.
+
 ## Coming from the first Negasonic
 
 This is a rewrite. The first version used Opal and Tone.js, and it is still in this repository's history. The synths

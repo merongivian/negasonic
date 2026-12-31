@@ -56,6 +56,20 @@ class ChangeTest < Minitest::Test
     assert_equal [[2.5, 41], [3.0, 41], [3.5, 41]], new
   end
 
+  # Moving a slider plays the song again, and its melody has to stay.
+  def test_playing_it_again_keeps_the_random_notes
+    code = "play *scale(:c4, :major).shuffle"
+    first = played_from(engine.run(code) { 0.0 })
+    again = Array.new(5) { played_from(engine.run("#{code} ", again: true) { 0.0 }) }
+
+    assert_equal [first], again.uniq
+    refute_equal [first], Array.new(5) { played_from(engine.run(code) { 0.0 }) }.uniq
+  end
+
+  def played_from(result)
+    engine.tick(result[:startsAt] + 3.8).select { |m| m[:do] == "note" }.last(8).map { |m| m[:note] }
+  end
+
   # The next bar was sent already, so the new song has to send it again.
   def test_just_before_the_next_bar
     assert_equal [[2.0, 41], [2.5, 41], [3.0, 41], [3.5, 41]], played(change(FOUR, "bpm 120\n4.times { play 64 }", 1.7))

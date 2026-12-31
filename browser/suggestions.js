@@ -131,7 +131,8 @@ export function suggest(code, words) {
   if (!typing) return nothing;
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
   if (here.call === "with_synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
-  if (here.key) return new RegExp(`\\b${here.key}:\\s*$`).test(before) ? choose(valuesFor(here, words), start, typing.index) : nothing;
+  const slider = start.length > 1 ? plain(words.methods).filter(({ name }) => name === "slider") : []; // any option can have one
+  if (here.key) return new RegExp(`\\b${here.key}:\\s*$`).test(before) ? choose([...valuesFor(here, words), ...slider], start, typing.index) : nothing;
   return choose((colon ? afterColon : withoutColon)(here, start, words, before), start, typing.index);
 }
 

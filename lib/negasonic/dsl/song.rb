@@ -9,6 +9,7 @@ module Negasonic
       include Scales
       include Patterns
       include Changes
+      include Slider
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
@@ -34,9 +35,7 @@ module Negasonic
       end
 
       def bpm(tempo)
-        unless tempo.is_a?(Numeric) && TEMPOS.cover?(tempo)
-          raise SongError, "bpm must be from #{TEMPOS.min} to #{TEMPOS.max}"
-        end
+        raise SongError, "bpm must be from #{TEMPOS.min} to #{TEMPOS.max}" unless TEMPOS.include?(tempo)
 
         @tempo = tempo
       end
@@ -82,12 +81,12 @@ module Negasonic
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
-        line = changed(Share.each_of(line), block) if block
-        add line
+        add(block ? changed(Share.each_of(line), block) : line)
       end
 
       def cycles = @cycles.reject(&:empty?)
       def punchcards = @punchcards.reject(&:empty?)
+      def cards(ranges) = punchcards.map { |punchcard| punchcard.to_h(ranges) }
       def calls = [*@cycles.filter_map(&:call), *punchcards.map(&:call), *cycles.flat_map(&:calls)].uniq
 
       # In seconds.

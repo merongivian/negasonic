@@ -17,6 +17,7 @@ module Negasonic
         sometimes: "plays everything in it, or nothing",
         freeze: "keeps random notes the same: freeze(seed: 30)",
         rand: "a random number: rand(60..72)",
+        slider: "a slider for a number: slider(2) or slider(2, 1..16)",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
         peek: "plays the next part in each cycle: peek(of: 4)",

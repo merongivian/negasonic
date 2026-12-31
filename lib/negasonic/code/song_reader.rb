@@ -13,15 +13,18 @@ module Negasonic
 
       def text = @text ||= SongText.new(@code)
 
+      # A slider can have a mistake too, and it has to show before the song changes.
+      def read = read_song.tap { text.sliders }
+
+      private
+
       # Some code needs the real values of a list, and fails with a WrittenNote. Then it runs as it was written,
       # which also gives the right message if the mistake is in the song.
-      def read
+      def read_song
         run(text.with_written_notes)
       rescue StandardError, ScriptError, SystemStackError
         run(@code)
       end
-
-      private
 
       def run(code)
         song = DSL::Song.new

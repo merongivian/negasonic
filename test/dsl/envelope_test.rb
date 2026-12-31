@@ -54,7 +54,7 @@ class EnvelopeTest < Minitest::Test
     end
   end
 
-  def error_line(code) = engine.run(code, 0.0)[:line]
+  def error_line(code) = engine.run(code) { 0.0 }[:line]
 
   def test_mistakes
     assert_equal "attack must be a number from 0 to 512, not 900",

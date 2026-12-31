@@ -259,7 +259,10 @@ async function run() {
     await context.resume();
     window.songCode = editor.getValue();
     putInAddress(window.songCode);
-    const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, ${context.currentTime})`);
+    // Ruby asks for the time once it has read the song. In some browsers currentTime waits for it to finish, so this counts by itself.
+    const asked = context.currentTime, began = performance.now();
+    window.songTime = () => asked + (performance.now() - began) / 1000;
+    const result = ruby("ENGINE.run(JS.global[:songCode].to_s) { JS.global.songTime.to_f }");
     markMistake(result.line);
     if (!result.ok) return say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     editor.operation(() => { markPlaces(result.places); showPunchcards(result.punchcard); }); // all at once, which is faster

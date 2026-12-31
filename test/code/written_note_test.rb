@@ -32,6 +32,7 @@ class WrittenNoteTest < Minitest::Test
 
   def test_settings_from_a_list_are_the_same_as_before
     run!("[9].each { |wet| with_fx(:reverb, wet: wet) { play 60 } }")
+    engine.tick(0.0)
     messages = run!("with_fx(:reverb, wet: 9) { play 60 }")[:messages]
     assert_equal(%w[change note], messages.map { |message| message[:do] })
   end

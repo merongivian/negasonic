@@ -135,7 +135,7 @@ class PunchcardTest < Minitest::Test
     card = cards("cycle(:punchcard) { play steps(:c4, :e4, :g4, of: 8) }").first
 
     assert_equal([["c4", 0.0625], ["e4", 0.0625], ["g4", 0.0625]],
-                 card[:notes].map { |note| note.values_at(:name, :length) }.uniq)
+                 card[:notes].map { |note| note.values_at(:name, :length) })
   end
 
   def test_a_row_for_every_note_that_could_play

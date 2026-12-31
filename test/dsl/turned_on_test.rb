@@ -54,7 +54,7 @@ class TurnedOnTest < Minitest::Test
 
   def outcome(song)
     messages = note_messages(song).map { |note| note.except(:written) }
-    result = Negasonic::Engine.new.run(song, 0.0)
+    result = Negasonic::Engine.new.run(song) { 0.0 }
     [messages, result[:messages].map { |message| message.except(:written) }, result[:punchcard]]
   end
 end

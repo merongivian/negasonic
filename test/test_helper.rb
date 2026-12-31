@@ -11,11 +11,11 @@ module SongHelpers
   def engine = @engine ||= Negasonic::Engine.new
 
   def run!(code, now = 0.0)
-    engine.run(code, now).tap { |result| assert result[:ok], result[:error] }
+    engine.run(code) { now }.tap { |result| assert result[:ok], result[:error] }
   end
 
   def error_from(code)
-    result = engine.run(code, 0.0)
+    result = engine.run(code) { 0.0 }
     refute result[:ok], "expected an error"
     result
   end

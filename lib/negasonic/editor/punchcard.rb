@@ -17,8 +17,9 @@ module Negasonic
 
       def empty? = steps.empty?
 
-      # Its place, and every note that it could show. `ranges` has the pieces of code of the song's calls.
-      def to_h(ranges) = { line: last_line(ranges), notes: steps.map { |step| note(step) } }
+      # Its place, and every note that it could show, each one once. `ranges` has the pieces of code of the song's
+      # calls.
+      def to_h(ranges) = { line: last_line(ranges), notes: steps.map { |step| note(step) }.uniq }
 
       # The notes of a bar. The engine sends them a bar ahead.
       def boxes(number) = @cycles.flat_map { |cycle| cycle.boxes(number) }

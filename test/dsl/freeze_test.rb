@@ -27,7 +27,7 @@ class FreezeTest < Minitest::Test
 
   # Ruby's own `hash` gives other numbers in each process, and so each time that the page opens.
   def test_it_is_the_same_when_the_page_opens_again
-    code = "e = Negasonic::Engine.new; at = e.run(ARGV[0], 0.0)[:startsAt]; p e.tick(at - 0.4).map { it[:note] }"
+    code = "e = Negasonic::Engine.new; at = e.run(ARGV[0]) { 0.0 }[:startsAt]; p e.tick(at - 0.4).map { it[:note] }"
     played = Array.new(2) { Open3.capture2e(RbConfig.ruby, "-Ilib", "-rnegasonic", "-e", code, frozen(RANDOM)).first }
 
     assert_match(/\d/, played.first)

@@ -38,6 +38,24 @@ class ChangeTest < Minitest::Test
     assert(find(messages, "note").all? { |note| note[:at] >= change[:at] })
   end
 
+  # Reading a big song can take longer than the time until the change, and then its first notes would be late.
+  def test_it_asks_for_the_time_once_the_song_is_read
+    change(FOUR, FOUR, 0.7)
+
+    assert_equal(false, engine.run("play :c4\nplay :nothing") { flunk "asked too soon" }[:ok])
+  end
+
+  # Nothing is sent while it reads, so the old song still owes the notes until the change.
+  def test_the_old_song_plays_until_the_change
+    @start = run!(FOUR)[:startsAt]
+    engine.tick(@start + 1.45)
+    messages = run!("bpm 120\n4.times { play 64 }", @start + 1.85)[:messages]
+    old, new = messages.slice_before { |message| message[:do] == "change" }.map { |part| played(part) }
+
+    assert_equal [2.0, 37], old.first
+    assert_equal [[2.5, 41], [3.0, 41], [3.5, 41]], new
+  end
+
   # The next bar was sent already, so the new song has to send it again.
   def test_just_before_the_next_bar
     assert_equal [[2.0, 41], [2.5, 41], [3.0, 41], [3.5, 41]], played(change(FOUR, "bpm 120\n4.times { play 64 }", 1.7))

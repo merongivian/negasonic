@@ -10,7 +10,7 @@ module Negasonic
   class Engine
     LOOKAHEAD = 0.5 # seconds. Each cycle is sent this long before it starts
     FIRST_NOTE_DELAY = 0.3 # seconds
-    CHANGE_DELAY = 0.2 # seconds. Reading a big song takes about half of it
+    CHANGE_DELAY = 0.2 # seconds. Sending the first notes takes a part of it
     TRACKS = 32 # SunVox can play this many notes at once
 
     def initialize
@@ -18,8 +18,9 @@ module Negasonic
     end
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
-    def run(code, now)
-      { ok: true, **play(Code::SongReader.new(code), now) }
+    # The block gives the time. It's asked once the song is read, because a big one can take longer than CHANGE_DELAY.
+    def run(code, &)
+      { ok: true, **play(Code::SongReader.new(code), &) }
     rescue StandardError, ScriptError, SystemStackError => e
       mistake = Editor::Mistake.new(e)
       { ok: false, error: mistake.message, line: mistake.line }
@@ -41,20 +42,19 @@ module Negasonic
 
     private
 
-    def play(reader, now)
+    def play(reader)
       song = reader.read
       assign_tracks(song.cycles)
       ranges = reader.text.ranges(song.calls)
       places = find_places(ranges)
-      messages = switch_to(song, now)
+      cards = song.punchcards.map { |card| card.to_h(ranges) }
+      messages = switch_to(song, yield)
       { messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
-        punchcard: punchcard(ranges) }
+        punchcard: punchcard(cards) }
     end
 
-    # What the page needs to draw the punchcards. `start` is when the first bar began, in seconds.
-    def punchcard(ranges)
-      { start: first_bar, bar: @song.cycle_length, cards: @song.punchcards.map { |card| card.to_h(ranges) } }
-    end
+    # What the page needs to draw them. `start` is when the first bar began, in seconds.
+    def punchcard(cards) = { start: first_bar, bar: @song.cycle_length, cards: cards }
 
     # The number that tells the page which cycle a note is from.
     def assign_tracks(cycles)
@@ -80,13 +80,15 @@ module Negasonic
       @rack.load(song.devices, @from)
     end
 
-    # Forgets the old song's notes that didn't start yet, and plays the new song from there.
+    # Forgets the old song's notes that didn't start yet, and plays the new song from there. Until then the old one
+    # goes on. It couldn't send its notes while the new one was read.
     def change_to(song, now)
+      last_notes = tick(now)
       @from = now + CHANGE_DELAY
       go_back_to_cycle_at(@from)
       @next_start = @from - ((@from - @next_start) / @song.cycle_length * song.cycle_length)
       @song = song
-      [{ do: "change", at: @from }, *@rack.load(song.devices, @from), *tick(now)]
+      [*last_notes, { do: "change", at: @from }, *@rack.load(song.devices, @from), *tick(now)]
     end
 
     # When the bars that the engine counts began.

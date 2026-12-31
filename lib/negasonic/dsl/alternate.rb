@@ -27,6 +27,11 @@ module Negasonic
         Alternate.pick(@choices[number], round)
       end
 
+      # For the block of a play: what it can be, and which of them it is in a turn. See Maybe#versions.
+      def versions(&) = @choices.map(&)
+
+      def version(turn, _luck) = turn % @choices.size
+
       def map(&) = self.class.new(@choices.map(&))
 
       # The song's calls behind all its notes.

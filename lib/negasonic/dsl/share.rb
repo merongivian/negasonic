@@ -23,7 +23,7 @@ module Negasonic
         end
         raise SongError, "This block leaves no notes. For silence, use :rest" if made.empty?
 
-        made.map { |share| share.resize(Rational(sum(shares), sum(made))) }
+        fill(made, sum(shares))
       end
 
       def self.made_by(block, shares)
@@ -46,6 +46,14 @@ module Negasonic
 
         raise SongError, "These #{shares.size} notes can't be cut into #{count} equal parts, as of: #{count} asks"
       end
+
+      # The next `count` of them in each cycle, in the time of all. It ends where it would start again.
+      def self.steps(shares, count)
+        cycles = shares.size / shares.size.gcd(count)
+        shares.cycle.each_slice(count).first(cycles).map { |list| fill(list, sum(shares)) }
+      end
+
+      def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
 
       def initialize(note, size)
         @note = note

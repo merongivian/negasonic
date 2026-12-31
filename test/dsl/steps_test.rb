@@ -47,6 +47,13 @@ class StepsTest < Minitest::Test
     assert_equal [[37, 39, 41, 42], [44, 46, 48, 49]], bars("play steps(*scale(60, :major))", 2)
   end
 
+  def test_a_wrong_number_of_notes
+    ["play steps(60, of: 0)", "play steps(60, of: 1.5)", "steps(of: nil) { play 60 }",
+     "play(60) { steps of: 0 }"].each do |wrong|
+      assert_equal "of must be a whole number, such as of: 4", error_from(wrong)[:error], wrong
+    end
+  end
+
   def test_it_needs_a_note
     assert_equal "alternate needs at least one note", error_from("play steps(of: 4)")[:error]
   end

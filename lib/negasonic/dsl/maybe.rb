@@ -22,6 +22,13 @@ module Negasonic
       # How often one of its steps plays. `place` is where it starts in the time of the notes, from 0 to 1.
       def chance_of(_step, _place) = chance
 
+      # In the block of a play, its notes always play. These are all that they can be: as the block changes them, and as
+      # they are.
+      def versions = [yield(note), note]
+
+      # Which of them plays in a turn. `luck` is a number from 0 to 1.
+      def version(turn, luck) = luck < pick(turn).chance ? 0 : 1
+
       # The song's calls behind all its notes.
       def calls = [note].flatten.flat_map(&:calls)
     end

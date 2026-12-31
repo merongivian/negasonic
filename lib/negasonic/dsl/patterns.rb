@@ -46,6 +46,19 @@ module Negasonic
 
       private
 
+      # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
+      def add(line)
+        check_not_changing
+        (@scope.lines || @scope.cycle) << line
+      end
+
+      # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
+      def collect(change = nil, &)
+        lines = []
+        scoped(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
+        lines
+      end
+
       # What the given block makes of the notes in brackets, or of the lines of the song's block. That one is a line
       # itself, of the block around it.
       def pattern(notes, song_block)
@@ -58,16 +71,26 @@ module Negasonic
       # The same for a pattern that takes its notes as one. The cycles in its block get it too, and without any lines
       # it isn't a line itself.
       def whole(notes, song_block, &change)
-        raise SongError, "Give the notes in brackets or in a block" if notes.empty? && !song_block
-        return yield(notes) unless song_block
+        return change(notes, song_block, &change) if @changing
 
-        if notes.any?
-          raise SongError, "Give the notes in brackets or in a block, but not both. " \
-                           "An option needs its name, such as cycle: 4"
-        end
+        check_whole(notes, song_block)
+        return yield(notes) unless song_block
 
         lines = collect(change, &song_block)
         add(yield(lines)) if lines.any?
+      end
+
+      def check_whole(notes, song_block)
+        raise SongError, "Give the notes in brackets or in a block" if notes.empty? && !song_block
+
+        if notes.any? && song_block
+          raise SongError, "Give the notes in brackets or in a block, but not both. " \
+                           "An option needs its name, such as cycle: 4"
+        end
+        return if !song_block || song_block.arity.zero?
+
+        raise SongError, "{ |notes| ... } goes in the block of a play: " \
+                         "play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }"
       end
     end
   end

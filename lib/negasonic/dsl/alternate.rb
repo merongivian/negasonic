@@ -8,7 +8,7 @@ module Negasonic
       # What to play in a turn, which counts from 0. A list has the same places, with one choice in each.
       def self.pick(notes, turn)
         case notes
-        when Alternate, Maybe then notes.pick(turn)
+        when Alternate, Maybe, Share then notes.pick(turn)
         when Array then notes.map { |one| pick(one, turn) }
         else notes
         end

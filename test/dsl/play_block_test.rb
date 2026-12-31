@@ -1,0 +1,188 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# The block of a play: every, sometimes and peek say when and where its notes change.
+# SunVox's numbers for the default synth's 60, 62, 64 and 67 are 37, 39, 41 and 44.
+class PlayBlockTest < Minitest::Test
+  include SongHelpers
+
+  SAME = [37, 39, 41, 44].freeze
+  BACK = SAME.reverse.freeze
+
+  # The notes of each cycle.
+  def bars(block, count, notes: "60, 62, 64, 67")
+    played = notes("play #{notes} do\n#{block}\nend", cycles: count).group_by { |at, _| at.floor }
+    (0...count).map { |bar| played.fetch(bar, []).map(&:last) }
+  end
+
+  def one_bar(block, notes: "60, 62, 64, 67") = notes("play #{notes} do\n#{block}\nend")
+
+  def test_every_changes_the_notes_in_some_cycles
+    assert_equal [BACK, SAME, SAME, BACK], bars("every(cycle: 3) { |notes| notes.reverse }", 4)
+    assert_equal [SAME, SAME, BACK, BACK, SAME], bars("every(cycle: 4, at: 3..4) { |notes| notes.reverse }", 5)
+  end
+
+  def test_sometimes_changes_them_by_chance
+    played = bars("sometimes(chance: 0.5) { |notes| notes.reverse }", 200)
+
+    assert_equal [SAME, BACK], played.uniq.sort
+    assert_includes 50..150, played.count(BACK)
+    assert_equal [SAME] * 5, bars("sometimes(chance: 0) { |notes| notes.reverse }", 5)
+    assert_equal [BACK] * 5, bars("sometimes(chance: 1) { |notes| notes.reverse }", 5)
+  end
+
+  def test_peek_changes_one_part
+    assert_equal [[37, 39, 44, 41]] * 2, bars("peek(at: 2, of: 2) { |notes| notes.reverse }", 2)
+    assert_equal [[39, 37, 41, 44], [37, 39, 44, 41], [39, 37, 41, 44]],
+                 bars("peek(of: 2) { |notes| notes.reverse }", 3)
+  end
+
+  def test_parts_next_to_each_other_are_one_list
+    assert_equal [[41, 39, 37, 44]], bars("peek(at: 1..3, of: 4) { |notes| notes.reverse }", 1)
+    assert_equal [SAME], bars("peek(at: [1, 3], of: 4) { |notes| notes.reverse }", 1)
+    assert_equal [[39, 37, 41, 44], [37, 41, 39, 44], [37, 39, 44, 41], SAME],
+                 bars("peek(parts: 2, of: 4) { |notes| notes.reverse }", 4)
+  end
+
+  def test_the_changed_notes_fill_the_same_time
+    assert_equal [[0, 37], [0.5, 39]], one_bar("every(cycle: 1) { |notes| notes.take(2) }")
+    assert_equal [*0..7].map { |n| [n / 8.0, SAME[n % 4]] }, one_bar("every(cycle: 1) { |notes| notes * 2 }")
+    assert_equal [[0, 37], [0.25, 39], [0.5, 41], [0.625, 44], [0.75, 41], [0.875, 44]],
+                 one_bar("peek(at: 2, of: 2) { |notes| notes * 2 }")
+    assert_equal [[0, 37], [0.25, 39], [0.5, 41]], one_bar("peek(at: 2, of: 2) { |notes| notes.take(1) }")
+  end
+
+  def test_a_note_that_fills_more_time_sounds_for_longer
+    played = note_messages("play(60, 64, sustain: 1) { every(cycle: 2) { |notes| notes.take(1) } }", cycles: 2)
+
+    assert_equal([2.0, 1.0, 1.0], played.map { |m| (m[:off] - m[:at]).round(4) })
+  end
+
+  # The notes from the peek are half as long, and keep that when they move.
+  def test_from_top_to_bottom
+    both = "every(cycle: 2) { |notes| notes.reverse }\nevery(cycle: 3) { |notes| notes.rotate }"
+
+    assert_equal [BACK.rotate, SAME, BACK, SAME.rotate], bars(both, 4)
+    assert_equal [[0, 44], [0.125, 41], [0.25, 44], [0.375, 41], [0.5, 37], [0.75, 39]],
+                 one_bar("peek(at: 2, of: 2) { |notes| notes.reverse * 2 }\n" \
+                         "every(cycle: 1) { |notes| notes.rotate(2) }")
+  end
+
+  def test_a_peek_cuts_the_time_and_not_the_number_of_notes
+    assert_equal [[0, 37], [0.125, 37], [0.25, 39], [0.5, 41], [0.75, 44], [0.875, 44]],
+                 one_bar("peek(at: 1, of: 4) { |notes| notes * 2 }\npeek(at: 4, of: 4) { |notes| notes * 2 }")
+  end
+
+  def test_one_inside_the_other
+    half = [37, 39, 44, 41]
+    ["every(cycle: 2, at: 2) { peek(at: 2, of: 2) { |notes| notes.reverse } }",
+     "peek(at: 2, of: 2) { every(cycle: 2, at: 2) { |notes| notes.reverse } }"].each do |nested|
+      assert_equal [SAME, half, SAME, half], bars(nested, 4), nested
+    end
+    assert_equal [BACK, SAME], bars("every(cycle: 2) {\npeek(of: 1) { |notes| notes.rotate }\n" \
+                                    "peek(of: 1) { |notes| notes.rotate(-1).reverse }\n}", 2)
+  end
+
+  def test_a_play_can_change_its_notes_always
+    assert_equal BACK, pitches("play(60, 62, 64, 67) { |notes| notes.reverse }")
+    assert_equal BACK, pitches("play(60, 62, 64, 67) { it.reverse }")
+  end
+
+  def test_only_one_list_is_like_its_notes
+    assert_equal [BACK], bars("every(cycle: 1) { |notes| notes.reverse }", 1, notes: "[60, 62, 64, 67]")
+  end
+
+  def test_a_list_or_a_pattern_is_one_note
+    assert_equal [[0, 44], [0.5, 37], [0.75, 39]],
+                 one_bar("every(cycle: 1) { |notes| notes.reverse }", notes: "[60, 62], 67")
+    assert_equal [[44, 37], [39, 44], [44, 41], [37, 44]],
+                 bars("every(cycle: 2) { |notes| notes.reverse }", 4, notes: "alternate(60, 62, 64), 67")
+  end
+
+  # In the same song it stays, because the block doesn't run while the music plays.
+  def test_shuffle_is_the_same_in_every_cycle
+    code = "every(cycle: 1) { |notes| notes.shuffle }"
+
+    assert_equal 1, bars(code, 20).uniq.size
+    assert_operator Array.new(20) { bars(code, 1) }.uniq.size, :>, 1
+  end
+
+  def test_inside_the_other_blocks
+    changing = "play(60, 64) { every(cycle: 2) { |notes| notes.reverse } }"
+
+    assert_equal [41, 37, 44, 37, 41, 44], notes("alternate do\n#{changing}\nplay 67\nend", cycles: 4).map(&:last)
+    assert_equal [[0, 41], [0, 44], [0.5, 37]],
+                 notes("stack do\n#{changing}\nplay 67\nend").sort
+    assert_equal [[0, 41], [1, 37], [2, 37], [3, 41]],
+                 notes("cycle(expand: 2) { #{changing} }", cycles: 4)
+  end
+
+  def test_the_editor_underlines_each_note_where_it_is_written
+    code = "play(60, 64) { every(cycle: 1) { |notes| notes.reverse } }"
+    result = run!(code)
+    texts = result[:places].map { |(_, from), (_, to)| code[from...to] }
+    first, second = engine.tick(result[:startsAt] - 0.4).filter_map { |message| message[:written] }
+
+    assert_includes texts.values_at(*first), "64"
+    assert_includes texts.values_at(*second), "60"
+  end
+
+  def test_notes_that_cannot_be_cut
+    assert_equal "These 3 notes can't be cut into 2 equal parts, as of: 2 asks",
+                 error_from("play 60, 62, 64 do\npeek(of: 2) { |notes| notes.reverse }\nend")[:error]
+  end
+
+  def test_a_block_that_gives_no_list_of_notes
+    ["notes.first", "nil", "[60]", "notes.each_slice(2)", "notes.map { [it] }"].each do |wrong|
+      assert_equal "This block must give back a list of its notes, such as { |notes| notes.reverse }",
+                   error_from("play(60, 62) { every(cycle: 4) { |notes| #{wrong} } }")[:error], wrong
+    end
+    assert_equal "This block leaves no notes. For silence, use :rest",
+                 error_from("play(60, 62) { every(cycle: 4) { |notes| notes.drop(2) } }")[:error]
+  end
+
+  def test_a_block_that_changes_a_note
+    ["notes.map { |note| note + 12 }", "notes.first.succ"].each do |wrong|
+      assert_equal "This block can move, repeat or remove its notes, but not change a note itself",
+                   error_from("play(60, 62) { every(cycle: 4) { |notes| #{wrong} } }")[:error], wrong
+    end
+    assert_match(/undefined method 'revers'/,
+                 error_from("play(60, 62) { every(cycle: 4) { |notes| notes.revers } }")[:error])
+  end
+
+  def test_the_mistake_is_in_the_line_of_the_change
+    assert_equal 2, error_from("play 60, 62 do\nevery(cycle: 4) { |notes| nil }\nend")[:line]
+  end
+
+  def test_a_change_without_a_play
+    assert_equal "{ |notes| ... } goes in the block of a play: " \
+                 "play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }",
+                 error_from("every(cycle: 4) { |notes| notes.reverse }")[:error]
+  end
+
+  def test_what_cannot_go_in_the_block_of_a_play
+    ["every(4) { |notes| notes.reverse }", "every(60, cycle: 4)"].each do |wrong|
+      assert_equal "In the block of a play, every, sometimes and peek take no notes. " \
+                   "An option needs its name, such as cycle: 4",
+                   error_from("play(60, 62) { #{wrong} }")[:error], wrong
+    end
+    ["play 64", "alternate { play 64 }", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
+      assert_equal "Only every, sometimes and peek can go in the block of a play",
+                   error_from("play(60, 62) { #{wrong} }")[:error], wrong
+    end
+  end
+
+  def test_the_options_are_checked
+    assert_equal "cycle must be a whole number, such as cycle: 4",
+                 error_from("play(60, 62) { every { |notes| notes.reverse } }")[:error]
+    assert_equal "chance must be from 0 to 1",
+                 error_from("play(60, 62) { sometimes(chance: 2) { |notes| notes.reverse } }")[:error]
+  end
+
+  # A mistake in the block of a play doesn't stay for the next one.
+  def test_after_a_mistake_the_next_song_plays
+    error_from("play(60, 62) { every(cycle: 4) { |notes| nil } }")
+    assert run!("play 60")[:ok]
+  end
+end

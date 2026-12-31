@@ -8,6 +8,7 @@ module Negasonic
     class Song
       include Scales
       include Patterns
+      include Changes
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
@@ -74,9 +75,13 @@ module Negasonic
       end
 
       # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
-      def play(*notes, sustain: nil, attack: nil, release: nil)
+      # Its block can change them. See Changes.
+      def play(*notes, sustain: nil, attack: nil, release: nil, &block)
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
-        add @scope.cycle.line(synth(envelope), notes, Code::SongText.calls(:play, caller_locations), sustain: sustain)
+        calls = Code::SongText.calls(:play, caller_locations)
+        line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
+        line = changed(Share.each_of(line), block) if block
+        add line
       end
 
       def cycles = @cycles.reject(&:empty?)
@@ -96,17 +101,8 @@ module Negasonic
         @scope = outer
       end
 
-      # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
-      def add(line) = (@scope.lines || @scope.cycle) << line
-
-      # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
-      def collect(change = nil, &)
-        lines = []
-        scoped(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
-        lines
-      end
-
       def add_cycle(**)
+        check_not_changing
         unless @scope.around
           raise SongError, "cycle and with_synth can't go inside a pattern such as alternate. Put them around it"
         end

@@ -16,14 +16,19 @@ module Negasonic
 
       # An alternate inside moves on after each round, so that none of its notes is always hidden.
       def pick(turn)
-        round, number = moves? ? turn.divmod(@places.size) : [turn, 0]
-        Peek.new(Alternate.pick(note, round), @of, at: @places.rotate(number).first(@parts))
+        round, number = turn.divmod(rounds)
+        Peek.new(Alternate.pick(note, round), @of, at: shown(number))
       end
 
       def map = Peek.new(yield(note), @of, at: @places, parts: @parts)
 
       # A hold belongs to the note before it, which plays whole.
       def chance_of(step, place) = step.hold? || @places.include?((place * @of).floor + 1) ? 1 : 0
+
+      # One for each place that it moves to.
+      def versions(&) = Array.new(rounds) { |number| change(shown(number), &) }
+
+      def version(turn, _luck) = turn % rounds
 
       private
 
@@ -36,7 +41,19 @@ module Negasonic
                          "For more, give at a range, such as at: 1..#{@parts}"
       end
 
-      def moves? = @parts < @places.size
+      # How many cycles it takes to show all its parts.
+      def rounds = @parts < @places.size ? @places.size : 1
+
+      def shown(number) = @places.rotate(number).first(@parts)
+
+      # The notes, with some of the parts changed. The ones next to each other are one list.
+      def change(places)
+        parts = Share.cut(note, @of).each.with_index(1).chunk { |_, place| places.include?(place) }
+        parts.reduce([]) do |before, (shown, part)|
+          notes = part.flat_map(&:first)
+          Changed.join(before, shown ? yield(notes) : notes)
+        end
+      end
     end
   end
 end

@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+module Negasonic
+  module DSL
+    # A note in the list that the block of a play gets, with the size of its part of the time. Moving it to another
+    # place in the list keeps its size, and the ones that fill the time of others take a bigger or smaller part.
+    class Share
+      attr_reader :note, :size
+
+      # The notes of a play, with the same size for all. If it has only a list, such as a scale, they are the list's.
+      def self.each_of(notes) = (notes in [Array => list]) ? each_of(list) : notes.map { |note| new(note, 1) }
+
+      def self.sum(shares) = shares.sum(&:size)
+
+      # What a song's block makes of the shares, in the same time that they had.
+      def self.changed(shares, block)
+        made = made_by(block, shares)
+        unless made.is_a?(Array) && made.all?(Share)
+          raise SongError, "This block must give back a list of its notes, such as { |notes| notes.reverse }"
+        end
+        raise SongError, "This block leaves no notes. For silence, use :rest" if made.empty?
+
+        made.map { |share| share.resize(Rational(sum(shares), sum(made))) }
+      end
+
+      def self.made_by(block, shares)
+        block.call(shares)
+      rescue NoMethodError => e
+        raise unless e.receiver.is_a?(Share)
+
+        raise SongError, "This block can move, repeat or remove its notes, but not change a note itself"
+      end
+      private_class_method :made_by
+
+      # Cuts them into `count` lists that last the same.
+      def self.cut(shares, count)
+        part = Rational(sum(shares), count)
+        start = 0
+        lists = shares.group_by { |share| start.div(part).tap { start += share.size } }.values
+        return lists if lists.size == count && lists.all? { |list| sum(list) == part }
+
+        raise SongError, "These #{shares.size} notes can't be cut into #{count} equal parts, as of: #{count} asks"
+      end
+
+      def initialize(note, size)
+        @note = note
+        @size = size
+      end
+
+      def resize(times) = Share.new(note, size * times)
+
+      # What to play in a turn. See Alternate.
+      def pick(turn) = Share.new(Alternate.pick(note, turn), size)
+
+      # The song's calls behind all its notes.
+      def calls = [note].flatten.flat_map(&:calls)
+    end
+  end
+end

@@ -149,6 +149,32 @@ end
 Each cycle in it counts its own times, and has its own chance. The second one here lasts 2 bars, so it plays every 8 bars.
 Lines without a cycle of their own are one part of the cycle around the block.
 
+`play` can take a block too, that changes its notes. In it, `every`, `sometimes` and `peek` say when and where, and a
+block with `|notes|` says how, with what Ruby's lists can do:
+
+```ruby
+play :c4, :e4, :g4, :b4 do
+  every(cycle: 4) { |notes| notes.reverse }      # b4 g4 e4 c4 in the first of each 4 cycles
+  sometimes(chance: 0.3) { |notes| notes * 2 }   # all of it twice, twice as fast, in 3 out of 10
+  peek(at: 2, of: 2) { |notes| notes.rotate }    # only in the second half: its first note goes to the end
+end
+```
+
+Here the notes always play, and what isn't changed stays as it is. The options are the same as before. Each line works on
+what the line before it left. One can also go inside another, and then both have to agree:
+`every(cycle: 4) { peek(at: 2, of: 2) { |notes| notes.reverse } }`.
+
+| In the block | What it does |
+| --- | --- |
+| `notes.reverse` | Plays them backwards |
+| `notes.rotate` | Moves the first one to the end. `rotate(2)` moves two |
+| `notes.shuffle` | Another order, at random. It stays until the song reloads |
+| `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
+| `notes * 2` | Plays all of them twice |
+
+The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note. If
+the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
+
 `play` takes three options:
 
 | Option | What it does |

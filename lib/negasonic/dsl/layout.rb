@@ -32,9 +32,19 @@ module Negasonic
       # Gives every step of a list an equal part of the time. A list inside it splits its part again, and
       # choices that weren't made share the same part.
       def spread(steps, start, length)
+        return spread_shares(steps, start, length) if steps.first.is_a?(Share)
+
         steps.each_with_index.flat_map do |step, index|
           part = length / steps.size
           spread_one(step, start + (part * index), part)
+        end
+      end
+
+      # The notes that the block of a play got. Each part has its own size.
+      def spread_shares(shares, start, length)
+        part = length / Share.sum(shares)
+        shares.flat_map do |share|
+          spread_one(share.note, start, part * share.size).tap { start += part * share.size }
         end
       end
 

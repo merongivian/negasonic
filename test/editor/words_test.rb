@@ -15,7 +15,9 @@ class WordsTest < Minitest::Test
   def options(list, name) = WORDS[list][name].to_h { |option| [option[:name], option[:about]] }
 
   def test_every_method_of_a_song
-    assert_equal (Negasonic::DSL::Song.public_instance_methods - Object.instance_methods - INTERNAL - SHORT).sort,
+    callable = Negasonic::DSL::Song.public_instance_methods - Object.instance_methods - INTERNAL - SHORT
+
+    assert_equal [*callable, :freeze].sort, # every object has a freeze, but a song's is another
                  WORDS[:methods].map { |method| method[:name] }.sort
   end
 

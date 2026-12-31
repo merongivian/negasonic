@@ -15,7 +15,7 @@ module Negasonic
       Listed = Data.define(:places)
 
       # They hold the parts of a song, and sound for as long as any note inside.
-      BLOCKS = %i[with_synth with_fx cycle].freeze
+      BLOCKS = %i[with_synth with_fx cycle freeze].freeze
 
       # The song's calls that led to calling `method`, from its `caller_locations`, without the blocks around it.
       def self.calls(method, locations)

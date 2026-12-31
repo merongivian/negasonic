@@ -11,7 +11,7 @@ module Negasonic
       def alt(...) = alternate(...)
 
       # One of its notes, at random: choose(:e4, :g4)
-      def choose(*notes, &block) = pattern(notes, block) { |lines| Choose.new(lines) }
+      def choose(*notes, &block) = pattern(notes, block) { |lines| Choose.new(lines, dice) }
 
       # Its notes at the same time: stack(:c4, :e4, :g4)
       def stack(*notes, &block) = pattern(notes, block) { |lines| Stack.new(lines) }
@@ -24,7 +24,7 @@ module Negasonic
 
       # Notes that play only some of the times. Each one has its own chance: maybe(:hat, :snare, chance: 0.8)
       def maybe(*notes, chance: 0.5, &block)
-        pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance) } }
+        pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance, dice) } }
       end
 
       # Notes that play all together in some cycles, and are silent in the others. A block can also go around cycles
@@ -35,7 +35,7 @@ module Negasonic
       end
 
       # By chance: sometimes(:e4, :g4, chance: 0.3)
-      def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance) }
+      def sometimes(*notes, chance: 0.5, &block) = whole(notes, block) { |lines| Maybe.new(lines, chance, dice) }
 
       # The notes that start in one part of the time, and the next part in the next cycle: peek(:c4, :e4, of: 2)
       # `at` stays in the same ones: peek(:c4, :e4, :g4, :b4, at: 1, of: 4), at: [1, 3] or at: 1..3
@@ -44,7 +44,32 @@ module Negasonic
         whole(notes, block) { |lines| Peek.new(lines, of, at: Code::WrittenNote.plain(at), parts: parts) }
       end
 
+      # Random things that fall the same way each time that the song loads, and again after some cycles, normally 1:
+      # freeze(seed: 30) { play choose(:c4, :e4), :g4 }. Another seed is another melody.
+      def freeze(*wrong, seed: 1, cycles: 1, &)
+        if wrong.any? || !block_given?
+          raise SongError, "freeze needs a block, and its options need their names, like " \
+                           "freeze(seed: 30) { play choose(:c4, :e4) }"
+        end
+        raise SongError, "seed must be a whole number, such as seed: 30" unless seed.is_a?(Integer)
+        raise SongError, "cycles must be a whole number, such as cycles: 4" unless cycles.is_a?(Integer) && cycles >= 1
+
+        seeded(seed) { scoped(frozen: cycles, &) }
+      end
+
       private
+
+      # Everything random in the block comes from the seed. What comes after it doesn't.
+      def seeded(seed)
+        after = rand(2**64)
+        srand(seed)
+        yield
+      ensure
+        srand(after)
+      end
+
+      # New ones for each thing that needs them.
+      def dice = Dice.new(@scope&.frozen)
 
       # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
       def add(line)

@@ -13,7 +13,7 @@ module Negasonic
         @synth = synth
         @length = length
         @position = 0
-        @dice = []
+        @chances = []
       end
 
       # The same step, with some values changed: step.with(note: 37)
@@ -25,12 +25,12 @@ module Negasonic
       # Rests and holds don't. A :hold at the very start has no note to keep going.
       def sounds? = note && !hold?
 
-      # The same step, with one more of the dice that decide if it plays. Steps with a die from the same position play
-      # together. It goes first, to have the same number in all of them.
-      def with_chance(chance, position) = with(dice: [[position, chance], *@dice])
+      # The same step, with one more of the chances that decide if it plays. Steps with one from the same position play
+      # together. It goes first, to have the same number in all of them. `dice` are nil for those of the cycle.
+      def with_chance(chance, position, dice = nil) = with(chances: [[position, chance, dice], *@chances])
 
-      # The same step, with dice of its own. The notes of a stack have the same position, but don't play together.
-      def in_layer(number) = with(dice: @dice.map { |position, chance| [[position, number], chance] })
+      # The same step, with chances of its own. The notes of a stack have the same position, but don't play together.
+      def in_layer(number) = with(chances: @chances.map { |position, *chance| [[position, number], *chance] })
 
       # The same step, but longer if there is a hold where it ends. `holds` has them by their position.
       def held_by(holds)
@@ -40,17 +40,16 @@ module Negasonic
 
       def hold? = note == :hold
 
-      # Whether all its dice say so. They fall the same way each time that it asks, so that the punchcard can know it
-      # early.
-      def plays?(seed, turn)
-        @dice.each_with_index.all? do |(position, chance), index|
-          Random.new([seed, turn, index, position].hash).rand < chance
+      # Whether all its chances say so in a turn, with the dice of its cycle.
+      def plays?(cycle_dice, turn)
+        @chances.each_with_index.all? do |(position, chance, dice), index|
+          (dice || cycle_dice).roll(turn, index, position).rand < chance
         end
       end
 
       private
 
-      attr_writer :length, :position, :note, :calls, :turn, :ends, :dice
+      attr_writer :length, :position, :note, :calls, :turn, :ends, :chances
     end
   end
 end

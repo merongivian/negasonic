@@ -25,14 +25,15 @@ module Negasonic
 
       attr_reader :options
 
-      # `around` are the patterns that everything in it goes through, with the outer ones first.
-      def initialize(call: nil, around: [], **)
+      # `dice` decide which of its notes play. `around` are the patterns that everything in it goes through, with the
+      # outer ones first.
+      def initialize(dice, call: nil, around: [], **)
         @call = call
         @options = CycleOptions.new(**)
         @turns = Turns.new(@options.expand, @options.every)
         @slots = []
         @pattern = around.reverse.reduce(@slots) { |inside, change| change.call(inside) }
-        @seed = rand
+        @dice = dice
       end
 
       # Adds a slot: what `line` gives, or a pattern of them.
@@ -69,13 +70,13 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        steps_in(number).select { |step| step.plays?(@seed, step.turn) }
+        steps_in(number).select { |step| step.plays?(@dice, step.turn) }
                         .map { |step| message(step, number, start, length) }
       end
 
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
-        [*steps_in(number).select(&:sounds?).map { |step| box(step, step.plays?(@seed, step.turn)) },
+        [*steps_in(number).select(&:sounds?).map { |step| box(step, step.plays?(@dice, step.turn)) },
          *steps_in(number, @turns.skipped).select(&:sounds?).map { |step| box(step, false) }]
       end
 
@@ -84,7 +85,7 @@ module Negasonic
       def start_in(number)
         return @turns.start_in(number) if @pattern.equal?(@slots)
 
-        turn = @turns.starting_in(number).find { |one| steps_of(one, 0).any? { |step| step.plays?(@seed, one) } }
+        turn = @turns.starting_in(number).find { |one| steps_of(one, 0).any? { |step| step.plays?(@dice, one) } }
         (turn * @turns.every) - number if turn
       end
 
@@ -115,7 +116,7 @@ module Negasonic
       # The steps of a turn, where they are in the song.
       def steps_of(turn, delay)
         start = (turn * @turns.every) + delay
-        steps = place([Alternate.pick(@pattern, turn)]) { |step| step.plays?(@seed, turn) }
+        steps = place([Alternate.pick(@pattern, turn)]) { |step| step.plays?(@dice, turn) }
         steps.map { |step| step.with(turn: turn, position: start + step.position) }
       end
 

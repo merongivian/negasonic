@@ -3,16 +3,16 @@
 module Negasonic
   module DSL
     # Like Alternate, but in no order: choose(:c4, :e4) is one of them at random, each time that its cycle plays.
-    # In the same turn it always gives the same one, so that the punchcard can know it early.
     class Choose < Alternate
-      def initialize(choices)
-        super
-        @seed = rand
+      def initialize(choices, dice)
+        super(choices)
+        @dice = dice
       end
 
-      def pick(turn)
-        Alternate.pick(@choices.sample(random: Random.new([@seed, turn].hash)), turn)
-      end
+      def pick(turn) = Alternate.pick(@choices.sample(random: @dice.roll(turn)), turn)
+
+      # With dice of its own, because a song can play the same one in several places: [choose(:c4, :e4)] * 2
+      def map(&) = Choose.new(@choices.map(&), @dice.another)
     end
   end
 end

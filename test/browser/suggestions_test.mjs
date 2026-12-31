@@ -92,6 +92,10 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
+cases("freeze has options, and no notes", [
+  ["free|", ["freeze"]], ["freeze se|", ["seed"]], ["freeze(seed: 30, |", ["cycles"]], ["freeze seed: 30 do\n  play :c4, choo|", ["choose"]],
+]);
+
 cases("methods, after two letters", [
   ["wi|", ["with_synth", "with_fx"]],
   ["with_fx(:eq) { pl|", ["play"]],

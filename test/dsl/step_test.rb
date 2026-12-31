@@ -4,6 +4,8 @@ require "test_helper"
 
 # One note in the pattern of a cycle.
 class StepTest < Minitest::Test
+  DICE = Negasonic::DSL::Dice.new(nil)
+
   def step = Negasonic::DSL::Step.new(:a_synth, 0.5)
 
   def test_a_new_one_has_no_note_yet
@@ -27,16 +29,16 @@ class StepTest < Minitest::Test
   def test_it_plays_if_all_its_dice_say_so
     always = step.with_chance(1, 0)
 
-    assert always.plays?(1, 1)
-    refute always.with_chance(0, 0).plays?(1, 1)
-    assert always.plays?(1, 1), "the copy changed the first one"
+    assert always.plays?(DICE, 1)
+    refute always.with_chance(0, 0).plays?(DICE, 1)
+    assert always.plays?(DICE, 1), "the copy changed the first one"
   end
 
   def test_the_dice_fall_the_same_way_for_the_same_turn
     maybe = step.with_chance(0.5, 0)
-    turns = (0...100).map { |turn| maybe.plays?(1, turn) }
+    turns = (0...100).map { |turn| maybe.plays?(DICE, turn) }
 
-    assert_equal(turns, (0...100).map { |turn| maybe.plays?(1, turn) })
+    assert_equal(turns, (0...100).map { |turn| maybe.plays?(DICE, turn) })
     assert_equal [false, true], turns.uniq.sort_by(&:to_s)
   end
 end

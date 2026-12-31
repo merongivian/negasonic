@@ -12,18 +12,17 @@ module Negasonic
 
       def self.join(notes, more) = each_list(notes) { |first| each_list(more) { |last| first + last } }
 
-      def initialize(pattern, versions)
+      def initialize(pattern, versions, dice)
         super(versions)
         @pattern = pattern
-        @seed = rand
+        @dice = dice
       end
 
       def pick(turn)
-        luck = Random.new([@seed, turn].hash).rand
-        Alternate.pick(@choices[@pattern.version(turn, luck)], turn)
+        Alternate.pick(@choices[@pattern.version(turn, @dice.roll(turn).rand)], turn)
       end
 
-      def map(&) = Changed.new(@pattern, @choices.map(&))
+      def map(&) = Changed.new(@pattern, @choices.map(&), @dice)
     end
   end
 end

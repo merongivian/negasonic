@@ -175,6 +175,27 @@ what the line before it left. One can also go inside another, and then both have
 The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note. If
 the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
 
+`choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
+random melody that you like, put it in a `freeze`:
+
+```ruby
+freeze seed: 30 do
+  play choose(:c4, :e4, :g4), choose(:c4, :e4, :g4), maybe(:b4)
+end
+```
+
+| Option | What it does |
+| --- | --- |
+| `seed: 30` | The number of the melody. The same number always gives the same one, even after closing the page. Try others until you like one. Normally 1 |
+| `cycles: 4` | How many random cycles it makes before it repeats them. Normally 1, so all the cycles are the same |
+
+It freezes everything random in its block, also `shuffle`, `sample`, `rand` and the option `maybe` of a `cycle`, but not
+`humanize`. The rest goes on: an `alternate` in it still takes turns. `sometimes` decides once in each cycle if it plays,
+so with `cycles: 1` it always plays or never does. Give it more: `freeze seed: 30, cycles: 8 do`.
+
+A seed gives the same melody as long as the block has the same random things, in the same order. Like `with_fx`, it can
+go around lines, cycles and synths, and each line is still a part of its cycle.
+
 `play` takes three options:
 
 | Option | What it does |

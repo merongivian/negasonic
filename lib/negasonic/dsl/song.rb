@@ -16,8 +16,8 @@ module Negasonic
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
       # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
       # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
-      # a cycle can't go.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around)
+      # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -28,7 +28,7 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [])
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil)
         @scope = @scope.with(cycle: add_cycle)
       end
 
@@ -107,7 +107,7 @@ module Negasonic
           raise SongError, "cycle and with_synth can't go inside a pattern such as alternate. Put them around it"
         end
 
-        Cycle.new(around: @scope.around, **).tap { |cycle| @cycles << cycle }
+        Cycle.new(dice, around: @scope.around, **).tap { |cycle| @cycles << cycle }
       end
 
       # A picture of the cycle, if it asks for one.

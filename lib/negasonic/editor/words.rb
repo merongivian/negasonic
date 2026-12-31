@@ -15,6 +15,7 @@ module Negasonic
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
         sometimes: "plays everything in it, or nothing",
+        freeze: "keeps random notes the same: freeze(seed: 30)",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
         peek: "plays the next part in each cycle: peek(of: 4)",
@@ -62,8 +63,10 @@ module Negasonic
       SOMETIMES = { chance: "how often it plays, 0 to 1, normally 0.5" }.freeze
       PEEK = { of: "how many parts to cut it into", at: "only these: 1, [1, 3] or 1..3",
                parts: "how many at once" }.freeze
+      FREEZE = { seed: "a number for each melody: try others",
+                 cycles: "how many random cycles before it repeats, normally 1" }.freeze
       NOTE_OPTIONS = { steps: PER_CYCLE, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
-                       peek: PEEK,
+                       peek: PEEK, freeze: FREEZE,
                        scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
 
       def to_h

@@ -66,7 +66,7 @@ module Negasonic
         spread([maybe.note], start, length).map do |step|
           chance = maybe.chance_of(step, (step.position - start) / length)
           step = step.with(note: nil) if step.hold? && chance.zero?
-          step.with_chance(chance, start)
+          step.with_chance(chance, start, maybe.dice)
         end
       end
 

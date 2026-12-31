@@ -35,7 +35,7 @@ module Negasonic
 
         @changing = Changed.each_list(@changing) do |list|
           pattern = yield(list)
-          Changed.new(pattern, pattern.versions { |part| changed(part, song_block) })
+          Changed.new(pattern, pattern.versions { |part| changed(part, song_block) }, dice)
         end
       end
 

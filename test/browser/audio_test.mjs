@@ -56,6 +56,12 @@ test("ends notes", async () => {
   play(0.15); assert.ok(loudness(play(0.1)) > 0.01); play(0.2); assert.ok(loudness(play(0.2)) < 0.001);
 });
 
+// Reading a big song can take longer than the engine expects.
+test("a change that arrives late ends the notes that started after it", async () => {
+  const { play, send } = await start(); send(organ(1), note(0.1, { note: 49, off: 9 }), note(0.3, { note: 53, off: 9 })); play(0.4);
+  send({ do: "change", at: 0.2 }); play(0.1); assert.deepEqual(heard(play(0.4)), [true, false]);
+});
+
 // How loud one pitch is. These are the pitches of the organ's notes 49 and 53.
 const LOW = 523.25, HIGH = 659.26;
 function pitch(sound, frequency) {

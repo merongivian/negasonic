@@ -185,7 +185,10 @@ The changed notes fill the same time, so fewer notes are longer. A list inside, 
 the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
 
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
-random melody that you like, put it in a `freeze`:
+random melody that you like, give its `shuffle` a seed: `play scale(:a3, :major).shuffle(seed: 30)`. It's the same each time
+that the song loads, and another number is another melody. `sample(4, seed: 30)` and `rand(60..72, seed: 30)` work too.
+
+To keep everything random in some lines, put them in a `freeze`:
 
 ```ruby
 freeze seed: 30 do

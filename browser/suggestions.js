@@ -6,7 +6,8 @@ const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const CHANGES = ["every", "sometimes", "peek", "steps"], AFTER_CHANGE = new RegExp(`\\b(?:${CHANGES.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
-const CALLS = ["with_synth", "with_fx", "cycle", "freeze", ...TAKES_NOTES, "scale", "chord", "chord_degree"];
+const HAVE_SEED = ["freeze", "shuffle", "sample", "rand"];
+const CALLS = ["with_synth", "with_fx", "cycle", ...HAVE_SEED, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -84,7 +85,7 @@ function withoutColon(here, start, words, code) {
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
   if (AROUND_NOTES.includes(call) && words.note_options[call] && start.length > 1) return [...free(words.note_options[call]), ...plain(words.methods).filter(({ name }) => !words.note_options[call].some(option => option.name === name))];
   if (call === "cycle") return free(words.cycle_options);
-  if (call === "freeze") return free(words.note_options.freeze);
+  if (HAVE_SEED.includes(call)) return free(words.note_options[call]);
   if (call === "effect") return free(words.effect_options[names[0]]);
   if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);
   if (call === "fx list" && !start && !keys.length) return named(words.effects);

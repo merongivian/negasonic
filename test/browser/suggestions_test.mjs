@@ -98,6 +98,11 @@ cases("one after the other, in the block of a play", [
   ["[:c4].r|", ["reverse", "rotate"]],
 ]);
 
+cases("the seed of random methods", [
+  ["play scale(:c4, :major).shuffle(se|", ["seed"]], ["[:c4].sample(4, se|", ["seed"]], ["play rand(60..72, se|", ["seed"]],
+  ["play [:c4].shuffle, su|", ["sustain"]], ["play rand, su|", ["sustain"]], ["play [:c4].shuffle(seed: 3), su|", ["sustain"]],
+]);
+
 cases("freeze has options, and no notes", [
   ["free|", ["freeze"]], ["freeze se|", ["seed"]], ["freeze(seed: 30, |", ["cycles"]], ["freeze seed: 30 do\n  play :c4, choo|", ["choose"]],
 ]);
@@ -177,7 +182,7 @@ cases("nothing where it would get in the way", [
   ["# with_fx :re|", []], ["puts \"with_fx :re|", []], ["puts \"# with\"; with_fx :rev|", ["reverb"]],
   ["with_synth :nope, |", []],
   ["notes.wi|", []], ["wait..re|", []], ["x = wit|", ["with_synth", "with_fx"]],
-  ["with_fx :reverb, wet: rand(|", []],
+  ["with_fx :reverb, wet: rand(|", ["seed"]],
 ]);
 
 test("knows if a word needs finishing, because then Enter finishes it", () => {

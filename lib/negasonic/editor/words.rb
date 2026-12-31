@@ -16,6 +16,7 @@ module Negasonic
         every: "plays one time in 4: every(cycle: 4)",
         sometimes: "plays everything in it, or nothing",
         freeze: "keeps random notes the same: freeze(seed: 30)",
+        rand: "a random number: rand(60..72)",
         with_synth: "plays the notes inside it",
         with_fx: "an effect on the sound inside it",
         peek: "plays the next part in each cycle: peek(of: 4)",
@@ -44,13 +45,13 @@ module Negasonic
 
       LIST_METHODS = {
         reverse: "backwards",
-        shuffle: "in a random order",
+        shuffle: "in a random order: shuffle(seed: 30) keeps it",
         rotate: "starts from the second",
         take: "the first ones: take(3)",
         drop: "without the first ones: drop(3)",
         first: "the first one",
         last: "the last one",
-        sample: "one at random",
+        sample: "one at random: sample(seed: 30) keeps it",
         each: "does something with each one",
         map: "a list with each one changed"
       }.freeze
@@ -65,8 +66,9 @@ module Negasonic
                parts: "how many at once" }.freeze
       FREEZE = { seed: "a number for each melody: try others",
                  cycles: "how many random cycles before it repeats, normally 1" }.freeze
+      SEED = { seed: "a number for each result, the same each time: try others" }.freeze
       NOTE_OPTIONS = { steps: STEPS, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
-                       peek: PEEK, freeze: FREEZE,
+                       peek: PEEK, freeze: FREEZE, shuffle: SEED, sample: SEED, rand: SEED,
                        scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
 
       def to_h

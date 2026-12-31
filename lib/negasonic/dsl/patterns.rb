@@ -54,10 +54,18 @@ module Negasonic
           raise SongError, "freeze needs a block, and its options need their names, like " \
                            "freeze(seed: 30) { play choose(:c4, :e4) }"
         end
-        raise SongError, "seed must be a whole number, such as seed: 30" unless seed.is_a?(Integer)
+        Seeds.check(seed)
         raise SongError, "cycles must be a whole number, such as cycles: 4" unless cycles.is_a?(Integer) && cycles >= 1
 
         seeded(seed) { scoped(frozen: cycles, &) }
+      end
+
+      # Ruby's own, with a seed to get the same number each time that the song loads: rand(60..72, seed: 30)
+      def rand(*limits, seed: nil)
+        return super(*limits) unless seed
+
+        Seeds.check(seed)
+        seeded(seed) { super(*limits) }
       end
 
       private

@@ -37,6 +37,11 @@ module Negasonic
       end
       private_class_method :made_by
 
+      # The same notes, or all the lists that they can be, with one more of the song's calls behind them.
+      def self.called_by(call, notes)
+        Changed.each_list(notes) { |shares| shares.map { |share| share.change { |step| step.called_by(call) } } }
+      end
+
       # Cuts them into `count` lists that last the same.
       def self.cut(shares, count)
         part = Rational(sum(shares), count)
@@ -66,10 +71,13 @@ module Negasonic
       def +(other)
         raise SongError, ONLY_UP_OR_DOWN unless other.is_a?(Numeric)
 
-        Share.new(transpose(note, other), size)
+        change { |step| step.transpose(other) }
       end
 
       def -(other) = self + (other.is_a?(Numeric) ? -other : other)
+
+      # The same share, with each of its notes changed. A list or a pattern can have many.
+      def change(&) = Share.new(change_in(note, &), size)
 
       # What to play in a turn. See Alternate.
       def pick(turn) = Share.new(Alternate.pick(note, turn), size)
@@ -79,8 +87,8 @@ module Negasonic
 
       private
 
-      def transpose(notes, semitones)
-        notes.is_a?(Step) ? notes.transpose(semitones) : notes.map { |one| transpose(one, semitones) }
+      def change_in(notes, &)
+        notes.is_a?(Step) ? yield(notes) : notes.map { |one| change_in(one, &) }
       end
     end
   end

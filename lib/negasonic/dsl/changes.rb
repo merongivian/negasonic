@@ -28,34 +28,43 @@ module Negasonic
         @changing = outer
       end
 
-      # A pattern in the block of a play. Its block runs once for each list that the notes can be, always with the same
-      # random numbers, so that a sometimes doesn't depend on what the other patterns do.
+      # A pattern in the block of a play.
       def change(notes, song_block, &pattern)
-        check_finished
         check_no_notes(notes)
-        return chain(&pattern) unless song_block
+        call = Code::SongText.calls(:change, caller_locations).first
+        return unfinished(call, &pattern) unless song_block
 
+        change_with(pattern, call, song_block)
+      end
+
+      # The block runs once for each list that the notes can be, always with the same random numbers, so that a
+      # sometimes doesn't depend on what the other patterns do. The notes that it gives remember the song's `call`, so
+      # that the editor can light it up with them.
+      def change_with(pattern, call, song_block)
         own_dice = dice
         seed = rand(2**64)
         @changing = Changed.each_list(@changing) do |list|
           rule = pattern.call(list)
-          Changed.new(rule, rule.versions { |part| seeded(seed) { changed(part, song_block) } }, own_dice)
+          versions = rule.versions { |part| Share.called_by(call, seeded(seed) { changed(part, song_block) }) }
+          Changed.new(rule, versions, own_dice)
         end
       end
 
-      # Without a block, the next pattern after a dot can still have it. `@unfinished` is the mistake if it doesn't.
-      def chain(&)
-        @unfinished = SongError.new("In the block of a play, every, sometimes, peek and steps need a block of their " \
-                                    "own, such as every(cycle: 4) { it.reverse }")
-        @unfinished.set_backtrace(caller)
-        Chain.new(self) do |song_block|
-          @unfinished = nil
-          change([], song_block, &)
+      # Without a block, the next pattern after a dot can still have it. `@missing_blocks` are the mistakes to show for
+      # those that never get it.
+      def unfinished(call, &pattern)
+        mistake = SongError.new("In the block of a play, every, sometimes, peek and steps need a block of their own, " \
+                                "such as every(cycle: 4) { it.reverse }")
+        mistake.set_backtrace(caller)
+        (@missing_blocks ||= []) << mistake
+        UnfinishedChange.new(self) do |song_block|
+          @missing_blocks.delete(mistake)
+          change_with(pattern, call, song_block)
         end
       end
 
       def check_finished
-        raise @unfinished if @unfinished
+        raise @missing_blocks.first if @missing_blocks&.any?
       end
 
       def check_no_notes(notes)

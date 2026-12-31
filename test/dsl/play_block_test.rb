@@ -90,19 +90,19 @@ class PlayBlockTest < Minitest::Test
       "every(cycle: 2)\n.sometimes(chance: 0.6)\n.peek(of: 2) { it.reverse }" =>
         "every(cycle: 2) { sometimes(chance: 0.6) { peek(of: 2) { it.reverse } } }",
       "peek(of: 2).every(cycle: 3) { peek(at: 1, of: 2) { it * 3 } }" =>
-        "peek(of: 2) { every(cycle: 3) { peek(at: 1, of: 2) { it * 3 } } }" }.each do |chained, nested|
-      songs = [chained, nested].map { |block| "freeze(cycles: 9) { play(60, 62, 64, 67) {\n#{block}\n} }" }
+        "peek(of: 2) { every(cycle: 3) { peek(at: 1, of: 2) { it * 3 } } }" }.each do |dotted, nested|
+      songs = [dotted, nested].map { |block| "freeze(cycles: 9) { play(60, 62, 64, 67) {\n#{block}\n} }" }
 
-      assert_equal(*songs.map { |song| notes(song, cycles: 9) }, chained)
+      assert_equal(*songs.map { |song| notes(song, cycles: 9) }, dotted)
     end
   end
 
-  def test_a_chain_changes_what_the_line_before_it_left
+  def test_two_in_one_line_change_what_the_line_before_left
     assert_equal [[44, 41, 37, 39], SAME],
                  bars("every(cycle: 2) { it.reverse }\nevery(cycle: 2).peek(at: 2, of: 2) { it.reverse }", 2)
   end
 
-  def test_a_chain_without_a_block
+  def test_one_after_the_other_without_a_block
     ["every(cycle: 4).peek(of: 2)", "every(cycle: 4)\nsometimes { it.reverse }",
      "sometimes.every(cycle: 4).steps"].each do |wrong|
       result = error_from("play 60, 62 do\n#{wrong}\nend")
@@ -172,6 +172,51 @@ class PlayBlockTest < Minitest::Test
 
     assert_includes texts.values_at(*first), "64"
     assert_includes texts.values_at(*second), "60"
+  end
+
+  # The pieces of the block that light up with each note, by cycle.
+  def lit(block, cycles)
+    @engine = nil
+    code = "play 60, 62, 64, 67 do\n#{block}\nend"
+    result = run!(code)
+    pieces = pieces_in(code.lines, result[:places])
+    (0...cycles).map do |cycle|
+      written(result[:startsAt] + (cycle * CYCLE)).map { |places| pieces.values_at(*places).compact.sort }
+    end
+  end
+
+  # Without those of the play, which are in the first line and the last.
+  def pieces_in(lines, places)
+    places.map { |(line, from), (_, to)| lines[line][from...to] if line.between?(1, lines.size - 2) }
+  end
+
+  def written(start) = engine.tick(start - 0.4).filter_map { |message| message[:written] }
+
+  def test_a_change_lights_up_with_the_notes_that_it_changes
+    every = ["every(cycle: 2)", "{", "}"].sort
+    peek = ["peek(at: 2, of: 2)", "{", "}"].sort
+
+    assert_equal [[every] * 4, [[]] * 4, [every] * 4], lit("every(cycle: 2) { it.reverse }", 3)
+    assert_equal [[[], [], peek, peek]], lit("peek(at: 2, of: 2) { it.reverse }", 1)
+    assert_equal [[[]] * 4], lit("sometimes(chance: 0) { it.reverse }", 1)
+    assert_equal [[["sometimes(chance: 1)", "{", "}"].sort] * 4], lit("sometimes(chance: 1) { it.reverse }", 1)
+  end
+
+  def test_changes_that_follow_each_other_light_up_too
+    around = [".sometimes(chance: 1)", "every(cycle: 2)"]
+    changed = [".peek(at: 2, of: 2)", *around, "{", "}"]
+
+    assert_equal [[around, around, changed, changed], [[]] * 4],
+                 lit("every(cycle: 2).sometimes(chance: 1).peek(at: 2, of: 2) { it.reverse }", 2)
+  end
+
+  def test_two_lines_that_change_the_same_notes_light_up_together
+    first, second = lit("every(cycle: 2) { it.reverse }\npeek(at: 1, of: 2) { it.reverse }", 2)
+
+    assert_equal ["every(cycle: 2)", "peek(at: 1, of: 2)", "{", "{", "}", "}"], first.first
+    assert_equal ["every(cycle: 2)", "{", "}"], first.last
+    assert_equal ["peek(at: 1, of: 2)", "{", "}"], second.first
+    assert_empty second.last
   end
 
   def test_notes_that_cannot_be_cut

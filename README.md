@@ -168,6 +168,8 @@ what the line before it left. One can also follow another, and then both have to
 `steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can follow the
 others too: `steps(of: 3).every(cycle: 4) { |notes| notes.reverse }`.
 
+Each one lights up in yellow while the notes that it changes play.
+
 | In the block | What it does |
 | --- | --- |
 | `notes.reverse` | Plays them backwards |

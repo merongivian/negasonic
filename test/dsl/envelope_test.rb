@@ -27,8 +27,9 @@ class EnvelopeTest < Minitest::Test
     SONG
   end
 
+  # These are the normal ones of the generator.
   def test_a_cycle_inside_another_has_its_own
-    assert_equal [[0, 0]], envelopes("with_synth(:generator) { cycle(attack: 9) { cycle { play 60 } } }")
+    assert_equal [[0, 5]], envelopes("with_synth(:generator) { cycle(attack: 9) { cycle { play 60 } } }")
   end
 
   def test_it_goes_through_the_same_effects

@@ -11,6 +11,9 @@ const EXTRAS = {
   "Analog generator": "note_offset: -23",
   "FM": "note_offset: 1, envelope: :c", "FMX": "note_offset: -11, envelope: :op5", "Generator": "note_offset: -23", "SpectraVoice": "note_offset: -7",
 };
+// Normal values that aren't SunVox's. With a release of 0, the Generator cuts the wave at the end of each note, which clicks.
+// Measured in all the synths: the others fade by themselves. 5 takes 20 ms.
+const NORMAL = { "Generator": { release: 5 } };
 // SunVox's own names for the values of a setting, as a song can write them: "LP 12dB" is lp_12db, "12dB" is db12.
 function valueNames(text) {
   const plain = s => s.replace(/([A-Z]{2})([a-z])|([a-z])([A-Z]{2})/g, "$1$3_$2$4").toLowerCase().replace(/^-/, "minus_").replace(".", "").replace(/\+$/, "_plus").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d+)([a-z]*)$/, (_, n, unit) => (unit || "hz") + n).replace(/_(\d+)$/, "$1");
@@ -50,7 +53,7 @@ SunVoxLib({ wasmBinary: fs.readFileSync(path.join(js, "sunvox.wasm")), print() {
     for (let i = 0; i < l._sv_get_number_of_module_ctls(0, m); i++) {
       let n = snake(l.UTF8ToString(l._sv_get_module_ctl_name(0, m, i))); seen[n] = (seen[n] || 0) + 1; if (seen[n] > 1) n += seen[n];
       const [min, max, normal] = [l._sv_get_module_ctl_min, l._sv_get_module_ctl_max, l._sv_get_module_ctl_value].map(f => number(f(0, m, i, 2)));
-      ctls.push(withNames(`Control.new(:${n}, ${i}, ${min}..${max}, ${normal}`, names(before, m, i)));
+      ctls.push(withNames(`Control.new(:${n}, ${i}, ${min}..${max}, ${NORMAL[type]?.[n] ?? normal}`, names(before, m, i)));
     }
     const extras = EXTRAS[type] ? `,\n        ${EXTRAS[type]}` : "";
     return `      ${type === "DrumSynth" ? "DrumSynth" : ruby}.new(

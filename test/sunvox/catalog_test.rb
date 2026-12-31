@@ -89,6 +89,13 @@ class CatalogTest < Minitest::Test
     assert_equal [25, 46, 30], [drums.sunvox_note(:kick), drums.sunvox_note(:snare), drums.sunvox_note(30)]
   end
 
+  # SunVox's own is 0, which cuts the wave at the end of each note, and that clicks.
+  def test_the_generator_ends_its_notes_without_a_click
+    release = SYNTHS.fetch(:generator).controls.fetch(:release)
+
+    assert_equal [5, 0], [release.default, release.check(0)]
+  end
+
   def test_a_device_is_a_unit_with_settings
     device = EFFECTS.fetch(:reverb).with({ wet: 80 })
 

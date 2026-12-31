@@ -249,7 +249,7 @@ module Negasonic
           Control.new(:waveform, 1, 0..8, 0, %i[triangle saw square noise drawn sin hsin asin psin]),
           Control.new(:panning, 2, -128..128, 0),
           Control.new(:attack, 3, 0..512, 0),
-          Control.new(:release, 4, 0..512, 0),
+          Control.new(:release, 4, 0..512, 5),
           Control.new(:polyphony, 5, 1..16, 8),
           Control.new(:mode, 6, 0..1, 1, %i[stereo mono]),
           Control.new(:sustain, 7, 0..1, 1, %i[off on]),

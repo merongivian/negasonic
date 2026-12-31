@@ -27,12 +27,15 @@ module Negasonic
         @changing = outer
       end
 
-      # A pattern in the block of a play.
+      # A pattern in the block of a play. Its block runs once for each list that the notes can be, always with the same
+      # random numbers, so that a sometimes doesn't depend on what the other patterns do.
       def change(notes, song_block)
         check_change(notes, song_block)
+        own_dice = dice
+        seed = rand(2**64)
         @changing = Changed.each_list(@changing) do |list|
           pattern = yield(list)
-          Changed.new(pattern, pattern.versions { |part| changed(part, song_block) }, dice)
+          Changed.new(pattern, pattern.versions { |part| seeded(seed) { changed(part, song_block) } }, own_dice)
         end
       end
 

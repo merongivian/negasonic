@@ -186,6 +186,30 @@ class PlayBlockTest < Minitest::Test
     assert_equal(higher, normal.map { |note| note + 12 })
   end
 
+  # In which cycles the notes went up, as true or false.
+  def went_up(block, options)
+    code = "freeze(#{options}) do\nplay 60, 62, 64, 67 do\n#{block}\nend\nend"
+    notes(code, cycles: 16).group_by { |at, _| at.floor }.values.map { |bar| bar.map(&:last).max > 44 }
+  end
+
+  # Like in Strudel: every(4, rev) before a someCyclesBy doesn't change its cycles.
+  def test_sometimes_falls_the_same_way_whatever_the_other_lines_do
+    up = "sometimes { it.map { |note| note + 12 } }"
+    ["every(cycle: 4) { it.reverse }\n#{up}", "every(cycle: 3) { it.rotate }\nevery(cycle: 4) { it.reverse }\n#{up}",
+     "every(cycle: 4) { it.reverse }\npeek(at: 1..2, of: 2) { #{up} }",
+     "peek(of: 2) { #{up} }", "steps(of: 3) { #{up} }"].each do |block|
+      (1..8).each { |seed| assert_equal 1, went_up(block, "seed: #{seed}").uniq.size, block }
+    end
+    assert_equal went_up(up, "seed: 3, cycles: 16"),
+                 went_up("#{up}\nevery(cycle: 4) { it.reverse }", "seed: 3, cycles: 16")
+  end
+
+  def test_two_sometimes_have_dice_of_their_own
+    up, back = ["{ it.map { |note| note + 12 } }", "{ it.reverse }"].map { |change| "sometimes #{change}" }
+
+    assert_equal 4, bars("#{up}\n#{back}", 100).uniq.size
+  end
+
   def test_rests_holds_and_drums_stay
     assert_equal [[0, 49], [0.75, 53]], one_bar(HIGHER, notes: ":c4, :h, :r, :e4")
     assert_equal pitches("with_synth(:drums) { play :kick, :snare }"),

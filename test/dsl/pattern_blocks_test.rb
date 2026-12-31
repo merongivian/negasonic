@@ -23,7 +23,7 @@ class PatternBlocksTest < Minitest::Test
   def test_every_pattern_takes_a_block
     assert_same_song "play choose([60, 64], 67)", "choose { play 60, 64; play 67 }"
     assert_same_song "play stack(60, [64, 67])", "stack { play 60; play 64, 67 }"
-    assert_same_song "play steps(60, 64, 67, per_cycle: 2)", "steps(per_cycle: 2) { play 60; play 64; play 67 }"
+    assert_same_song "play steps(60, 64, 67, of: 2)", "steps(of: 2) { play 60; play 64; play 67 }"
     assert_same_song "play maybe(60, [64, 67], chance: 0.4)", "maybe(chance: 0.4) { play 60; play 64, 67 }"
   end
 

@@ -74,8 +74,8 @@ class MaybeTest < Minitest::Test
   end
 
   def test_each_time_in_the_same_cycle_has_its_own_chance
-    assert_includes 50..150, notes("play steps(maybe([60, 64]), per_cycle: 200)").size / 2
-    assert_equal [[37], [37, 37]], bars("play steps(maybe(60), per_cycle: 2)").uniq.sort
+    assert_includes 50..150, notes("play steps(maybe([60, 64]), of: 200)").size / 2
+    assert_equal [[37], [37, 37]], bars("play steps(maybe(60), of: 2)").uniq.sort
   end
 
   def test_with_alternate

@@ -16,10 +16,10 @@ module Negasonic
       # Its notes at the same time: stack(:c4, :e4, :g4)
       def stack(*notes, &block) = pattern(notes, block) { |lines| Stack.new(lines) }
 
-      # The next notes in each cycle, normally 4: steps(:c4, :e4, :g4, per_cycle: 2) takes turns with [:c4, :e4],
+      # The next notes in each cycle, normally 4: steps(:c4, :e4, :g4, of: 2) takes turns with [:c4, :e4],
       # [:g4, :c4] and [:e4, :g4]
-      def steps(*notes, per_cycle: Song::BEATS_PER_CYCLE, &block)
-        pattern(notes, block) { |lines| Alternate.new(lines.cycle.each_slice(per_cycle).first(lines.size)) }
+      def steps(*notes, of: Song::BEATS_PER_CYCLE, &block)
+        pattern(notes, block) { |lines| Alternate.new(lines.cycle.each_slice(of).first(lines.size)) }
       end
 
       # Notes that play only some of the times. Each one has its own chance: maybe(:hat, :snare, chance: 0.8)

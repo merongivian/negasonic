@@ -36,7 +36,7 @@ with_fx :eq, compressor: { volume: 333 } do
     end
 
     # steps: a pattern of 3 that doesn't fit in the cycle. The next cycle carries on where it stopped.
-    cycle(maybe: 0.5) { play steps(:hat, :rest, :rest, per_cycle: 16) }
+    cycle(maybe: 0.5) { play steps(:hat, :rest, :rest, of: 16) }
 
     # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
     # maybe can also be for one note: the second tom plays half of the times.

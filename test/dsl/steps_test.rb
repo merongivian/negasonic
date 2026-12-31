@@ -17,12 +17,12 @@ class StepsTest < Minitest::Test
   end
 
   def test_how_many_in_each_bar
-    assert_equal [[37, 41], [44, 37], [41, 44]], bars("play steps(:c4, :e4, :g4, per_cycle: 2)", 3)
-    assert_equal [[37, 41, 44, 37, 41, 44, 37, 41]], bars("play steps(:c4, :e4, :g4, per_cycle: 8)", 1)
+    assert_equal [[37, 41], [44, 37], [41, 44]], bars("play steps(:c4, :e4, :g4, of: 2)", 3)
+    assert_equal [[37, 41, 44, 37, 41, 44, 37, 41]], bars("play steps(:c4, :e4, :g4, of: 8)", 1)
   end
 
   def test_a_whole_scale
-    assert_equal [[37, 39, 41, 42, 44], [46, 48, 49, 37, 39]], bars("play steps(*scale(60, :major), per_cycle: 5)", 2)
+    assert_equal [[37, 39, 41, 42, 44], [46, 48, 49, 37, 39]], bars("play steps(*scale(60, :major), of: 5)", 2)
   end
 
   def test_a_number_without_a_name_is_a_note
@@ -38,16 +38,16 @@ class StepsTest < Minitest::Test
 
   def test_it_takes_the_time_of_one_note
     assert_equal [[0, 37], [0.5, 41], [0.75, 44], [1, 37], [1.5, 41], [1.75, 44]],
-                 notes("play 60, steps(64, 67, per_cycle: 2)", cycles: 2)
+                 notes("play 60, steps(64, 67, of: 2)", cycles: 2)
   end
 
   def test_what_it_can_hold
-    assert_equal [[37, 41], [37], [41]], bars("play steps(60, [64, :rest], :rest, per_cycle: 2)", 3)
-    assert_equal [[37, 41], [37, 41], [37, 44], [37, 44]], bars("play steps(60, alternate(64, 67), per_cycle: 2)", 4)
+    assert_equal [[37, 41], [37], [41]], bars("play steps(60, [64, :rest], :rest, of: 2)", 3)
+    assert_equal [[37, 41], [37, 41], [37, 44], [37, 44]], bars("play steps(60, alternate(64, 67), of: 2)", 4)
     assert_equal [[37, 39, 41, 42], [44, 46, 48, 49]], bars("play steps(*scale(60, :major))", 2)
   end
 
   def test_it_needs_a_note
-    assert_equal "alternate needs at least one note", error_from("play steps(per_cycle: 4)")[:error]
+    assert_equal "alternate needs at least one note", error_from("play steps(of: 4)")[:error]
   end
 end

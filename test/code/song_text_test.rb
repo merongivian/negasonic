@@ -49,7 +49,7 @@ class SongTextTest < Minitest::Test
 
   def test_steps
     assert_equal([["play", "60", "steps("], ["play", "64", "steps("], ["play", "60", "steps("]],
-                 written("play steps(60, 64, per_cycle: 3)"))
+                 written("play steps(60, 64, of: 3)"))
     assert_equal(%w[60 64 60 64], written("play steps(60, 64)").map { |places| places[1] })
   end
 

@@ -54,7 +54,7 @@ class StackTest < Minitest::Test
     assert_equal [[0, 37], [0, 41], [1, 44], [1, 48]],
                  notes("play alternate(stack(60, 64), stack(67, 71))", cycles: 2)
     assert_equal [[0, 37], [0, 41], [1, 37], [1, 44]], notes("play stack(60, alternate(64, 67))", cycles: 2)
-    assert_equal [[0, 37], [0, 41], [0.5, 44]], notes("play steps(stack(60, 64), 67, per_cycle: 2)")
+    assert_equal [[0, 37], [0, 41], [0.5, 44]], notes("play steps(stack(60, 64), 67, of: 2)")
     assert_equal [[37, 41], [44]], bars("play choose(stack(60, 64), 67)").uniq.sort
     assert_equal [[0, 37], [0, 41]], notes("play stack(stack(60, 64))")
   end

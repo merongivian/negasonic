@@ -2,10 +2,11 @@
 
 module Negasonic
   module DSL
-    # A change in the block of a play that still needs its block. Only another change can follow it, and goes inside it:
-    # every(cycle: 4).peek(at: 3, of: 3) { it.reverse } is every(cycle: 4) { peek(at: 3, of: 3) { it.reverse } }
+    # An every, sometimes, peek or steps that still needs its block. Only another one can follow it, and goes inside it:
+    # every(cycle: 4).sometimes { play :c4 } is every(cycle: 4) { sometimes { play :c4 } }
+    # In the block of a play: every(cycle: 4).peek(at: 3, of: 3) { it.reverse }
     class UnfinishedChange
-      # `change` makes the change, once it has the block.
+      # `change` does what it's for, once it has the block.
       def initialize(song, &change)
         @song = song
         @change = change

@@ -16,8 +16,9 @@ module Negasonic
       # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
       # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
       # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
-      # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen)
+      # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one. `followed` are the
+      # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -28,7 +29,7 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil)
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil, [])
         @scope = @scope.with(cycle: add_cycle)
       end
 
@@ -77,8 +78,9 @@ module Negasonic
       # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
       # Its block can change them. See Changes.
       def play(*notes, sustain: nil, attack: nil, release: nil, &block)
+        check_finished
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
-        calls = Code::SongText.calls(:play, caller_locations)
+        calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
         line = changed(Share.each_of(line), block) if block
         add line
@@ -104,7 +106,9 @@ module Negasonic
       def add_cycle(**)
         check_not_changing
         unless @scope.around
-          raise SongError, "cycle and with_synth can't go inside a pattern such as alternate. Put them around it"
+          raise SongError, "A cycle or with_synth can't go inside alternate, choose, stack, steps or maybe, because " \
+                           "it has a time of its own. Put it before or after them. Or write its notes in one line, " \
+                           "with a list for those that share a part: play :c4, [:e4, :g4]"
         end
 
         Cycle.new(dice, around: @scope.around, **).tap { |cycle| @cycles << cycle }

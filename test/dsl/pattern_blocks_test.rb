@@ -71,13 +71,20 @@ class PatternBlocksTest < Minitest::Test
     assert_equal [[0, 37]], notes("play 60")
   end
 
+  def test_a_cycle_or_a_synth_inside
+    %w[alternate choose stack steps maybe].product(["cycle", "with_synth(:fm)"]) do |pattern, inside|
+      result = error_from("#{pattern} do\nplay 60\n#{inside} { play 60 }\nend")
+
+      assert_equal "A cycle or with_synth can't go inside alternate, choose, stack, steps or maybe, because it has a " \
+                   "time of its own. Put it before or after them. Or write its notes in one line, with a list for " \
+                   "those that share a part: play :c4, [:e4, :g4]", result[:error]
+      assert_equal 3, result[:line]
+    end
+  end
+
   def test_mistakes
     assert_equal "alternate needs at least one note", error_from("alternate { }")[:error]
     assert_equal "Give the notes in brackets or in a block, but not both", error_from("choose(60) { play 64 }")[:error]
-    ["cycle { play 60 }", "with_synth(:fm) { play 60 }"].each do |code|
-      assert_equal "cycle and with_synth can't go inside a pattern such as alternate. Put them around it",
-                   error_from("alternate { #{code} }")[:error]
-    end
     assert_equal "A pattern with a block goes on a line of its own, without play",
                  error_from("play 60, alternate { play 64 }")[:error]
   end

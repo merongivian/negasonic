@@ -150,6 +150,14 @@ end
 Each cycle in it counts its own times, and has its own chance. The second one here lasts 2 bars, so it plays every 8 bars.
 Lines without a cycle of their own are one part of the cycle around the block.
 
+When one goes directly inside another, they can follow each other. This plays by chance, in one of each 4 cycles:
+
+```ruby
+every(cycle: 4).sometimes(chance: 0.5) do
+  play :c4, :e4
+end
+```
+
 `play` can take a block too, that changes its notes. In it, `every`, `sometimes` and `peek` say when and where, and a
 block with `|notes|` says how, with what Ruby's lists can do:
 

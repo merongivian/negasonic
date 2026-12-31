@@ -21,6 +21,7 @@ module Negasonic
       def steps(*notes, of: Song::BEATS_PER_CYCLE, &block)
         raise SongError, "of must be a whole number, such as of: 4" unless of.is_a?(Integer) && of >= 1
         return change(notes, block) { |list| Alternate.new(Share.steps(list, of)) } if @changing
+        return unfinished_pattern { |later| steps(of: of, &later) } if notes.empty? && !block
 
         pattern(notes, block) { |lines| Alternate.new(lines.cycle.each_slice(of).first(lines.size)) }
       end
@@ -108,6 +109,7 @@ module Negasonic
       # it isn't a line itself.
       def whole(notes, song_block, &change)
         return change(notes, song_block, &change) if @changing
+        return unfinished_pattern { |later| whole(notes, later, &change) } if notes.empty? && !song_block
 
         check_whole(notes, song_block)
         return yield(notes) unless song_block
@@ -116,9 +118,16 @@ module Negasonic
         add(yield(lines)) if lines.any?
       end
 
-      def check_whole(notes, song_block)
-        raise SongError, "Give the notes in brackets or in a block" if notes.empty? && !song_block
+      # The next one after a dot can still have the block: every(cycle: 4).sometimes { play :c4 }
+      # The notes in it remember the song's call, so that the editor can light it up with them.
+      def unfinished_pattern
+        call = Code::SongText.calls(:unfinished_pattern, caller_locations).first
+        unfinished("Give the notes in brackets or in a block") do |song_block|
+          scoped(followed: [*@scope.followed, call]) { yield song_block }
+        end
+      end
 
+      def check_whole(notes, song_block)
         if notes.any? && song_block
           raise SongError, "Give the notes in brackets or in a block, but not both. " \
                            "An option needs its name, such as cycle: 4"

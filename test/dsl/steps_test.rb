@@ -55,6 +55,6 @@ class StepsTest < Minitest::Test
   end
 
   def test_it_needs_a_note
-    assert_equal "alternate needs at least one note", error_from("play steps(of: 4)")[:error]
+    assert_equal "Give the notes in brackets or in a block", error_from("play steps(of: 4)")[:error]
   end
 end

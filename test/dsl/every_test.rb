@@ -143,7 +143,7 @@ class EveryTest < Minitest::Test
   def test_a_cycle_still_cannot_go_inside_an_alternate
     ["alternate { every(cycle: 2) { cycle { play 60 } } }",
      "every(cycle: 2) { alternate { cycle { play 60 } } }"].each do |code|
-      assert_match(/can't go inside a pattern/, error_from(code)[:error])
+      assert_match(/can't go inside alternate/, error_from(code)[:error])
     end
   end
 end

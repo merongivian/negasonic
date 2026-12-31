@@ -26,6 +26,7 @@ module Negasonic
       def run(code)
         song = DSL::Song.new
         watch { song.instance_eval(code, "song", 1) }
+        song.check_finished
         song
       rescue SystemExit => e
         raise SongError, "A song can't use exit. Press Stop to end it.", e.backtrace

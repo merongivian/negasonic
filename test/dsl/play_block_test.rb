@@ -305,11 +305,12 @@ class PlayBlockTest < Minitest::Test
     assert_match(/into Integer/, error_from("play(60, 62) { |notes| notes.take(:c4) }")[:error])
   end
 
-  def test_moving_the_list_instead_of_its_notes
-    ["notes + 12", "notes - 12"].each do |wrong|
-      assert_equal "This is the whole list. To move each of its notes: { |notes| notes.map { it + 12 } }",
-                   error_from("play(60, 62) { every(cycle: 4) { |notes| #{wrong} } }")[:error], wrong
+  def test_moving_all_the_notes
+    { "it + 12" => "it.map { |note| note + 12 }", "it - 12" => "it.map { |note| note - 12 }",
+      "it.reverse + 12" => "it.map { |note| note + 12 }.reverse" }.each do |short, long|
+      assert_equal one_bar("peek(at: 2, of: 2) { #{long} }"), one_bar("peek(at: 2, of: 2) { #{short} }"), short
     end
+    assert_equal [*SAME, *BACK], one_bar("every(cycle: 1) { it + it.reverse }").map(&:last)
   end
 
   def test_other_mistakes_keep_the_words_of_ruby

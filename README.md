@@ -79,6 +79,7 @@ play :c4, maybe(:e4) # e4 plays half of the times. maybe(:e4, chance: 0.8) plays
 play :c4, every(:e4, :g4, cycle: 4) # e4 g4 play in the first of each 4 cycles, and are silent in the others
 play scale(:c, :major)
 play chord(:d, :minor)
+play scale(:c, :major) + 12 # an octave higher. - 12 is an octave lower, and any list of notes can do it
 play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
 ```
 
@@ -177,7 +178,7 @@ Each one lights up in yellow while the notes that it changes play.
 | `notes.shuffle` | Another order, at random. It stays until the song reloads |
 | `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
 | `notes * 2` | Plays all of them twice |
-| `notes.map { it + 12 }` | Plays them an octave higher, because each step is a semitone. `it - 12` is an octave lower |
+| `notes + 12` | Plays them an octave higher, because each step is a semitone. `notes - 12` is an octave lower |
 | `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |
 
 The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note, and

@@ -30,10 +30,6 @@ module Negasonic
         block.call(shares)
       rescue NoMethodError => e
         e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
-      rescue TypeError => e
-        raise unless e.message.end_with?("into Array")
-
-        raise SongError, "This is the whole list. To move each of its notes: { |notes| notes.map { it + 12 } }"
       end
       private_class_method :made_by
 

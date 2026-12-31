@@ -5,7 +5,12 @@ module Negasonic
     # Lists of notes to play: play scale(:c, :major)
     # The notes come from the Sonic Pi code in notes/, and know which call made them.
     module Scales
-      def scale(...) = generate(:scale, caller_locations, ...)
+      def scale(...)
+        notes = generate(:scale, caller_locations, ...)
+        key = Key.from(notes)
+        notes.map { |note| Code::WrittenNote.new(note, [], key) }
+      end
+
       def chord(...) = generate(:chord, caller_locations, ...)
       def chord_degree(...) = generate(:chord_degree, caller_locations, ...)
 

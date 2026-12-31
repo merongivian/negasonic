@@ -5,9 +5,10 @@ module Negasonic
     # A note in the pattern of a Cycle, the synth that plays it, and the song's code that led to it. Position and
     # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
     # `turn` counts the times that its cycle has played. `ends` is where its time ends, even if it sounds for less.
+    # `key` is that of a note from a scale.
     # A step never changes: `with` makes another one.
     class Step
-      attr_reader :synth, :length, :position, :note, :calls, :turn, :ends
+      attr_reader :synth, :length, :position, :note, :key, :calls, :turn, :ends
 
       def initialize(synth, length)
         @synth = synth
@@ -26,7 +27,18 @@ module Negasonic
       def sounds? = note && !hold?
 
       # Rests and holds stay as they are.
-      def transpose(semitones) = sounds? ? with(note: synth.transpose(note, semitones)) : self
+      def transpose(semitones)
+        sounds? ? with(note: synth.transpose(note, semitones), key: key && (key + semitones)) : self
+      end
+
+      # Some places higher in a scale, or in its own. Drums have no pitch.
+      def up(places, scale)
+        pitch = synth.pitch(note) if sounds?
+        return self unless pitch
+
+        scale ||= key
+        with(note: synth.transpose(note, Key.move(scale, pitch, places) - pitch), key: scale)
+      end
 
       # The same step, with one more of the song's calls that led to it.
       def called_by(call) = with(calls: [*calls, call])
@@ -55,7 +67,7 @@ module Negasonic
 
       private
 
-      attr_writer :length, :position, :note, :calls, :turn, :ends, :chances
+      attr_writer :length, :position, :note, :key, :calls, :turn, :ends, :chances
     end
   end
 end

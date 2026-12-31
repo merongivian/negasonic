@@ -107,6 +107,10 @@ cases("the seed of random methods", [
   ["play [:c4].shuffle, su|", ["sustain"]], ["play rand, su|", ["sustain"]], ["play [:c4].shuffle(seed: 3), su|", ["sustain"]],
 ]);
 
+cases("the scale of up and down", [
+  ["play [:c4].up(1, sc|", ["scale"]], ["play scale(:c4, :major).down(2, s|", ["scale"]], ["play scale(:c4, :major).up(1), su|", ["sustain"]], ["play scale(:c4, :major).u|", ["up"]],
+]);
+
 cases("freeze has options, and no notes", [
   ["free|", ["freeze"]], ["freeze se|", ["seed"]], ["freeze(seed: 30, |", ["cycles"]], ["freeze seed: 30 do\n  play :c4, choo|", ["choose"]],
 ]);

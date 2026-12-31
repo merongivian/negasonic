@@ -2,29 +2,46 @@
 
 module Negasonic
   module DSL
-    # Lets a list of notes move up and down, in semitones: scale(:a3, :major) + 12 is an octave higher.
-    # Adding another list still joins them.
+    # Lets a list of notes move up and down: scale(:a3, :major) + 12 is 12 semitones higher, and
+    # scale(:a3, :major).up(2) is two places higher in the scale. Adding another list still joins them.
     module Transpose
-      def +(other) = other.is_a?(Numeric) ? map { |note| Transpose.move(note, other) } : super
+      def +(other) = other.is_a?(Numeric) ? map { |note| Transpose.change(note) { |one| one + other } } : super
       def -(other) = other.is_a?(Numeric) ? self + -other : super
 
-      # Rests, holds and drums have no pitch, so they stay.
-      def self.move(note, semitones)
+      def up(places, scale: nil)
+        key = Key.from(scale)
+        map { |note| Transpose.change(note) { |one| Transpose.up(one, places, key) } }
+      end
+
+      def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
+
+      # Gives the block each note with a pitch. Rests, holds and drums have none, so they stay.
+      def self.change(note, &)
         case note
-        when *Cycle::RESTS then note
-        when Code::WrittenNote then Code::WrittenNote.new(move(Code::WrittenNote.plain(note), semitones), note.code)
-        when Alternate, Maybe then note.map { |one| move(one, semitones) }
-        when Symbol, String then move_name(note, semitones)
-        else note + semitones
+        when Array, Alternate, Maybe then note.map { |one| change(one, &) }
+        when Code::WrittenNote then change_written(note, &)
+        when Share then yield note
+        else Key.pitch(note)&.then(&) || note
         end
       end
 
-      def self.move_name(name, semitones)
-        NotesGeneration::Note.resolve_midi_note(name) + semitones
-      rescue NotesGeneration::Note::InvalidNoteError
-        name
+      # It knows its place in the code, and its key.
+      def self.change_written(note)
+        pitch = Key.pitch(Code::WrittenNote.plain(note))
+        pitch ? yield(Code::WrittenNote.new(pitch, note.code, note.key)) : note
       end
-      private_class_method :move_name
+      private_class_method :change_written
+
+      # In the block of a play they are Shares, which can have many notes.
+      def self.up(note, places, key)
+        return note.up(places, scale: key) if note.is_a?(Share)
+
+        key ||= Code::WrittenNote.key(note)
+        Code::WrittenNote.new(Key.move(key, Code::WrittenNote.plain(note), places), Code::WrittenNote.code(note), key)
+      end
+
+      # What isn't a number stays, and `up` says that it's wrong.
+      def self.opposite(places) = places.is_a?(Numeric) ? -places : places
 
       Array.prepend(self)
     end

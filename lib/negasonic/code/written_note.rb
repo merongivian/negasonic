@@ -26,19 +26,27 @@ module Negasonic
         end
       end
 
-      # What SongText needs to find each piece.
-      attr_reader :code
+      # The DSL::Key of a note from a scale. Others have none.
+      def self.key(value) = value.is_a?(WrittenNote) ? value.key : nil
 
-      def initialize(value, code)
+      # `code` is what SongText needs to find each piece.
+      attr_reader :code, :key
+
+      def initialize(value, code, key = nil)
         super(WrittenNote.plain(value))
         @code = code | WrittenNote.code(value)
+        @key = key
       end
 
-      def +(other) = WrittenNote.new(__getobj__ + other, code)
-      def -(other) = WrittenNote.new(__getobj__ - other, code)
+      def +(other) = WrittenNote.new(__getobj__ + other, code, key && (key + other))
+      def -(other) = WrittenNote.new(__getobj__ - other, code, key && (key + -other))
+
+      # Along its scale. See DSL::Transpose.
+      def up(...) = [self].up(...).first
+      def down(...) = [self].down(...).first
 
       # Ruby asks for this when the other number comes first: 12 + note
-      def coerce(number) = [WrittenNote.new(number, code), __getobj__]
+      def coerce(number) = [WrittenNote.new(number, code, key && (key + (number - __getobj__))), __getobj__]
 
       def is_a?(type) = super || __getobj__.is_a?(type)
     end

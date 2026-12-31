@@ -14,6 +14,7 @@ module Negasonic
 
       # A higher note is another drum, so they stay.
       def transpose(sunvox_note, _semitones) = sunvox_note
+      def pitch(_sunvox_note) = nil
 
       private
 

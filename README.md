@@ -187,11 +187,22 @@ Each one lights up in yellow while the notes that it changes play.
 | `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
 | `notes * 2` | Plays all of them twice |
 | `notes + 12` | Plays them an octave higher, because each step is a semitone. `notes - 12` is an octave lower |
+| `notes.up(2)` | Plays them two places higher in their scale, so they stay in tune. `notes.down(2)` is lower |
 | `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |
 
 The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note, and
 `+ 12` changes all its notes. Rests, holds and drums stay as they are. If
 the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
+
+`up` and `down` work with notes from `scale`, which go on in the octaves above and below. Any other notes need the scale,
+from `scale` or written by hand, and those that aren't in it go to the closest one that is:
+
+```ruby
+notes = scale(:a3, :minor_pentatonic)
+play notes.shuffle.up(1)
+play [:a3, :e4, :c4].up(1, scale: notes)
+play(notes) { every(cycle: 2) { it.up(2) } }
+```
 
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
 random melody that you like, give its `shuffle` a seed: `play scale(:a3, :major).shuffle(seed: 30)`. It's the same each time

@@ -27,9 +27,12 @@ module Negasonic
 
       # The opposite: the SunVox note for 60 is "c4".
       def note_name(sunvox_note)
-        octave, pitch = (sunvox_note - @note_offset).divmod(12)
+        octave, pitch = pitch(sunvox_note).divmod(12)
         "#{PITCHES[pitch]}#{octave - 1}"
       end
+
+      # Its MIDI note.
+      def pitch(sunvox_note) = sunvox_note - @note_offset
 
       private
 

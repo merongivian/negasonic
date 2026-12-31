@@ -70,6 +70,14 @@ module Negasonic
 
       def -(other) = self + (other.is_a?(Numeric) ? -other : other)
 
+      # The same along a scale. The notes that `scale` made know theirs.
+      def up(places, scale: nil)
+        key = Key.from(scale)
+        change { |step| step.up(places, key) }
+      end
+
+      def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
+
       # The same share, with each of its notes changed. A list or a pattern can have many.
       def change(&) = Share.new(change_in(note, &), size)
 

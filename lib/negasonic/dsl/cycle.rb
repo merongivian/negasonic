@@ -125,7 +125,8 @@ module Negasonic
       def place(slots, &) = Layout.new(@turns.length, chance).place(slots, &)
 
       def box(step, plays)
-        { track: track, note: step.note, at: step.position.to_f, length: step.length.to_f, plays: plays }
+        { track: track, note: step.note, name: step.synth.note_name(step.note), at: step.position.to_f,
+          length: step.length.to_f, plays: plays }
       end
 
       def message(step, number, start, length)

@@ -5,16 +5,29 @@ module Negasonic
     # The block of a play. In it, every, sometimes and peek change its notes instead of silencing them, and steps
     # changes the next ones in each cycle:
     # play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }
-    # It runs once, before the song plays, so that a mistake in it can't stop the music.
+    # It runs in each turn of its cycle. See Changed.
     module Changes
       # At the end of the song too, because a pattern can still be waiting for its block.
       def check_finished
-        raise @missing_blocks.first if @missing_blocks&.any?
+        missing = @unfinished&.find(&:missing?)
+        raise missing.mistake if missing
+
+        @unfinished = []
       end
 
       private
 
-      # The notes of a play after its block, or after the block of a pattern in it. That block changes them itself if it
+      # The notes of a play with a block. Each run of the block has the same random numbers, and what was around it.
+      def changing(notes, song_block)
+        scope = @scope
+        seed = rand(2**64)
+        Changed.new(notes) do |&version|
+          @version = version
+          scoped(**scope.to_h) { seeded(seed) { changed(notes, song_block) } }
+        end
+      end
+
+      # The notes after the block of a play, or after the block of a pattern in it. That block changes them itself if it
       # takes them, as in { |notes| notes.reverse }, and if not, the patterns in it do.
       def changed(notes, song_block)
         return Share.changed(notes, song_block) unless song_block.arity.zero?
@@ -43,29 +56,25 @@ module Negasonic
                    "such as every(cycle: 4) { it.reverse }") { |later| change_with(pattern, call, later) }
       end
 
-      # The block runs once for each list that the notes can be, always with the same random numbers, so that a
-      # sometimes doesn't depend on what the other patterns do. The notes that it gives remember the song's `call`, so
-      # that the editor can light it up with them.
+      # The block has random numbers of its own, so that a sometimes doesn't depend on what the other patterns do. The
+      # notes that it gives remember the song's `call`, so that the editor can light it up with them.
       def change_with(pattern, call, song_block)
         own_dice = dice
         seed = rand(2**64)
-        @changing = Changed.each_list(@changing) do |list|
-          rule = pattern.call(list)
-          versions = rule.versions { |part| Share.called_by(call, seeded(seed) { changed(part, song_block) }) }
-          Changed.new(rule, versions, own_dice)
+        rule = pattern.call(@changing)
+        seeded(seed) do
+          @changing = rule.change(@version.call(rule, own_dice)) do |part|
+            srand(seed)
+            Share.called_by(call, changed(part, song_block))
+          end
         end
       end
 
-      # Without a block, the next pattern after a dot can still have it. `@missing_blocks` are the mistakes to show for
-      # those that never get it.
-      def unfinished(message)
+      # Without a block, the next pattern after a dot can still have it.
+      def unfinished(message, &)
         mistake = SongError.new(message)
         mistake.set_backtrace(caller)
-        (@missing_blocks ||= []) << mistake
-        UnfinishedChange.new(self) do |song_block|
-          @missing_blocks.delete(mistake)
-          yield song_block
-        end
+        UnfinishedChange.new(self, mistake, &).tap { |change| (@unfinished ||= []) << change }
       end
 
       def check_no_notes(notes)

@@ -359,4 +359,27 @@ class PlayBlockTest < Minitest::Test
     error_from("play(60, 62) { every(cycle: 4) { |notes| nil } }")
     assert run!("play 60")[:ok]
   end
+
+  # Each line used to multiply the versions of the ones before it, and a big block left gaps in the sound.
+  def test_more_lines_are_not_many_times_more_work
+    runs = [4, 8].map do |lines|
+      counter = "sometimes { @runs = @runs.to_i + 1; it.reverse }\n"
+      song = Negasonic::Code::SongReader.new("play(60, 62, 64) do\n#{counter * lines}end").read
+      song.instance_variable_get(:@runs)
+    end
+
+    assert_operator runs.last, :<, runs.first * 3
+  end
+
+  def test_a_mistake_in_a_line_that_almost_never_runs_shows_at_once
+    assert_match(/must give back a list/, error_from("play(60, 62) { sometimes(chance: 0) { |notes| 5 } }")[:error])
+  end
+
+  # Such as one that only some lines together make.
+  def test_a_mistake_that_comes_later_keeps_the_notes_as_they_were
+    run!("runs = 0\nplay(60, 62) { every(cycle: 2) { (runs += 1) > 20 ? raise('late') : it.reverse } }")
+    40.times { |bar| engine.tick(bar * 2.0) }
+
+    assert_equal([37, 39], engine.tick(80.0).filter_map { |message| message[:note] }.last(2))
+  end
 end

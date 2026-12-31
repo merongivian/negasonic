@@ -27,10 +27,11 @@ module Negasonic
         Alternate.pick(@choices[number], round)
       end
 
-      # For the block of a play: what it can be, and which of them it is in a turn. See Maybe#versions.
-      def versions(&) = @choices.map(&)
-
-      def version(turn, _luck) = turn % @choices.size
+      # For the block of a play: how many versions of the notes it has, which of them falls in a turn, and what the
+      # block makes of that one. See Maybe#version.
+      def versions = @choices.size
+      def version(turn, _luck) = turn % versions
+      def change(version) = yield(@choices[version])
 
       def map(&) = self.class.new(@choices.map(&))
 

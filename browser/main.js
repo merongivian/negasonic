@@ -1,5 +1,5 @@
 import { guidesIn, pairAt } from "./blocks.js";
-import { addBar, drawCard, makeCard } from "./punchcard.js";
+import { addBar, addRows, drawCard, makeCard } from "./punchcard.js";
 import { placeSliders, showSliders } from "./sliders.js";
 import { suggest } from "./suggestions.js";
 
@@ -161,7 +161,11 @@ function followNotes(messages) {
 function send(messages, node) {
   if (messages.length) node.port.postMessage(messages.filter(one => !["start", "rest", "bar"].includes(one.do)));
   followNotes(messages);
-  messages.filter(one => one.do === "bar").forEach(bar => addBar(cards[bar.card], bar));
+  messages.filter(one => one.do === "bar").forEach(bar => {
+    const card = cards[bar.card];
+    addBar(card, bar);
+    if (addRows(card, bar.notes)) { card.widget.changed(); drawOverCode(); }
+  });
 }
 function underline(mark, kind) {
   const text = mark.find();

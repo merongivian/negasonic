@@ -81,7 +81,7 @@ module Negasonic
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
-        add(block ? changed(Share.each_of(line), block) : line)
+        add(block ? changing(Share.each_of(line), block) : line)
       end
 
       def cycles = @cycles.reject(&:empty?)

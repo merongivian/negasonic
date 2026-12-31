@@ -52,7 +52,6 @@ class StepsTest < Minitest::Test
     songs = [6, 16].map { |of| "steps(of: #{of}) { play(60, 62) { every(cycle: 2) { it.reverse } } }" }
     possible, more = songs.map { |song| Negasonic::Code::SongReader.new(song).read.cycles.first.possible_steps.size }
 
-    assert_equal 4, possible
     assert_equal possible, more
   end
 

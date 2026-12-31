@@ -33,10 +33,8 @@ module Negasonic
       end
       private_class_method :made_by
 
-      # The same notes, or all the lists that they can be, with one more of the song's calls behind them.
-      def self.called_by(call, notes)
-        Changed.each_list(notes) { |shares| shares.map { |share| share.change { |step| step.called_by(call) } } }
-      end
+      # The same notes, with one more of the song's calls behind them.
+      def self.called_by(call, shares) = shares.map { |share| share.change { |step| step.called_by(call) } }
 
       # Cuts them into `count` lists that last the same.
       def self.cut(shares, count)

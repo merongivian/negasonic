@@ -20,7 +20,13 @@ export function layoutOf(notes, textWidth) {
 }
 
 export function makeCard(notes) {
-  const sharp = window.devicePixelRatio || 1, canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+  const canvas = document.createElement("canvas");
+  return fit({ notes, boxes: [], canvas, pen: canvas.getContext("2d") });
+}
+
+// Gives the picture the size that its notes need.
+function fit(card) {
+  const { notes, canvas, pen } = card, sharp = window.devicePixelRatio || 1;
   const useFont = () => Object.assign(pen, { font: `${FONT}px ui-monospace, Menlo, monospace`, textBaseline: "middle" });
   useFont();
   const layout = layoutOf(notes, name => pen.measureText(name).width);
@@ -28,9 +34,16 @@ export function makeCard(notes) {
   Object.assign(canvas.style, { width: `${WIDTH}px`, height: `${layout.height}px` });
   pen.scale(sharp, sharp);
   useFont(); // a canvas forgets it when its size changes
-  return { ...layout, boxes: [], pen, canvas };
+  return Object.assign(card, layout);
 }
 const widthOf = length => Math.max(length * BAR - 1, 2);
+
+// The engine doesn't know every note that a block can make. Says whether these ones needed more rows.
+export function addRows(card, notes) {
+  const more = notes.filter(({ note }) => !card.rows.some(row => row.note === note));
+  if (more.length) fit(Object.assign(card, { notes: [...card.notes, ...more] }));
+  return more.length > 0;
+}
 
 // Keeps the notes of a bar. The engine sends each one more than once, and the last one counts. Forgets those that can't be seen any more.
 export function addBar(card, { bar, notes }) {

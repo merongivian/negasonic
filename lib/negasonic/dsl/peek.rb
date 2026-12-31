@@ -26,9 +26,18 @@ module Negasonic
       def chance_of(step, place) = step.hold? || @places.include?((place * @of).floor + 1) ? 1 : 0
 
       # One for each place that it moves to.
-      def versions(&) = Array.new(rounds) { |number| change(shown(number), &) }
-
+      def versions = rounds
       def version(turn, _luck) = turn % rounds
+
+      # The notes, with some of the parts changed. The ones next to each other are one list.
+      def change(version)
+        places = shown(version)
+        parts = Share.cut(note, @of).each.with_index(1).chunk { |_, place| places.include?(place) }
+        parts.flat_map do |shown, part|
+          notes = part.flat_map(&:first)
+          shown ? yield(notes) : notes
+        end
+      end
 
       private
 
@@ -45,15 +54,6 @@ module Negasonic
       def rounds = @parts < @places.size ? @places.size : 1
 
       def shown(number) = @places.rotate(number).first(@parts)
-
-      # The notes, with some of the parts changed. The ones next to each other are one list.
-      def change(places)
-        parts = Share.cut(note, @of).each.with_index(1).chunk { |_, place| places.include?(place) }
-        parts.reduce([]) do |before, (shown, part)|
-          notes = part.flat_map(&:first)
-          Changed.join(before, shown ? yield(notes) : notes)
-        end
-      end
     end
   end
 end

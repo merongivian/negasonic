@@ -61,8 +61,9 @@ module Negasonic
       # Whether the editor shows its notes under it.
       def punchcard? = on?(@options.punchcard)
 
-      # Every note that it could play, with all the choices of an alternate or a choose.
-      def possible_steps = place(@slots).select(&:sounds?)
+      # Every note that it could play, with all the choices of an alternate or a choose. The same one with the same
+      # length comes only once.
+      def possible_steps = Layout.new(@turns.length, chance, once: true).place(@slots).select(&:sounds?)
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)

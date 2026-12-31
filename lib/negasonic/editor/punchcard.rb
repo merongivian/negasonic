@@ -26,7 +26,8 @@ module Negasonic
 
       private
 
-      def steps = @cycles.flat_map(&:possible_steps)
+      # Worked out once, because a song can have thousands. By now it has all its cycles.
+      def steps = @steps ||= @cycles.flat_map(&:possible_steps)
 
       # Where the code ends, or where it starts if its piece isn't known.
       def last_line(ranges)

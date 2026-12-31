@@ -34,8 +34,8 @@ module Negasonic
 
       def map(&) = self.class.new(@choices.map(&))
 
-      # The song's calls behind all its notes.
-      def calls = @choices.flatten.flat_map(&:calls)
+      # The song's calls behind all its notes. steps can have the same ones many times.
+      def calls = @choices.flatten.uniq.flat_map(&:calls)
     end
   end
 end

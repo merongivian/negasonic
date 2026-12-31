@@ -46,10 +46,10 @@ module Negasonic
 
       def hold? = note == :hold
 
-      # Whether all its chances say so in a turn, with the dice of its cycle.
+      # Whether all its chances say so in a turn, with the dice of its cycle. A chance of 1 needs no dice.
       def plays?(cycle_dice, turn)
         @chances.each_with_index.all? do |(position, chance, dice), index|
-          (dice || cycle_dice).roll(turn, index, position).rand < chance
+          chance == 1 || (dice || cycle_dice).roll(turn, index, position).rand < chance
         end
       end
 

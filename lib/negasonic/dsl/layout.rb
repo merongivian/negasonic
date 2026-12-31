@@ -5,9 +5,11 @@ module Negasonic
     # Gives the steps of a turn their position and length, in bars. Lists split their time, a stack shares it, and
     # holds make notes longer. `chance` is how often each note plays.
     class Layout
-      def initialize(length, chance)
+      # `once` leaves out what is the same as something before it and lasts the same.
+      def initialize(length, chance, once: false)
         @length = length
         @chance = chance
+        @seen = Set.new if once
       end
 
       # The block says whether a step plays. A hold that doesn't is a rest.
@@ -49,6 +51,8 @@ module Negasonic
       end
 
       def spread_one(step, start, length)
+        return [] if seen?(step, length)
+
         case step
         when Array then spread(step, start, length)
         when Stack then spread_stack(step, start, length)
@@ -57,6 +61,8 @@ module Negasonic
         else spread_note(step.at(start, length), start)
         end
       end
+
+      def seen?(step, length) = @seen && !@seen.add?([step, length])
 
       # The chance of the cycle is only for what sounds.
       def spread_note(step, start) = step.sounds? ? step.with_chance(@chance, start) : step

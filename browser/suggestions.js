@@ -3,7 +3,7 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 // In the block of a play, these can follow each other: every(cycle: 4).peek(of: 3) { }
-const CHANGES = ["every", "sometimes", "peek", "steps"], AFTER_CHANGE = new RegExp(`\\b(?:${CHANGES.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
+const CHANGES = ["every", "sometimes", "maybe", "peek", "steps"], AFTER_CHANGE = new RegExp(`\\b(?:${CHANGES.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down"]; // for which nothing else is suggested

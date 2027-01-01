@@ -2,7 +2,8 @@
 
 module Negasonic
   module DSL
-    # An every, sometimes, peek or steps that still needs its block. Only another one can follow it, and goes inside it:
+    # An every, sometimes, maybe, peek or steps that still needs its block. Only another one can follow it, and goes
+    # inside it:
     # every(cycle: 4).sometimes { play :c4 } is every(cycle: 4) { sometimes { play :c4 } }
     # In the block of a play: every(cycle: 4).peek(at: 3, of: 3) { it.reverse }
     class UnfinishedChange
@@ -24,6 +25,7 @@ module Negasonic
 
       def every(*, **, &) = followed_by(@song.every(*, **), &)
       def sometimes(*, **, &) = followed_by(@song.sometimes(*, **), &)
+      def maybe(*, **, &) = followed_by(@song.maybe(*, **), &)
       def peek(*, **, &) = followed_by(@song.peek(*, **), &)
       def steps(*, **, &) = followed_by(@song.steps(*, **), &)
 

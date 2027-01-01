@@ -216,6 +216,16 @@ end
 
 They can also take single notes: `it.map { |note| choose(note, note + 12) }`.
 
+`maybe` goes note by note, where `sometimes` is for all of them together:
+
+```ruby
+play scale(:a3, :minor_pentatonic) do
+  maybe(chance: 0.2) { it.up(5) }                           # each note goes up, or stays as it was. Here `it` is one note
+  every(cycle: 4).peek(at: 2, of: 3).maybe { it + 12 }      # the same, only in one part
+  peek(at: 2, of: 3) { maybe(it, chance: 0.7) }             # in brackets, each note plays or is silent
+end
+```
+
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
 random melody that you like, give its `shuffle` a seed: `play scale(:a3, :major).shuffle(seed: 30)`. It's the same each time
 that the song loads, and another number is another melody. `sample(4, seed: 30)` and `rand(60..72, seed: 30)` work too.

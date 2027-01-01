@@ -93,7 +93,7 @@ cases("alternate takes what play does", [
 ]);
 
 cases("one after the other, in the block of a play", [
-  ["play :c4 do\n  every(cycle: 4).pe|", ["peek"]], ["play :c4 do\n  every(cycle: 4).|", ["steps", "every", "sometimes", "peek"]],
+  ["play :c4 do\n  every(cycle: 4).pe|", ["peek"]], ["play :c4 do\n  every(cycle: 4).|", ["steps", "maybe", "every", "sometimes", "peek"]], ["play :c4 do\n  every(cycle: 4).maybe(ch|", ["chance", "choose", "chord", "chord_degree"]],
   ["play :c4 do\n  every(cycle: 4).peek(at|", ["at"]], ["play :c4 do\n  sometimes.every(cy|", ["cycle"]], ["play :c4 do\n  sometimes.every(ch|", ["choose", "chord", "chord_degree"]],
   ["[:c4].r|", ["reverse", "rotate"]],
 ]);

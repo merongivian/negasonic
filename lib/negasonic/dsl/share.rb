@@ -6,7 +6,9 @@ module Negasonic
     # place in the list keeps its size, and the ones that fill the time of others take a bigger or smaller part.
     class Share
       ONLY_UP_OR_DOWN = "A note in this block can only go up or down, in semitones, such as it + 12"
-      private_constant :ONLY_UP_OR_DOWN
+      ONE_NOTE = "In the block of maybe, it is one note, such as maybe { it + 12 }. To change the whole list, " \
+                 "use sometimes"
+      private_constant :ONLY_UP_OR_DOWN, :ONE_NOTE
 
       attr_reader :note, :size
 
@@ -28,16 +30,37 @@ module Negasonic
 
       def self.list?(made) = made.is_a?(Array) && made.all?(Share)
 
+      # What an alternate, choose or stack gets, as lists.
+      def self.lists_for(name, notes)
+        lists = notes.map { |one| one.is_a?(Share) ? [one] : one }
+        unless lists.any? && lists.all? { |list| list?(list) }
+          raise SongError, "In the block of a play, #{name} takes its notes changed, " \
+                           "such as #{name}(it.reverse, it + 12)"
+        end
+        lists.each { |list| check_any(list) }
+      end
+
       def self.check_any(shares)
         raise SongError, "This block leaves no notes. For silence, use :rest" if shares.empty?
       end
 
-      def self.made_by(block, shares)
+      private_class_method def self.made_by(block, shares)
         block.call(shares)
       rescue NoMethodError => e
         e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
       end
-      private_class_method :made_by
+
+      # The block of a maybe, which gets one note, as one that gets a list. It can give back one note or several.
+      def self.one_by_one(block)
+        return block if block.arity.zero?
+
+        proc do |(note)|
+          made = [block.call(note)].flatten(1)
+          list?(made) ? made : raise(SongError, ONE_NOTE)
+        rescue NoMethodError => e
+          e.receiver.equal?(note) ? raise(SongError, ONE_NOTE) : raise
+        end
+      end
 
       # The same notes, with one more of the song's calls behind them.
       def self.called_by(call, shares) = shares.map { |share| share.change { |step| step.called_by(call) } }
@@ -69,18 +92,16 @@ module Negasonic
       end
 
       # Where a list can be cut, which isn't before a hold.
-      def self.ends_of(shares)
+      private_class_method def self.ends_of(shares)
         time = 0
         ends = shares.map { |share| time += share.size }
         ends.zip(shares.drop(1)).reject { |_, after| after&.hold? }.map(&:first)
       end
-      private_class_method :ends_of
 
-      def self.pieces_of(shares, ends)
+      private_class_method def self.pieces_of(shares, ends)
         time = 0
         shares.slice_after { |share| ends.include?(time += share.size) }.to_a
       end
-      private_class_method :pieces_of
 
       def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
 
@@ -110,6 +131,9 @@ module Negasonic
 
       # The same share, with each of its notes changed. A list or a pattern can have many.
       def change(&) = Share.new(change_in(note, &), size)
+
+      # The same share, playing only some of the times.
+      def maybe(chance, dice) = Share.new(Maybe.new(note, chance, dice), size)
 
       def hold? = note.is_a?(Step) && note.hold?
 

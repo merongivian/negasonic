@@ -335,14 +335,15 @@ class PlayBlockTest < Minitest::Test
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
     ["play 64", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
-      assert_equal "Only every, sometimes, peek, steps, alternate, choose and stack can go in the block of a play",
+      assert_equal "Only every, sometimes, maybe, peek, steps, alternate, choose and stack can go in the block " \
+                   "of a play",
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
   end
 
   def test_a_change_needs_a_block
     ["every(cycle: 4)", "sometimes", "peek(of: 2)", "steps(of: 2)", "steps"].each do |wrong|
-      assert_equal "In the block of a play, every, sometimes, peek and steps need a block of their own, " \
+      assert_equal "In the block of a play, every, sometimes, maybe, peek and steps need a block of their own, " \
                    "such as every(cycle: 4) { it.reverse }", error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
   end

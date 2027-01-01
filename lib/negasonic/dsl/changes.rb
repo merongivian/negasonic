@@ -7,7 +7,8 @@ module Negasonic
     # play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }
     # It runs in each turn of its cycle. See Changed.
     module Changes
-      ONLY_CHANGES = "Only every, sometimes, peek, steps, alternate, choose and stack can go in the block of a play"
+      ONLY_CHANGES = "Only every, sometimes, maybe, peek, steps, alternate, choose and stack can go in the block " \
+                     "of a play"
       private_constant :ONLY_CHANGES
 
       # At the end of the song too, because a pattern can still be waiting for its block.
@@ -36,18 +37,21 @@ module Negasonic
       # An alternate, choose or stack in the block of a play. It takes the notes as the song changed them, and gives
       # back a list too, or one note if it got single ones: it.map { |note| choose(note, note + 12) }
       def choice(notes)
-        pattern = yield(lists_for(caller_locations(2, 1).first.base_label, notes))
+        pattern = yield(Share.lists_for(caller_locations(2, 1).first.base_label, notes))
         list = pattern.change(@version.call(pattern, dice, @times)) { |chosen| chosen }
         notes.all?(Share) ? list.first : list
       end
 
-      def lists_for(name, notes)
-        lists = notes.map { |one| one.is_a?(Share) ? [one] : one }
-        unless lists.any? && lists.all? { |list| Share.list?(list) }
-          raise SongError, "In the block of a play, #{name} takes its notes changed, " \
-                           "such as #{name}(it.reverse, it + 12)"
+      # A maybe in the block of a play. In maybe(it, chance: 0.7) each note plays or is silent, and in
+      # maybe(chance: 0.2) { it + 12 } each one changes or stays as it was.
+      def maybe_each(notes, song_block, chance)
+        return change_each(song_block, chance) if notes.empty? && @changing
+
+        case [*notes, *song_block]
+        in [Share => note] then note.maybe(chance, dice)
+        in [[Share, *] => list] then list.map { |note| note.maybe(chance, dice) }
+        else raise SongError, "In the block of a play, maybe takes its notes, such as maybe(it, chance: 0.7)"
         end
-        lists.each { |list| Share.check_any(list) }
       end
 
       # The notes after the block of a play, or after the block of a pattern in it. That block changes them itself if it
@@ -73,10 +77,25 @@ module Negasonic
       def change(notes, song_block, &pattern)
         check_no_notes(notes)
         call = Code::SongText.calls(:change, caller_locations).first
-        return change_with(pattern, call, song_block) if song_block
+        once_it_has_a_block(song_block) { |block| change_with(pattern, call, block) }
+      end
 
-        unfinished("In the block of a play, every, sometimes, peek and steps need a block of their own, " \
-                   "such as every(cycle: 4) { it.reverse }") { |later| change_with(pattern, call, later) }
+      # A maybe with a block, which changes the notes one by one.
+      def change_each(song_block, chance)
+        call = Code::SongText.calls(:change_each, caller_locations).first
+        once_it_has_a_block(song_block) do |block|
+          one = Share.one_by_one(block)
+          @changing = @changing.flat_map do |note|
+            change_from([note]) { change_with(->(list) { Maybe.new(list, chance) }, call, one) }
+          end
+        end
+      end
+
+      def once_it_has_a_block(song_block, &)
+        return yield(song_block) if song_block
+
+        unfinished("In the block of a play, every, sometimes, maybe, peek and steps need a block of their own, " \
+                   "such as every(cycle: 4) { it.reverse }", &)
       end
 
       # The block has random numbers of its own, so that a sometimes doesn't depend on what the other patterns do. The

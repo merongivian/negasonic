@@ -28,7 +28,8 @@ module Negasonic
 
       # Notes that play only some of the times. Each one has its own chance: maybe(:hat, :snare, chance: 0.8)
       def maybe(*notes, chance: 0.5, &block)
-        raise SongError, "In the block of a play, use sometimes in place of maybe: sometimes { it.reverse }" if @version
+        return maybe_each(notes, block, chance) if @version
+        return unfinished_pattern { |later| maybe(chance: chance, &later) } if notes.empty? && !block
 
         pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance, dice) } }
       end

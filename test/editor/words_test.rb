@@ -9,7 +9,7 @@ class WordsTest < Minitest::Test
   WORDS = Negasonic::Editor::Words.new.to_h
 
   # What a song can call, but only the engine uses.
-  INTERNAL = %i[apply calls cards change_plays cycle_length cycles devices finish punchcards].freeze
+  INTERNAL = %i[apply calls cards change_plays cycle_length cycles devices find_device finish punchcards].freeze
   SHORT = %i[alt].freeze # they work, but only the long names are suggested
 
   def options(list, name) = WORDS[list][name].to_h { |option| [option[:name], option[:about]] }
@@ -44,7 +44,7 @@ class WordsTest < Minitest::Test
 
   def values(list, name, option) = WORDS[list][name].find { |one| one[:name] == option }[:values]
 
-  # with_synth has a volume of its own, in place of SunVox's.
+  # synth has a volume of its own, in place of SunVox's.
   def test_the_options_of_a_synth
     assert_equal [:volume, "percent, 0 to 400, normally 100"], options(:synth_options, :analog).first
     assert_equal [*Negasonic::Sunvox::SYNTHS[:analog].controls.keys, :fx, :punchcard].sort,
@@ -59,7 +59,7 @@ class WordsTest < Minitest::Test
 
   def test_the_options_of_a_play
     assert_equal(%i[sustain attack release], WORDS[:play_options].map { |option| option[:name] })
-    WORDS[:play_options].each { |option| run!("with_synth(:fm) { play 60, #{option[:name]}: 1 }") }
+    WORDS[:play_options].each { |option| run!("synth(:fm) { play 60, #{option[:name]}: 1 }") }
   end
 
   def test_scales_and_chords_work_in_a_song
@@ -94,13 +94,13 @@ class WordsTest < Minitest::Test
 
   def test_drums_and_rests
     assert_equal %i[kick tom hat open_hat snare], WORDS[:drums]
-    (WORDS[:drums] + WORDS[:rests]).each { |name| run!("with_synth(:drums) { play #{name.inspect} }") }
+    (WORDS[:drums] + WORDS[:rests]).each { |name| run!("synth(:drums) { play #{name.inspect} }") }
   end
 
   def test_every_note_works_on_every_other_synth
     notes = (WORDS[:notes] + WORDS[:rests]).map(&:inspect).join(", ")
 
-    (WORDS[:synths] - [:drums]).each { |synth| run!("with_synth(:#{synth}) { play #{notes} }") }
+    (WORDS[:synths] - [:drums]).each { |synth| run!("synth(:#{synth}) { play #{notes} }") }
   end
 
   def test_the_nearest_octave_comes_first

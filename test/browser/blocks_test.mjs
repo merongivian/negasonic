@@ -9,7 +9,7 @@ const pair = marked => {
 };
 const cases = (about, list) => test(about, () => list.forEach(([code, expected]) => assert.deepEqual(pair(code), expected, code)));
 
-const nested = "with_synth :fm do\n  cycle do\n    play :c4\n  end\nend", outer = [["do", 0], ["end", 4]], inner = [["do", 1], ["end", 3]];
+const nested = "synth :fm do\n  cycle do\n    play :c4\n  end\nend", outer = [["do", 0], ["end", 4]], inner = [["do", 1], ["end", 3]];
 cases("do and end, from either one", [
   [nested.replace("fm do", "fm |do"), outer], [nested.replace("fm do", "fm d|o"), outer], [nested.replace("fm do", "fm do|"), outer],
   [nested + "|", outer], [nested.replace("cycle do", "cycle do|"), inner], [nested.replace("  end", "  |end"), inner], [nested.replace("  end", "  end|"), inner],
@@ -28,7 +28,7 @@ cases("what lies between doesn't matter", [
 ]);
 
 cases("nothing elsewhere", [
-  ["with_synth| :fm do\nend", undefined], ["cycle do|\n  play :c4", undefined], ["play :c4\nend|", undefined], ["play :c4 if| true", undefined],
+  ["synth| :fm do\nend", undefined], ["cycle do|\n  play :c4", undefined], ["play :c4\nend|", undefined], ["play :c4 if| true", undefined],
   ["cycle do\n  # end|\nend", undefined], ["", undefined],
 ]);
 

@@ -83,7 +83,14 @@ module Negasonic
 
       private
 
-      def number_for(note) = note.is_a?(Integer) ? note : DRUMS.fetch(note)
+      def number_for(note)
+        return note if note.is_a?(Integer)
+
+        DRUMS.fetch(note) do
+          names = DRUMS.keys.map(&:inspect).join(", ")
+          raise SongError, "I can't play #{note.inspect} on the drums. They have: #{names}"
+        end
+      end
     end
 
     SYNTHS = [

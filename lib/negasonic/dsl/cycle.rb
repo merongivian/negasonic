@@ -9,7 +9,7 @@ module Negasonic
 
     # A pattern of notes that repeats. Every `play` takes an equal share of it.
     # It turns the pattern into "note" messages with exact times, following its CycleOptions. A song has
-    # one for each `with_synth` and `cycle` block, plus one for the notes outside them.
+    # one for each `synth` and `cycle` block, plus one for the notes outside them.
     class Cycle
       RESTS = [:rest, :r, nil, 0].freeze
       HOLDS = %i[hold h].freeze

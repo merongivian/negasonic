@@ -10,6 +10,8 @@ module Negasonic
       include Patterns
       include Plays
       include AroundPlays
+      include OtherSynth
+      include Effects
       include Changes
       include Slider
 
@@ -35,27 +37,20 @@ module Negasonic
         @tempo = tempo
       end
 
-      # Plays the notes in the block with a synth, in a cycle of their own: with_synth(:fm, volume: 80) { play :c4 }
-      # Its effects go from left to right: with_synth(:fm, fx: [:distortion, reverb: { wet: 80 }]) { play :c4 }
-      def with_synth(name, *switches, volume: 100, fx: [], **settings, &block)
-        raise SongError, "with_synth needs a block, like with_synth(:fm) { play :c4 }" unless block
+      # Plays the notes in the block with a synth, in a cycle of their own: synth(:fm, volume: 80) { play :c4 }
+      # After a play it's for its notes: play(:c4).synth(:fm). See OtherSynth.
+      # Its effects go from left to right: synth(:fm, fx: [:distortion, reverb: { wet: 80 }]) { play :c4 }
+      def synth(name, *switches, volume: 100, fx: [], **settings, &block)
+        unless block
+          return around_plays(:synth, caller_locations, [name, *switches], volume: volume, fx: fx, **settings)
+        end
 
         settings = { **turned_on(switches), **settings }
         cycle = add_cycle(punchcard: settings.delete(:punchcard))
-        punchcard = add_punchcard(cycle, Code::SongText.calls(:with_synth, caller_locations).first)
+        punchcard = add_punchcard(cycle, Code::SongText.calls(:synth, caller_locations).first)
         synth = Sunvox::SYNTHS.fetch(name).with(settings, volume: volume)
         scoped(synth: synth, effect: add_effects(effects_in(fx).reverse), cycle: cycle, envelope: {},
                punchcard: punchcard, lines: nil, &block)
-      end
-
-      # Sends the sound of everything in the block through an effect: with_fx(:reverb, wet: 80) { play :c4 }
-      # Or through several, with the outer ones first: with_fx(:reverb, echo: { wet: 80 }) { play :c4 }
-      def with_fx(*names, **settings, &block)
-        raise SongError, "with_fx needs a block, like with_fx(:reverb) { play :c4 }" unless block
-
-        effects = effects_in(names)
-        one = effects.one? && settings.values.grep(Hash).empty?
-        scoped(effect: add_effects(one ? [with_settings(effects.first, settings)] : effects + settings.to_a), &block)
       end
 
       # A bar that repeats. See CycleOptions. Its attack and release are for the notes in it.
@@ -76,8 +71,9 @@ module Negasonic
         check_finished
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
-        line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
-        chain_after(line, add(line), block)
+        line = @scope.cycle.line(device_for(envelope), notes, calls, sustain: sustain)
+        lines = add(line)
+        scoped(envelope: envelope) { chain_after(line, lines, block) }
       end
 
       def cycles = @cycles.reject(&:empty?)
@@ -101,7 +97,7 @@ module Negasonic
       def add_cycle(**)
         check_outside
         unless @scope.around
-          raise SongError, "A cycle or with_synth can't go inside alternate, choose, stack, steps or maybe, because " \
+          raise SongError, "A cycle or synth can't go inside alternate, choose, stack, steps or maybe, because " \
                            "it has a time of its own. Put it before or after them. Or write its notes in one line, " \
                            "with a list for those that share a part: play :c4, [:e4, :g4]"
         end
@@ -119,35 +115,9 @@ module Negasonic
         end
       end
 
-      def turned_on(names) = names.to_h { |name| [name, true] }
-
-      # Each effect with its settings: [:eq, { echo: { wet: 80 } }] is [[:eq, {}], [:echo, { wet: 80 }]].
-      # A setting's name belongs to the effect before it: [:reverb, :freeze] is [[:reverb, { freeze: true }]].
-      def effects_in(list)
-        [list].flatten.reduce([]) do |(*before, last), fx|
-          next [*before, with_settings(last, turned_on([fx]))] if last && setting?(fx, last.first)
-
-          [*before, *[last].compact, *(fx.is_a?(Hash) ? fx : { fx => {} })]
-        end
-      end
-
-      def with_settings((name, settings), more) = [name, { **settings, **more }]
-
-      # Whether it's a setting of an effect that is on or off. The name of an effect is always the effect.
-      def setting?(name, effect)
-        !Sunvox::EFFECTS.key?(name) && Sunvox::EFFECTS.fetch(effect).controls[name]&.on_or_off?
-      end
-
-      # The outer ones first.
-      def add_effects(effects) = effects.reduce(@scope.effect) { |outer, effect| add_effect(*effect, outer) }
-
-      def add_effect(name, settings, outer)
-        Sunvox::EFFECTS.fetch(name).with(settings, inside: outer).tap { |device| @devices << device }
-      end
-
       # The device for the synth in use. A synth needs one for each effect that its notes go into. It also needs one
       # for each attack and release, because in SunVox they change every note of a synth, even those that ring.
-      def synth(envelope)
+      def device_for(envelope)
         device = @scope.synth.with(envelope).into(@scope.effect)
         @synths[[@scope.synth, device.values, @scope.effect]] ||= device.tap { @devices << device }
       end

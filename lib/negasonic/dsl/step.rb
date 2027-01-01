@@ -8,6 +8,11 @@ module Negasonic
     # `key` is that of a note from a scale.
     # A step never changes: `with` makes another one.
     class Step
+      FROM_DRUMS = "A drum can't change to another synth, because it's a sound and not a note"
+      TO_DRUMS = "can't change to the drums, because they have sounds and not notes. " \
+                 "Write them on their own: synth(:drums) { play :kick }"
+      private_constant :FROM_DRUMS, :TO_DRUMS
+
       attr_reader :synth, :length, :position, :note, :key, :calls, :turn, :ends
 
       def initialize(synth, length)
@@ -40,6 +45,13 @@ module Negasonic
         with(note: synth.transpose(note, Key.move(scale, pitch, places) - pitch), key: scale)
       end
 
+      # The same note with another synth. Drums have no pitch, so they only change to drums with other settings.
+      def played_by(other)
+        return with(synth: other) if !sounds? || other.name == synth.name
+
+        with(synth: other, note: other.sunvox_note(pitch_for(other)))
+      end
+
       # The same step, with one more of the song's calls that led to it.
       def called_by(call) = with(calls: [*calls, call])
 
@@ -67,7 +79,13 @@ module Negasonic
 
       private
 
-      attr_writer :length, :position, :note, :key, :calls, :turn, :ends, :chances
+      def pitch_for(other)
+        raise SongError, "#{synth.note_name(note)} #{TO_DRUMS}" unless other.pitch(note)
+
+        synth.pitch(note) || raise(SongError, FROM_DRUMS)
+      end
+
+      attr_writer :synth, :length, :position, :note, :key, :calls, :turn, :ends, :chances
     end
   end
 end

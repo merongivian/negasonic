@@ -58,7 +58,7 @@ class KeyTest < Minitest::Test
   def test_every_synth_moves_the_same
     %i[fm generator kicker].each do |synth|
       up, plain = [".up(1)", ".rotate.first(5)"].map do |change|
-        pitches("with_synth(:#{synth}) { play #{PENTATONIC}#{change} }").first(5)
+        pitches("synth(:#{synth}) { play #{PENTATONIC}#{change} }").first(5)
       end
       assert_equal plain, up, synth
     end
@@ -67,7 +67,7 @@ class KeyTest < Minitest::Test
   def test_rests_holds_and_drums_stay
     assert_plays_like "[:c4, :r, :h, nil]", "[:a3, :r, :h, nil].up(1, scale: #{PENTATONIC})"
     ["play [:kick, :snare].up(1)", "play(:kick, :snare).every(cycle: 1) { it.up(1) }"].each do |moved|
-      assert_equal pitches("with_synth(:drums) { play [:kick, :snare] }"), pitches("with_synth(:drums) { #{moved} }")
+      assert_equal pitches("synth(:drums) { play [:kick, :snare] }"), pitches("synth(:drums) { #{moved} }")
     end
   end
 

@@ -20,8 +20,8 @@ class WrittenNoteTest < Minitest::Test
   def test_lists_of_settings
     code = <<~SONG
       [[:fm, 80, :echo, 9], [:analog, 90, :reverb, 7]].each do |synth, volume, effect, wet|
-        with_fx(effect, wet: wet) do
-          with_synth(synth, volume: volume) do
+        fx(effect, wet: wet) do
+          synth(synth, volume: volume) do
             cycle(every: [1].first, expand: [2].first, sustain: 0.5) { [2].first.times { play 60 } }
           end
         end
@@ -31,9 +31,9 @@ class WrittenNoteTest < Minitest::Test
   end
 
   def test_settings_from_a_list_are_the_same_as_before
-    run!("[9].each { |wet| with_fx(:reverb, wet: wet) { play 60 } }")
+    run!("[9].each { |wet| fx(:reverb, wet: wet) { play 60 } }")
     engine.tick(0.0)
-    messages = run!("with_fx(:reverb, wet: 9) { play 60 }")[:messages]
+    messages = run!("fx(:reverb, wet: 9) { play 60 }")[:messages]
     assert_equal(%w[change note], messages.map { |message| message[:do] })
   end
 

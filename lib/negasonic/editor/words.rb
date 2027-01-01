@@ -24,8 +24,8 @@ module Negasonic
         freeze: "keeps random notes the same: freeze(seed: 30)",
         rand: "a random number: rand(60..72)",
         slider: "a slider for a number: slider(2) or slider(2, 1..16)",
-        with_synth: "plays the notes inside it",
-        with_fx: "an effect on the sound inside it",
+        synth: "plays the notes inside it, or of a play before it",
+        fx: "an effect on the sound inside it",
         peek: "plays the next part in each cycle: peek(of: 4)",
         bpm: "the tempo, 20 to 400",
         scale: "the notes of a scale",
@@ -114,7 +114,7 @@ module Negasonic
         "#{control.range.min} to #{control.range.max}, normally #{control.default}"
       end
 
-      # Its volume is with_synth's, and not SunVox's. So is fx.
+      # Its volume is synth's, and not SunVox's. So is fx.
       def synth_options(synth)
         [{ name: :volume, about: "percent, 0 to #{Studio::Device::LOUDEST}, normally 100" },
          { name: :fx, about: "its effects: :reverb or [:echo, :reverb]" },

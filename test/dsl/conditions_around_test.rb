@@ -27,8 +27,8 @@ class ConditionsAroundTest < Minitest::Test
   def test_with_others_around
     assert_same "play(60).every(cycle: 2).plus(1).minus(12)", "minus(12) { every(cycle: 2).plus(1) { play 60 } }"
     assert_same "play(60).minus(12).every(cycle: 2).repeat(2)", "every(cycle: 2).repeat(2) { minus(12) { play 60 } }"
-    assert_same "with_synth(:fm) { play(60).every(cycle: 2).plus(1) }",
-                "every(cycle: 2).plus(1) { with_synth(:fm) { play 60 } }"
+    assert_same "synth(:fm) { play(60).every(cycle: 2).plus(1) }",
+                "every(cycle: 2).plus(1) { synth(:fm) { play 60 } }"
     assert_same "alternate { play(60).every(cycle: 3).plus(1); play(62).every(cycle: 3).plus(1) }",
                 "every(cycle: 3).plus(1) { alternate { play 60; play 62 } }"
   end

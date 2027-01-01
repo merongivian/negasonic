@@ -28,7 +28,7 @@ class StepsTest < Minitest::Test
   def test_a_number_without_a_name_is_a_note
     assert_equal [[37, 41, 44, 37]], bars("play steps(60, 64, 67)", 1)
     assert_equal [[37, 41, 44, 37]], bars("play steps(:c4, 64, :g4)", 1)
-    assert_equal [[25, 30, 25, 30]], bars("with_synth(:drums) { play steps(:kick, 30) }", 1)
+    assert_equal [[25, 30, 25, 30]], bars("synth(:drums) { play steps(:kick, 30) }", 1)
   end
 
   def test_it_is_the_same_as_an_expanded_cycle

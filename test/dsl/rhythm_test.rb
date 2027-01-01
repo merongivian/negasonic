@@ -76,8 +76,8 @@ class RhythmTest < Minitest::Test
   def test_a_list_or_a_drum_is_one_note
     assert_equal notes("play [60, 64], :r, 62, [60, 64]"), notes('play [[60, 64], 62].rhythm("x.xx")')
     assert_equal notes("play [60, 64], :r, 62, [60, 64]"), play('rhythm("x.xx")', "[60, 64], 62")
-    assert_equal notes("with_synth(:drums) { play :kick, :r, :hat }"),
-                 notes('with_synth(:drums) { play(:kick, :hat).rhythm("x.x") }')
+    assert_equal notes("synth(:drums) { play :kick, :r, :hat }"),
+                 notes('synth(:drums) { play(:kick, :hat).rhythm("x.x") }')
   end
 
   ONLY_X = 'A rhythm has an x for each note and a dot for each silence, such as rhythm("x..x")'

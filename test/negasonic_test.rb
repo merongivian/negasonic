@@ -19,9 +19,10 @@ class NegasonicTest < Minitest::Test
   # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
     assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :Changes, :Choose, :Cycle, " \
-                 ":CycleOptions, :Dice, :Every, :EveryNotes, :Key, :Layout, :ListChanges, :Maybe, :OnRhythm, " \
-                 ":OneNote, :Patterns, :Peek, :Plays, :Repeat, :Rhythm, :Scales, :Scope, :Seeds, :Selection, " \
-                 ":Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, :Turns, :UnfinishedChange]",
+                 ":CycleOptions, :Dice, :Effects, :Every, :EveryNotes, :Key, :Layout, :ListChanges, :Maybe, " \
+                 ":OnRhythm, :OneNote, :OtherSynth, :Patterns, :Peek, :Plays, :Repeat, :Rhythm, :Scales, " \
+                 ":Scope, :Seeds, :Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, " \
+                 ":Turns, :UnfinishedChange]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
@@ -45,7 +46,7 @@ class NegasonicTest < Minitest::Test
   end
 
   def test_adds_no_methods_to_every_script
-    assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle with_fx with_synth]"))
+    assert_equal("[]", in_fresh_ruby("p (private_methods + methods - before) & %i[play cycle fx synth]"))
   end
 
   # Gems with C code don't work in the browser.

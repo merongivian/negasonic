@@ -285,14 +285,14 @@ class ChangesTest < Minitest::Test
 
   def test_rests_holds_and_drums_stay
     assert_equal [[0, 49], [0.75, 53]], one_bar(HIGHER, notes: ":c4, :h, :r, :e4")
-    assert_equal pitches("with_synth(:drums) { play :kick, :snare }"),
-                 pitches("with_synth(:drums) { play(:kick, :snare).map { it + 12 } }")
+    assert_equal pitches("synth(:drums) { play :kick, :snare }"),
+                 pitches("synth(:drums) { play(:kick, :snare).map { it + 12 } }")
   end
 
   def test_a_note_that_goes_too_far
     { "+ 100" => "+100", "- 100" => "-100" }.each do |move, written|
       assert_equal "The note c4 #{written} is out of range for fm",
-                   error_from("with_synth(:fm) { play(:c4).map { it #{move} } }")[:error]
+                   error_from("synth(:fm) { play(:c4).map { it #{move} } }")[:error]
     end
   end
 

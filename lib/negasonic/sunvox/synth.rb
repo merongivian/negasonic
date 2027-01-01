@@ -48,6 +48,11 @@ module Negasonic
       end
 
       def number_for(note)
+        if DrumSynth::DRUMS.key?(note)
+          raise SongError, "I can't play #{note.inspect} on #{name}, because it's a drum. " \
+                           "Write it like this: synth(:drums) { play #{note.inspect} }"
+        end
+
         midi = Negasonic::NotesGeneration::Note.resolve_midi_note(note)
         raise SongError, "I can't play #{note.inspect}" unless midi.is_a?(Numeric)
 

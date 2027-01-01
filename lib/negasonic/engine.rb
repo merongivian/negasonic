@@ -115,7 +115,7 @@ module Negasonic
 
     def next_cycle
       messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }].select { |message| message[:at] >= @from }
-      messages.concat(bars)
+      messages = [*@rack.added, *messages, *bars]
       @number += 1
       @next_start += @song.cycle_length
       messages
@@ -131,7 +131,7 @@ module Negasonic
 
     def notes(cycle)
       cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-        { id: @rack.id_of(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
+        { id: @rack.id_for(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
       end
     end
 

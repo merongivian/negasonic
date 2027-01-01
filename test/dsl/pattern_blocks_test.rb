@@ -56,7 +56,7 @@ class PatternBlocksTest < Minitest::Test
 
   def test_loops_and_effects_inside
     assert_equal [[0, 37], [1, 41], [2, 44]], notes("alternate { [60, 64, 67].each { |note| play note } }", cycles: 3)
-    assert_equal [[0, 37], [1, 41]], notes("alternate { with_fx(:reverb) { play 60 }; play 64 }", cycles: 2)
+    assert_equal [[0, 37], [1, 41]], notes("alternate { fx(:reverb) { play 60 }; play 64 }", cycles: 2)
   end
 
   def test_a_hold_after_a_block
@@ -72,10 +72,10 @@ class PatternBlocksTest < Minitest::Test
   end
 
   def test_a_cycle_or_a_synth_inside
-    %w[alternate choose stack steps maybe].product(["cycle", "with_synth(:fm)"]) do |pattern, inside|
+    %w[alternate choose stack steps maybe].product(["cycle", "synth(:fm)"]) do |pattern, inside|
       result = error_from("#{pattern} do\nplay 60\n#{inside} { play 60 }\nend")
 
-      assert_equal "A cycle or with_synth can't go inside alternate, choose, stack, steps or maybe, because it has a " \
+      assert_equal "A cycle or synth can't go inside alternate, choose, stack, steps or maybe, because it has a " \
                    "time of its own. Put it before or after them. Or write its notes in one line, with a list for " \
                    "those that share a part: play :c4, [:e4, :g4]", result[:error]
       assert_equal 3, result[:line]

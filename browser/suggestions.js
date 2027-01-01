@@ -3,24 +3,24 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]}]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 // Conditions that can follow each other: every(cycle: 4).peek(of: 3) { }. After a play, or after its notes in `it`, there can be more.
-const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTER_PLAY = [...CHANGES, "stack"];
+const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTER_PLAY = [...CHANGES, "stack", "synth"];
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
-const CALLS = ["with_synth", "with_fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
-const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat"];
-const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
+const CALLS = ["synth", "fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
+const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "synth"];
+const TAKES_EFFECTS = ["fx", "fx list", "fx settings"]; // the last two are synth's fx: [ ] and fx: { }
 
-// The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
-// { call: "with_fx", names: ["reverb"], keys: ["wet"], commas: 2 }
+// The call that the cursor is in, with its names and options so far: `fx :reverb, wet: 50, ` is
+// { call: "fx", names: ["reverb"], keys: ["wet"], commas: 2 }
 function callAt(code) {
   const nothing = () => ({ call: null, names: [], keys: [], key: null, commas: 0 });
   const outer = []; let here = nothing(), before = {};
-  for (const { groups: token } of code.matchAll(TOKEN)) {
+  for (const { groups: token, index } of code.matchAll(TOKEN)) {
     const { symbol, key, word, mark, line } = token;
     if (symbol) here.names.push(symbol);
     if (key) { here.keys.push(key); here.key = key; }
-    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets, around: here };
+    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets, around: here, afterDot: code[index - 1] === "." };
     if (mark === ",") { here.commas++; here.key = null; }
     if (mark === ";" || word === "do" || (line && before.mark !== "," && !here.inBrackets)) here = nothing();
     if (mark && "([{".includes(mark)) {
@@ -29,7 +29,7 @@ function callAt(code) {
       if (itsBrackets) here = { ...here, inBrackets: true };
       else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, inBrackets: true };
       else if (mark === "[" && before.key === "scale") here = { ...nothing(), call: "scale option", inBrackets: true }; // up(1, scale: [:c, :major])
-      else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
+      else if (before.key === "fx" && here.call === "synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
     }
@@ -61,6 +61,8 @@ function valuesOf({ call, commas }, start, words) {
 }
 // What a play or an alternate can play.
 const playable = (start, words, code) => [...named([...(isDrums(synthAt(code)) ? words.drums : notesFor(start, words)), ...words.rests]), ...SHORT];
+// Notes can't change to drums, or drums to another synth.
+const synthsFor = ({ afterDot }, words, code) => afterDot ? words.synths.filter(name => isDrums(name) === isDrums(synthAt(code))) : words.synths;
 const isDrums = synth => synth === "drums" || synth === "drum_synth";
 
 // The settings that their name alone turns on, such as :punchcard. The name of an effect is always the effect.
@@ -71,8 +73,8 @@ const effectsIn = ({ names }, words) => names.filter(name => words.effects.inclu
 function afterColon(here, start, words, code) {
   const { call, commas } = here;
   if (call === "cycle") return onOrOff(words.cycle_options, here, words);
-  if (call === "with_synth") return commas === 0 ? named(words.synths) : onOrOff(words.synth_options[here.names[0]], here, words);
-  if (call === "with_fx" || (call === "fx list" && !here.keys.length)) {
+  if (call === "synth") return commas === 0 ? named(synthsFor(here, words, code)) : onOrOff(words.synth_options[here.names[0]], here, words);
+  if (call === "fx" || (call === "fx list" && !here.keys.length)) {
     return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
   }
   if (VALUES[call]) return valuesOf(here, start, words);
@@ -91,10 +93,10 @@ function withoutColon(here, start, words, code) {
   if (call === "cycle") return free(words.cycle_options);
   if (ONLY_OPTIONS.includes(call)) return free(words.note_options[call]);
   if (call === "effect") return free(words.effect_options[names[0]]);
-  if (call === "with_synth" && commas > 0) return free(words.synth_options[names[0]]);
+  if (call === "synth" && commas > 0) return free(words.synth_options[names[0]]);
   if (call === "fx list" && !start && !keys.length) return named(words.effects);
   if (call === "fx list" || call === "fx settings") return words.effects.filter(name => !keys.includes(name)).map(effect);
-  if (call === "with_fx") {
+  if (call === "fx") {
     const own = words.effect_options[names[0]] ?? [], alone = effectsIn(here, words).length === 1 && keys.every(key => own.some(({ name }) => name === key));
     const effects = start && !(alone && keys.length) ? words.effects.filter(name => !keys.includes(name)).map(effect) : [];
     return alone && commas > 0 ? [...free(own), ...effects] : effects;
@@ -111,7 +113,7 @@ function withoutColon(here, start, words, code) {
 
 // What a setting can be, if its values have names: :saw for a waveform, or true and false.
 function valuesFor({ call, names, key }, words) {
-  const options = call === "cycle" ? words.cycle_options : (call === "with_synth" ? words.synth_options : words.effect_options)[names[0]] ?? [];
+  const options = call === "cycle" ? words.cycle_options : (call === "synth" ? words.synth_options : words.effect_options)[names[0]] ?? [];
   const values = options.find(({ name }) => name === key)?.values ?? [];
   return values.map(value => typeof value === "string" ? { name: value, text: ":" + value } : { name: String(value), text: String(value) });
 }
@@ -166,7 +168,7 @@ export function suggest(code, words) {
   if (!typing) return nothing;
   if (typing.groups.start === "do") return nothing; // and not `down`, because Enter would choose it
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
-  if (here.call === "with_synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
+  if (here.call === "synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
   const slider = start.length > 1 ? plain(words.methods).filter(({ name }) => name === "slider") : []; // any option can have one
   if (here.key) return new RegExp(`\\b${here.key}:\\s*$`).test(before) ? choose([...valuesFor(here, words), ...slider], start, typing.index) : nothing;
   return choose((colon ? afterColon : withoutColon)(here, start, words, before), start, typing.index);

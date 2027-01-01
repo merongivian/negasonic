@@ -7,7 +7,7 @@ class MissingEndTest < Minitest::Test
   def here?(code) = Negasonic::Editor::MissingEnd.new(*code.split("|", 2)).here?
 
   def test_lines_that_open_a_block
-    ["with_synth :fm do|", "cycle(every: 2) do|\nplay :c4", "if rand > 0.5|", "x = if true|", "while true do|",
+    ["synth :fm do|", "cycle(every: 2) do|\nplay :c4", "if rand > 0.5|", "x = if true|", "while true do|",
      "case 1|", "def hit|", "4.times do # four|"].each { |code| assert here?(code), code }
   end
 
@@ -16,8 +16,8 @@ class MissingEndTest < Minitest::Test
   end
 
   def test_a_call_on_several_lines
-    assert here?("with_fx reverb: { wet: 50 },\n  echo: { wet: 70 } do|")
-    assert here?("with_fx reverb: {\n  wet: 50\n} do|")
+    assert here?("fx reverb: { wet: 50 },\n  echo: { wet: 70 } do|")
+    assert here?("fx reverb: {\n  wet: 50\n} do|")
   end
 
   def test_lines_that_do_not_open_one
@@ -27,14 +27,14 @@ class MissingEndTest < Minitest::Test
   end
 
   def test_a_block_that_has_its_end
-    refute here?("with_synth :fm do|\nend")
-    refute here?("with_synth :fm do|\n  cycle do\n    play :c4\n  end\nend\ncycle do\nend")
+    refute here?("synth :fm do|\nend")
+    refute here?("synth :fm do|\n  cycle do\n    play :c4\n  end\nend\ncycle do\nend")
   end
 
   # The indentation doesn't matter: Ruby would give the only `end` to the inner block.
   def test_a_block_inside_another
-    assert here?("with_synth :fm do\n  cycle do|\nend")
-    assert here?("with_synth :fm do\ncycle do|\nend")
+    assert here?("synth :fm do\n  cycle do|\nend")
+    assert here?("synth :fm do\ncycle do|\nend")
   end
 
   def test_other_lines_of_a_block_without_its_end

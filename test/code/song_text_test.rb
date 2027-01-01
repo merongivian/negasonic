@@ -99,13 +99,13 @@ class SongTextTest < Minitest::Test
   end
 
   def test_the_cycle_and_the_synth
-    code = "with_synth(:drums,\n  volume: 90) do\n  cycle(every: 2) { play :kick }\nend"
+    code = "synth(:drums,\n  volume: 90) do\n  cycle(every: 2) { play :kick }\nend"
     assert_equal [%w[play :kick]], written(code)
     assert_equal ["cycle(every: 2) {", "}"], starts(code)
   end
 
   def test_the_effects_around_a_note
-    code = "with_fx :reverb, wet: 9 do\n  with_fx(:echo) { play 60 }\n  with_fx(:eq) { play 62 }\nend"
+    code = "fx :reverb, wet: 9 do\n  fx(:echo) { play 60 }\n  fx(:eq) { play 62 }\nend"
     assert_equal [%w[play 60], %w[play 62]], written(code)
   end
 
@@ -132,7 +132,7 @@ class SongTextTest < Minitest::Test
   def test_accents_and_emoji_before_a_note = assert_equal([%w[play :c4]], written("a = 'é😀'; play :c4"))
 
   def test_the_ends_of_the_blocks_around_a_note
-    code = "with_fx :eq do\n  2.times do |n|\n    [60].each { |note| play note }\n  end\nend"
+    code = "fx :eq do\n  2.times do |n|\n    [60].each { |note| play note }\n  end\nend"
     assert_equal([["[ 2", "] 2", "do 1", "end 3", "{ 2", "} 2"]] * 2, ends(code).map(&:sort))
   end
 
@@ -165,7 +165,7 @@ class SongTextTest < Minitest::Test
 
   def test_only_the_cycle_that_is_long
     assert_equal ["cycle(every: 2) {", "}"], starts("cycle { play 60 }; cycle(every: 2) { play 60 }")
-    assert_equal ["cycle(every: 2) {", "}"], starts("cycle { cycle(every: 2) { with_fx(:eq) { play 60 } } }")
+    assert_equal ["cycle(every: 2) {", "}"], starts("cycle { cycle(every: 2) { fx(:eq) { play 60 } } }")
   end
 
   def test_a_block_from_somewhere_else

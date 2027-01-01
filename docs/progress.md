@@ -4,12 +4,12 @@ Last updated: 2026-12-27. Repository: `merongivian/negasonic`, where it replaced
 
 ## What this is
 
-Live coding music in the browser with Ruby. You write songs with cycles, like the original Negasonic, and with Sonic Pi's `with_synth` and `with_fx`. Real CRuby
+Live coding music in the browser with Ruby. You write songs with cycles, like the original Negasonic, and with blocks for synths and effects, `synth` and `fx`. Real CRuby
 (compiled to WebAssembly) works out the notes, and SunVox makes the sound.
 
 ```ruby
-with_fx :reverb, wet: 80 do
-  with_synth :fm do
+fx :reverb, wet: 80 do
+  synth :fm do
     play :e2
     play :g2, :b2
   end

@@ -58,7 +58,7 @@ class PeekTest < Minitest::Test
   def test_around_cycles_and_synths
     assert_equal [[0, 37], [1, 37]], notes("peek(at: 1, of: 2) { cycle { play 60, 64 } }", cycles: 2)
     assert_equal [[0, 37], [3, 41]], notes("peek(of: 2) { cycle(expand: 2) { play 60, 64 } }", cycles: 4)
-    assert_equal 1, notes("peek(at: 1, of: 2) { with_synth(:fm) { play 60, 64 } }").size
+    assert_equal 1, notes("peek(at: 1, of: 2) { synth(:fm) { play 60, 64 } }").size
   end
 
   # If it moved on in every cycle, some of its notes could always be hidden.
@@ -97,7 +97,7 @@ class PeekTest < Minitest::Test
   def test_a_wrong_of
     ["of: 0", "of: 1.5", "of: 'x'", "of: nil", "at: 1", ""].each do |options|
       assert_equal "of must be a whole number, such as of: 4",
-                   error_from("peek(#{options}) { with_synth(:fm) { play 60 } }")[:error], options
+                   error_from("peek(#{options}) { synth(:fm) { play 60 } }")[:error], options
     end
   end
 

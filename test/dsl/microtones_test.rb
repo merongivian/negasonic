@@ -10,7 +10,7 @@ class MicrotonesTest < Minitest::Test
 
   def test_a_note_between_two_keys
     assert_equal [37, 37.5, 38], pitches("play 60, 60.5, 61")
-    assert_equal [61.5], pitches("with_synth(:fm) { play 60.5 }")
+    assert_equal [61.5], pitches("synth(:fm) { play 60.5 }")
   end
 
   # SunVox has 256 places in each semitone.
@@ -27,7 +27,7 @@ class MicrotonesTest < Minitest::Test
   end
 
   def test_drums_stay
-    assert_equal pitches("with_synth(:drums) { play :kick }"), pitches("with_synth(:drums) { play [:kick] + 0.5 }")
+    assert_equal pitches("synth(:drums) { play :kick }"), pitches("synth(:drums) { play [:kick] + 0.5 }")
   end
 
   def test_scales_with_them

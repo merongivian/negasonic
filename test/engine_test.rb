@@ -9,7 +9,7 @@ class EngineTest < Minitest::Test
   def test_the_example_song_works = run!(File.read(File.expand_path("../browser/example.rb", __dir__)))
 
   def test_says_if_there_is_nothing_to_play
-    ["", "# play 60", "with_synth(:fm) {}"].each { |code| assert run!(code)[:silent], code }
+    ["", "# play 60", "synth(:fm) {}"].each { |code| assert run!(code)[:silent], code }
     refute run!("play 60")[:silent]
   end
 
@@ -22,15 +22,15 @@ class EngineTest < Minitest::Test
   end
 
   def test_long_cycles_start_over
-    assert_equal [0, 4], bars_that_start("with_fx(:eq) { cycle(expand: 4) { play 60 } }")
+    assert_equal [0, 4], bars_that_start("fx(:eq) { cycle(expand: 4) { play 60 } }")
     assert_equal [0, 2, 4, 6], bars_that_start("cycle(every: 2) { play 60 }")
     assert_equal [0, 4], bars_that_start("cycle(expand: 2, every: 2) { play 60 }")
     assert_equal [0, 3, 4, 6], bars_that_start("cycle(expand: 4) { play 60 }; cycle(every: 3) { play 60 }", 7)
   end
 
   def test_what_plays_every_bar_does_not_start_over
-    ["2.times { play 60 }", "with_fx(:eq) { with_synth(:fm) { play 60 } }", "cycle(sustain: 1) { play 60 }",
-     "cycle(expand: 1, every: 1) { play 60 }", "cycle(every: 2) { with_synth(:fm) { play 60 } }"]
+    ["2.times { play 60 }", "fx(:eq) { synth(:fm) { play 60 } }", "cycle(sustain: 1) { play 60 }",
+     "cycle(expand: 1, every: 1) { play 60 }", "cycle(every: 2) { synth(:fm) { play 60 } }"]
       .each { |code| assert_empty bars_that_start(code), code }
   end
 

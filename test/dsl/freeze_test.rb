@@ -51,7 +51,7 @@ class FreezeTest < Minitest::Test
      "alternate { play choose(60, 62, 64, 67) }", "cycle(maybe: 0.5) { play 60, 62, 64, 67 }",
      "sometimes { cycle { play 60 } }", "play(60, 62, 64, 67).sometimes { |notes| notes.reverse }",
      "play(*[60, 62, 64, 67].shuffle)", "play [choose(60, 62, 64, 67)] * 3", "play [60, 62, 64, 67].sample",
-     "with_synth(:fm) { play choose(60, 62, 64, 67) }"].each do |code|
+     "synth(:fm) { play choose(60, 62, 64, 67) }"].each do |code|
       loads = Array.new(8) { bars(frozen(code), 5) }
 
       assert_equal 1, loads.uniq.size, code
@@ -78,7 +78,7 @@ class FreezeTest < Minitest::Test
     assert_equal bars("freeze(seed: 5) { #{RANDOM} }", 1), bars("freeze(seed: 9) { freeze(seed: 5) { #{RANDOM} } }", 1)
   end
 
-  # Like with_fx, it only wraps them: each line is still a part of its cycle.
+  # Like fx, it only wraps them: each line is still a part of its cycle.
   def test_its_lines_go_where_they_would_without_it
     assert_equal [[0, 37], [0.5, 39], [0.75, 41]], notes("play 60\nplay 62, 64")
     assert_equal [[0, 37], [0.3333, 39], [0.6667, 41]], notes("play 60\n#{frozen("play 62\nplay 64")}")

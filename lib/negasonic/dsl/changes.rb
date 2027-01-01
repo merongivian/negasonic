@@ -59,14 +59,14 @@ module Negasonic
       def changed(notes, song_block)
         outer = [@change, @lines]
         @change = @lines = nil
-        Share.called_by(outer.first.call, song_block ? SongBlock.new(with_lines(song_block)).change(notes) : notes)
+        Share.called_by(outer.first.call, song_block ? SongBlock.new(block_of_lines(song_block)).change(notes) : notes)
       ensure
         @change, @lines = outer
       end
 
       # A block that doesn't take its notes has a change in each line, each one of what the one before it left:
       # every(cycle: 4) { peek(at: 2, of: 2) { it.reverse } }
-      def with_lines(song_block)
+      def block_of_lines(song_block)
         return song_block unless song_block.arity.zero?
 
         proc do |notes|

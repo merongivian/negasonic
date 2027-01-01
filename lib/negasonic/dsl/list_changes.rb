@@ -15,6 +15,13 @@ module Negasonic
         end
       end
 
+      # Another synth for these notes: play(:c4, :e4).every(cycle: 4) { it.synth(:fm) }
+      def synth(...)
+        raise SongError, ListChanges.needs_play(:synth) unless Share.list?(self) && any?
+
+        map { |share| share.synth(...) }
+      end
+
       def self.change(notes, change)
         raise SongError, needs_play(change.name) unless Share.list?(notes) && notes.any?
 
@@ -39,7 +46,7 @@ module Negasonic
       def self.needs_notes(name)
         "#{name} needs notes before it, such as it.#{name} in a block, or play(:c4, :e4).#{name}"
       end
-      private_class_method :needs_play, :needs_notes
+      private_class_method :needs_notes
 
       Array.include(self)
     end

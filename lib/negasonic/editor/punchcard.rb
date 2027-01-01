@@ -7,7 +7,7 @@ module Negasonic
     class Punchcard
       attr_reader :call
 
-      # `call` is the song's cycle or with_synth.
+      # `call` is the song's cycle or synth.
       def initialize(call)
         @call = call
         @cycles = []

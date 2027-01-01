@@ -46,10 +46,10 @@ module Negasonic
       # The names and values of a list such as `cycle: 4, at: 2`.
       def options_in(list) = list.children.compact.each_slice(2).map { |name, value| [name.children.first, value] }
 
-      # In the block of a with_synth, attack and release are those of its synth.
+      # In the block of a synth, attack and release are those of its synth.
       def in_block(node, around)
         call, block = node.children
-        synth = name_of(call) == :with_synth ? names_in(nodes_in(call).last).first : around.synth
+        synth = name_of(call) == :synth ? names_in(nodes_in(call).last).first : around.synth
         [*found_in(call, around), *found_in(block, SliderLimits.new(synth: synth))]
       end
 

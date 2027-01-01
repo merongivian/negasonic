@@ -1,7 +1,7 @@
 // Follows the blocks of a song's code, from what opens them to their `end` or }. It works in unfinished code too.
 // A word after a dot doesn't count, except the ones that follow each other in a play: every(cycle: 4).peek(of: 3)
 // And the ones with options, if they have brackets: shuffle(seed: 30)
-export const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.(?!(?:every|sometimes|maybe|peek|steps|rhythm)\b|(?:shuffle|sample|up|down|repeat)\()\w+|\brand\b(?!\()|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
+export const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.(?!(?:every|sometimes|maybe|peek|steps|rhythm|synth)\b|(?:shuffle|sample|up|down|repeat)\()\w+|\brand\b(?!\()|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
 const NEEDS_END = ["if", "unless", "while", "until", "for", "case", "def", "begin", "class", "module"];
 
 // The two words that open and close a block, if the cursor touches one: `do` and `end`, or `if` and `end`.
@@ -39,15 +39,15 @@ export function guidesIn(code) {
   return guides;
 }
 
-// The synth that plays the notes at the end of the code, from the with_synth around it. Without one, there is none.
+// The synth that plays the notes at the end of the code, from the synth around it. Without one, there is none.
 // It follows the blocks: each `do`, `{`, `if` or `def` that hasn't ended yet, with the synth inside it.
 export function synthAt(code) {
   const blocks = []; let next, before = {}, loop = false;
   const open = synth => { blocks.push(synth); next = undefined; };
   for (const { groups: token, index } of code.matchAll(TOKEN)) {
     const { word, mark, symbol, line } = token, inside = blocks.at(-1);
-    if (word === "with_synth") next = { name: null };
-    else if (next && symbol && (before.word === "with_synth" || before.mark === "(")) next.name = symbol;
+    if (word === "synth" && code[index - 1] !== ".") next = { name: null }; // after a dot, it changes notes that are there
+    else if (next && symbol && (before.word === "synth" || before.mark === "(")) next.name = symbol;
     if (word === "do" && !loop) open(next ? next.name : inside);
     if (word === "do" || line) loop = false;
     if (mark === "{") {

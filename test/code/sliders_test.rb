@@ -27,17 +27,17 @@ class SlidersTest < Minitest::Test
   end
 
   def test_the_limits_of_sunvox
-    assert_limits "with_fx(:reverb, wet: slider(80)) { play 60 }" => [0, 256, 1],
-                  "with_fx(:reverb, echo: { wet: slider(80) }) { play 60 }" => [0, 256, 1],
-                  "with_synth(:fm, fx: [:distortion, { reverb: { wet: slider(9) } }]) { play 60 }" => [0, 256, 1],
-                  "with_synth(:fm, attack: slider(80)) { play 60 }" => [0, 512, 1],
-                  "with_synth(:fm) { play 60, release: slider(80) }" => [0, 512, 1],
-                  "with_synth(:fm) { cycle(attack: slider(80)) { play 60 } }" => [0, 512, 1],
+    assert_limits "fx(:reverb, wet: slider(80)) { play 60 }" => [0, 256, 1],
+                  "fx(:reverb, echo: { wet: slider(80) }) { play 60 }" => [0, 256, 1],
+                  "synth(:fm, fx: [:distortion, { reverb: { wet: slider(9) } }]) { play 60 }" => [0, 256, 1],
+                  "synth(:fm, attack: slider(80)) { play 60 }" => [0, 512, 1],
+                  "synth(:fm) { play 60, release: slider(80) }" => [0, 512, 1],
+                  "synth(:fm) { cycle(attack: slider(80)) { play 60 } }" => [0, 512, 1],
                   "play 60, attack: slider(80)" => [0, 256, 1]
   end
 
   def test_the_limits_of_negasonic
-    assert_limits "with_synth(:fm, volume: slider(80)) { play 60 }" => [0, 400, 1],
+    assert_limits "synth(:fm, volume: slider(80)) { play 60 }" => [0, 400, 1],
                   "bpm slider(90)\nplay 60" => [20, 400, 1],
                   "play sometimes(60, chance: slider(1))" => [0, 1, 0.01],
                   "play 60, sustain: slider(0.5)" => [0, 2, 0.01],
@@ -66,7 +66,7 @@ class SlidersTest < Minitest::Test
     assert_limits "play steps(60, of: slider(2, 1..32))" => [1, 32, 1],
                   "play [60] + slider(0, -12..12)" => [-12, 12, 1],
                   "play 60, sustain: slider(1, 0.5..4)" => [0.5, 4, 0.01],
-                  "with_fx(:reverb, wet: slider(80, 50..100)) { play 60 }" => [50, 100, 1]
+                  "fx(:reverb, wet: slider(80, 50..100)) { play 60 }" => [50, 100, 1]
   end
 
   def test_several_in_one_line
@@ -109,7 +109,7 @@ class SlidersTest < Minitest::Test
 
   def test_limits_that_a_setting_does_not_have
     assert_equal "wet only goes from 0 to 256, so its slider can't have 0..500",
-                 error_from("with_fx(:reverb, wet: slider(80, 0..500)) { play 60 }")[:error]
+                 error_from("fx(:reverb, wet: slider(80, 0..500)) { play 60 }")[:error]
     assert_equal "bpm only goes from 20 to 400, so its slider can't have 0..100",
                  error_from("bpm slider(90, 0..100)\nplay 60")[:error]
   end

@@ -60,7 +60,7 @@ class EveryTest < Minitest::Test
   end
 
   def test_around_several_things
-    song = "every cycle: 2 do\nwith_synth(:fm) { play 60; cycle { play 64 } }\nplay 67\nend\ncycle { play 62 }"
+    song = "every cycle: 2 do\nsynth(:fm) { play 60; cycle { play 64 } }\nplay 67\nend\ncycle { play 62 }"
     count = notes(song, cycles: 4).group_by { |at, _| at.floor }.transform_values(&:size)
 
     assert_equal({ 0 => 4, 1 => 1, 2 => 4, 3 => 1 }, count)
@@ -116,7 +116,7 @@ class EveryTest < Minitest::Test
     ["60, cycle: 0", "60, cycle: -4", "60, cycle: 1.5", "60, cycle: 'x'", "60, cycle: nil", "60"].each do |wrong|
       assert_equal "cycle must be a whole number, such as cycle: 4", error_from("play every(#{wrong})")[:error], wrong
     end
-    assert_match(/cycle must be/, error_from("every(cycle: 0) { with_synth(:fm) { play 60 } }")[:error])
+    assert_match(/cycle must be/, error_from("every(cycle: 0) { synth(:fm) { play 60 } }")[:error])
   end
 
   def test_a_wrong_at

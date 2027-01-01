@@ -117,6 +117,12 @@ module Negasonic
 
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
 
+      # The same with another synth. See OtherSynth.
+      def synth(...)
+        other = song.find_device(...)
+        change { |step| step.played_by(other) }
+      end
+
       # Whether any of its notes isn't a rest or a hold.
       def sounds? = [].tap { |found| change { |step| step.tap { found << step.sounds? } } }.any?
 

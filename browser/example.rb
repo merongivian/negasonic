@@ -1,7 +1,7 @@
 # Change something and press Ctrl+Enter. It switches right away.
 bpm 124
 
-with_synth :drums, volume: 150 do
+synth :drums, volume: 150 do
   4.times { play :kick }
 
   cycle do
@@ -13,15 +13,15 @@ with_synth :drums, volume: 150 do
   end
 end
 
-with_fx :distortion, volume: 77 do
-  with_synth :analog do
+fx :distortion, volume: 77 do
+  synth :analog do
     play [:e2, :e2], :g2, [:e2, :b2], :a2 # a list splits its own beat
   end
 end
 
 # The last effect comes first: the synth goes to the filter, then the echo, then the reverb.
-with_fx reverb: { wet: 50 }, echo: { wet: 70 }, filter: { freq: 1800, resonance: 500 } do
-  with_synth :fm, m_volume: 90, volume: 60 do
+fx reverb: { wet: 50 }, echo: { wet: 70 }, filter: { freq: 1800, resonance: 500 } do
+  synth :fm, m_volume: 90, volume: 60 do
     cycle(expand: 2, sustain: 0.3, humanize: true) do
       play scale(:e4, :minor_pentatonic)
       play scale(:e4, :minor_pentatonic).reverse

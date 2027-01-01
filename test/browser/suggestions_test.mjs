@@ -8,10 +8,10 @@ const names = code => at(code).items.map(item => item.name);
 const cases = (about, list) => test(about, () => list.forEach(([code, expected]) => assert.deepEqual(names(code), expected, code)));
 
 cases("names of synths, effects, scales and chords", [
-  ["with_synth :f|", ["fm", "fmx"]],
-  ["with_synth(:f|", ["fm", "fmx"]],
-  ["with_fx :rev|", ["reverb"]],
-  ["with_fx :eq, :rev|", ["reverb"]],
+  ["synth :f|", ["fm", "fmx"]],
+  ["synth(:f|", ["fm", "fmx"]],
+  ["fx :rev|", ["reverb"]],
+  ["fx :eq, :rev|", ["reverb"]],
   ["play scale(:c4, :minor_p|", ["minor_pentatonic"]], ["play scale(:c4, semi|", ["semitones"]], ["play scale(:c4, semitones: [0, 2], num|", ["num_octaves"]],
   ["chord(:a3, :maj|", words.chords.filter(name => name.startsWith("maj") && name !== "maj")],
   ["play scale(:c4, :major), :minor_p|", []],
@@ -20,23 +20,23 @@ cases("names of synths, effects, scales and chords", [
 ]);
 
 test("every name after a colon", () => {
-  assert.deepEqual(names("with_synth :|"), words.synths);
-  assert.deepEqual(names("with_fx :|"), words.effects);
+  assert.deepEqual(names("synth :|"), words.synths);
+  assert.deepEqual(names("fx :|"), words.effects);
 });
 
 cases("options", [
-  ["with_fx :reverb, w|", ["wet", "wave_shaper"]],
-  ["with_fx(:reverb, w|) { }", ["wet", "wave_shaper"]],
-  ["with_fx :reverb, wet: 50, ro|", ["room_size"]],
-  ["with_fx reverb: { we|", ["wet"]],
-  ["with_fx reverb: { wet: 50 }, echo: { we|", ["wet"]],
-  ["with_fx reverb: { wet: 50 },\n        echo: { we|", ["wet"]],
-  ["with_fx reverb: { wet: 50 }, ec|", ["echo"]],
-  ["with_fx :reverb, echo: { wet: 50 }, w|", ["wave_shaper"]],
-  ["with_fx re|", ["reverb"]],
-  ["with_synth :analog, wave|", ["waveform"]],
-  ["with_synth :analog,\n  wave|", ["waveform"]],
-  ["with_synth :analog, reso|", ["f_resonance"]], // from the middle of a name
+  ["fx :reverb, w|", ["wet", "wave_shaper"]],
+  ["fx(:reverb, w|) { }", ["wet", "wave_shaper"]],
+  ["fx :reverb, wet: 50, ro|", ["room_size"]],
+  ["fx reverb: { we|", ["wet"]],
+  ["fx reverb: { wet: 50 }, echo: { we|", ["wet"]],
+  ["fx reverb: { wet: 50 },\n        echo: { we|", ["wet"]],
+  ["fx reverb: { wet: 50 }, ec|", ["echo"]],
+  ["fx :reverb, echo: { wet: 50 }, w|", ["wave_shaper"]],
+  ["fx re|", ["reverb"]],
+  ["synth :analog, wave|", ["waveform"]],
+  ["synth :analog,\n  wave|", ["waveform"]],
+  ["synth :analog, reso|", ["f_resonance"]], // from the middle of a name
   ["cycle(ex|", ["expand"]],
   ["cycle(expand: 2, |) do", ["every", "sustain", "maybe", "humanize", "punchcard", "attack", "release"]],
 ]);
@@ -44,55 +44,55 @@ cases("options", [
 const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
 
 cases("the effects of a synth", [
-  ["with_synth :analog, f|", ["fx", ...words.synth_options.analog.map(option => option.name).filter(name => name[0] === "f" && name !== "fx")]],
-  ["with_synth :fm, fx: |", FX], ["with_synth :fm, fx: :|", FX], ["with_synth(:fm, fx: :rev|", ["reverb"]], ["with_synth(:fm, fx: rev|", ["reverb"]],
-  ["with_synth :fm, fx: [|", FX], ["with_synth :fm, fx: [:|", FX], ["with_synth :fm, volume: 50, fx: [:eq, :rev|", ["reverb"]],
-  ["with_synth :fm, fx: [:eq, rev|", ["reverb"]], ["with_synth :fm, fx: [:eq,\n  reverb: { we|", ["wet"]],
-  ["with_synth :fm, fx: { |", FX], ["with_synth :fm, fx: { rev|", ["reverb"]], ["with_synth :fm, fx: { reverb: { |", reverb],
-  ["with_synth :fm, fx: { reverb: { wet: 50, |", reverb.filter(name => name !== "wet")],
-  ["with_synth :fm, fx: { reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")], ["with_synth :fm, fx: { :|", []],
-  ["with_synth :fm, fx: [reverb: { wet: 50 }, :|", []], ["with_synth :fm, fx: [reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")],
-  ["with_synth :fm, fx: [:eq] |", []], ["with_synth :fm, fx: :eq |", []], ["with_synth :fm, volume: |", []],
-  ["with_synth :fm, fx: [:eq], vol|", ["volume"]], ["with_synth :fm, fx: { eq: {} }, fx|", []],
+  ["synth :analog, f|", ["fx", ...words.synth_options.analog.map(option => option.name).filter(name => name[0] === "f" && name !== "fx")]],
+  ["synth :fm, fx: |", FX], ["synth :fm, fx: :|", FX], ["synth(:fm, fx: :rev|", ["reverb"]], ["synth(:fm, fx: rev|", ["reverb"]],
+  ["synth :fm, fx: [|", FX], ["synth :fm, fx: [:|", FX], ["synth :fm, volume: 50, fx: [:eq, :rev|", ["reverb"]],
+  ["synth :fm, fx: [:eq, rev|", ["reverb"]], ["synth :fm, fx: [:eq,\n  reverb: { we|", ["wet"]],
+  ["synth :fm, fx: { |", FX], ["synth :fm, fx: { rev|", ["reverb"]], ["synth :fm, fx: { reverb: { |", reverb],
+  ["synth :fm, fx: { reverb: { wet: 50, |", reverb.filter(name => name !== "wet")],
+  ["synth :fm, fx: { reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")], ["synth :fm, fx: { :|", []],
+  ["synth :fm, fx: [reverb: { wet: 50 }, :|", []], ["synth :fm, fx: [reverb: { wet: 50 }, |", FX.filter(name => name !== "reverb")],
+  ["synth :fm, fx: [:eq] |", []], ["synth :fm, fx: :eq |", []], ["synth :fm, volume: |", []],
+  ["synth :fm, fx: [:eq], vol|", ["volume"]], ["synth :fm, fx: { eq: {} }, fx|", []],
 ]);
 
 test("an effect of a synth gets braces when it can have settings", () => {
   const text = code => at(code).items[0].text;
-  assert.deepEqual([text("with_synth :fm, fx: rev|"), text("with_synth :fm, fx: [:rev|"), text("with_synth :fm, fx: [|")], [":reverb", ":reverb", ":amplifier"]);
-  assert.deepEqual([text("with_synth :fm, fx: [rev|"), text("with_synth :fm, fx: { rev|")], ["reverb: {  }", "reverb: {  }"]);
+  assert.deepEqual([text("synth :fm, fx: rev|"), text("synth :fm, fx: [:rev|"), text("synth :fm, fx: [|")], [":reverb", ":reverb", ":amplifier"]);
+  assert.deepEqual([text("synth :fm, fx: [rev|"), text("synth :fm, fx: { rev|")], ["reverb: {  }", "reverb: {  }"]);
 });
 
 test("every option, without the ones already there", () => {
   const reverb = words.effect_options.reverb.map(option => option.name);
-  assert.deepEqual(names("with_fx reverb: { |"), reverb);
-  assert.deepEqual(names("with_fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
-  assert.deepEqual(names("with_fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
+  assert.deepEqual(names("fx reverb: { |"), reverb);
+  assert.deepEqual(names("fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
+  assert.deepEqual(names("fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
   assert.deepEqual(names("cycle(|"), ["expand", "every", "sustain", "maybe", "humanize", "punchcard", "attack", "release"]);
 });
 
 test("alternate suggests its notes right away, like chord", () => {
   const notes = [...words.notes.filter(name => name.endsWith("4")), "rest", "hold"], drums = [...words.drums, "rest", "hold"];
   ["play alternate(|", "play alternate(:|", "play :c4, alternate(:c4, |", "play alt(|", "play choose(|", "play stack(|", "play steps(|", "play maybe(|", "play alternate([|"].forEach(code => assert.deepEqual(names(code), notes, code));
-  ["with_synth(:drums) { play alternate(|", "with_synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
+  ["synth(:drums) { play alternate(|", "synth(:drums) { play alternate(:kick, :|"].forEach(code => assert.deepEqual(names(code), drums, code));
   assert.equal(at("play alternate(|").items[0].text, ":c4");
 });
 
 cases("settings that a name alone turns on", [
   ["cycle(:|", ["maybe", "humanize", "punchcard"]], ["cycle(:punchcard, :|", ["maybe", "humanize"]], ["cycle(:punchcard, ex|", ["expand"]],
-  ["with_synth(:kicker, :no|", ["no_click"]], ["with_synth(:drums, :p|", ["punchcard"]], ["with_synth(:fm, pun|", ["punchcard"]], ["with_synth(:kicker, :no_click, wave|", ["waveform"]],
-  ["with_fx(:reverb, :fr|", ["freeze"]], ["with_fx(:reverb, :freeze, we|", ["wet"]], ["with_fx(:delay, :reverb, :fr|", ["freeze"]],
-  ["with_synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["with_fx(:wave_shaper, :dc|", ["dc_blocker"]],
+  ["synth(:kicker, :no|", ["no_click"]], ["synth(:drums, :p|", ["punchcard"]], ["synth(:fm, pun|", ["punchcard"]], ["synth(:kicker, :no_click, wave|", ["waveform"]],
+  ["fx(:reverb, :fr|", ["freeze"]], ["fx(:reverb, :freeze, we|", ["wet"]], ["fx(:delay, :reverb, :fr|", ["freeze"]],
+  ["synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["fx(:wave_shaper, :dc|", ["dc_blocker"]],
 ]);
 
 cases("alternate takes what play does", [
-  ["with_synth(:drums) { play alternate(:ki|", ["kick"]],
-  ["with_synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
-  ["with_synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
-  ["with_synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["with_synth(:drums) { play maybe(:kick, :sn|", ["snare"]], ["with_synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play ste|", ["steps"]], ["play steps(:c4, of|", ["of"]], ["play maybe(:c4, cha|", ["chance"]], ["every cy|", ["cycle"]], ["every cycle: 4, at|", ["at"]], ["play las|", []], ["sometimes cha|", ["chance"]], ["peek of|", ["of"]], ["play peek(:c4, at|", ["at"]], ["peek pa|", ["parts"]], ["play pe|", ["peek"]], ["with_synth(:drums) { play every(:sn|", ["snare"]], ["play eve|", ["every"]], ["play maybe(:c4, chance: |", []], ["alternate do|", []], ["alternate do\n  pla|", ["play"]], ["with_synth(:drums) do\n  choose do\n    play :sn|", ["snare"]], ["play maybe(:c4, chance: 0.8, cha|", []], ["play steps(:c4, of: |", []], ["play steps(:c4, of: 4, per|", []], ["play cho|", ["choose", "chord", "chord_degree"]],
-  ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
+  ["synth(:drums) { play alternate(:ki|", ["kick"]],
+  ["synth(:drums) { play :kick, alternate(:hat, [:sn|", ["snare"]],
+  ["synth(:drums) { play alternate(:hat, :kick), :sn|", ["snare"]],
+  ["synth(:drums) { play :kick, maybe(:sn|", ["snare"]], ["synth(:drums) { play maybe(:kick, :sn|", ["snare"]], ["synth(:drums) { play maybe([:kick, :sn|", ["snare"]], ["play may|", ["maybe"]], ["play ste|", ["steps"]], ["play steps(:c4, of|", ["of"]], ["play maybe(:c4, cha|", ["chance"]], ["every cy|", ["cycle"]], ["every cycle: 4, at|", ["at"]], ["play las|", []], ["sometimes cha|", ["chance"]], ["peek of|", ["of"]], ["play peek(:c4, at|", ["at"]], ["peek pa|", ["parts"]], ["play pe|", ["peek"]], ["synth(:drums) { play every(:sn|", ["snare"]], ["play eve|", ["every"]], ["play maybe(:c4, chance: |", []], ["alternate do|", []], ["alternate do\n  pla|", ["play"]], ["synth(:drums) do\n  choose do\n    play :sn|", ["snare"]], ["play maybe(:c4, chance: 0.8, cha|", []], ["play steps(:c4, of: |", []], ["play steps(:c4, of: 4, per|", []], ["play cho|", ["choose", "chord", "chord_degree"]],
+  ["play alt|", ["alternate"]], ["synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
-const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "peek"];
+const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "synth", "peek"];
 cases("one after the other, around lines", [
   ["every(cycle: 4).pe|", ["peek"]], ["every(cycle: 4).|", CHANGES], ["rhythm(\"x..x\").|", CHANGES], ["every(cycle: 4).rhythm(3, of: 8).ma|", ["maybe"]],
   ["sometimes.ev|", ["every"]], ["cycle do\n  every(cycle: 4)\n    .pe|", ["peek"]],
@@ -109,7 +109,7 @@ cases("the changes after a play", [
 ]);
 
 cases("a slider for any number", [
-  ["play steps(:c4, of: sl|", ["slider"]], ["with_fx :reverb, wet: sl|", ["slider"]], ["play :c4, sustain: |", []],
+  ["play steps(:c4, of: sl|", ["slider"]], ["fx :reverb, wet: sl|", ["slider"]], ["play :c4, sustain: |", []],
 ]);
 
 cases("the seed of random methods", [
@@ -135,9 +135,9 @@ cases("freeze has options, and no notes", [
 ]);
 
 cases("methods, after two letters", [
-  ["wi|", ["with_synth", "with_fx"]],
-  ["with_fx(:eq) { pl|", ["play", "plus"]],
-  ["with_synth :fm do\n  cy|", ["cycle"]],
+  ["syn|", ["synth"]],
+  ["fx(:eq) { pl|", ["play", "plus"]],
+  ["synth :fm do\n  cy|", ["cycle"]],
   ["w|", []],
   ["play sc|", ["scale"]],
 ]);
@@ -145,19 +145,19 @@ cases("methods, after two letters", [
 const DRUMS = ["kick", "tom", "hat", "open_hat", "snare", "rest", "hold"], C = ["c4", "c3", "c5", "c2", "c6", "c1", "c7", "c8"];
 const drums = code => [code + "play :|", DRUMS], notes = code => [code + "play :sna|", []];
 
-cases("drums inside with_synth :drums, and notes everywhere else", [
-  drums("with_synth :drums do\n  "), drums("with_synth(:drums) { "), drums("with_synth :drum_synth, volume: 50 do\n"),
-  drums("with_synth :drums do\n  cycle do\n    play :kick\n    "), drums("with_synth :drums do\n  4.times { play :kick }\n  "),
-  drums("with_synth :drums do\n  if rand > 0.5\n    play :hat\n  end\n  play :hat if rand > 0.5\n  "),
-  drums("with_synth :drums do\n  beat = if true\n    1\n  end\n  def hit = 1\n  def two\n    2\n  end\n  while rand > 0.5 do\n    1\n  end\n  "),
-  drums("with_synth :drums, fx: { reverb: { wet: 50 } } do\n  "), drums("with_synth(:drums, fx: [:eq, reverb: { wet: 50 }]) { "),
-  drums("with_synth(:drums, fx: [{ eq: {} }]) { "), notes("with_synth(:fm, fx: { eq: {} }) { "),
-  drums("with_synth :drums do\n  with_fx reverb: { wet: 50 } do\n    "), drums("with_synth :fm do\n  with_synth(:drums) { "),
-  drums("with_synth :drums do\n  # end\n  puts 'end'\n  "),
-  notes(""), notes("with_synth :fm do\n  "), notes("with_synth :drums do\n  play :kick\nend\n"), notes("with_synth(:drums) { play :kick }\n"),
-  notes("with_synth(:drums) { with_synth(:fm) { "), notes("with_synth(sound) { "), notes("with_synth(:drums) { with_synth(sound) { "),
-  ["with_synth(:drums) { play :kick, [:op|", ["open_hat"]],
-  ["with_synth(:drums) { play :c|", []],
+cases("drums inside synth :drums, and notes everywhere else", [
+  drums("synth :drums do\n  "), drums("synth(:drums) { "), drums("synth :drum_synth, volume: 50 do\n"),
+  drums("synth :drums do\n  cycle do\n    play :kick\n    "), drums("synth :drums do\n  4.times { play :kick }\n  "),
+  drums("synth :drums do\n  if rand > 0.5\n    play :hat\n  end\n  play :hat if rand > 0.5\n  "),
+  drums("synth :drums do\n  beat = if true\n    1\n  end\n  def hit = 1\n  def two\n    2\n  end\n  while rand > 0.5 do\n    1\n  end\n  "),
+  drums("synth :drums, fx: { reverb: { wet: 50 } } do\n  "), drums("synth(:drums, fx: [:eq, reverb: { wet: 50 }]) { "),
+  drums("synth(:drums, fx: [{ eq: {} }]) { "), notes("synth(:fm, fx: { eq: {} }) { "),
+  drums("synth :drums do\n  fx reverb: { wet: 50 } do\n    "), drums("synth :fm do\n  synth(:drums) { "),
+  drums("synth :drums do\n  # end\n  puts 'end'\n  "),
+  notes(""), notes("synth :fm do\n  "), notes("synth :drums do\n  play :kick\nend\n"), notes("synth(:drums) { play :kick }\n"),
+  notes("synth(:drums) { synth(:fm) { "), notes("synth(sound) { "), notes("synth(:drums) { synth(sound) { "),
+  ["synth(:drums) { play :kick, [:op|", ["open_hat"]],
+  ["synth(:drums) { play :c|", []],
 ]);
 
 const MIDDLE = words.notes.filter(name => name.endsWith("4"));
@@ -178,10 +178,10 @@ test("a name chosen without the colon gets one", () => assert.equal(at("scale(:c
 
 cases("notes, after a letter", [
   ["play :|", []],
-  ["with_synth(:fm) { play :c4, [:g4|", []],
+  ["synth(:fm) { play :c4, [:g4|", []],
   ["play :re|", ["rest"]],
   ["scale(:gs|", ["gs4", "gs3", "gs5", "gs2", "gs6", "gs1", "gs7", "gs8"]], ["scale(:re|", []],
-  ["with_synth(:drums) { play scale(:gs|", ["gs4", "gs3", "gs5", "gs2", "gs6", "gs1", "gs7", "gs8"]],
+  ["synth(:drums) { play scale(:gs|", ["gs4", "gs3", "gs5", "gs2", "gs6", "gs1", "gs7", "gs8"]],
   ["chord_degree(:i, :bb|", ["bb4", "bb3", "bb5", "bb2", "bb6", "bb1", "bb7", "bb8"]],
 ]);
 
@@ -203,46 +203,54 @@ test("methods of a list", () => {
 
 cases("nothing where it would get in the way", [
   ["|", []], ["play |", []], ["play :c4, |", []], ["play :c4\n|", []],
-  ["with_fx :reverb|", []], ["x or|", []],
-  ["with_fx :reverb, wet: |", []], ["with_fx :reverb, wet: 5|", []],
-  ["with_fx :reverb do\n  |", []], ["with_fx(:reverb) { |", []],
-  ["# with_fx :re|", []], ["puts \"with_fx :re|", []], ["puts \"# with\"; with_fx :rev|", ["reverb"]],
-  ["with_synth :nope, |", []],
-  ["notes.wi|", []], ["wait..re|", []], ["x = wit|", ["with_synth", "with_fx"]],
-  ["with_fx :reverb, wet: rand(|", ["seed"]],
+  ["fx :reverb|", []], ["x or|", []],
+  ["fx :reverb, wet: |", []], ["fx :reverb, wet: 5|", []],
+  ["fx :reverb do\n  |", []], ["fx(:reverb) { |", []],
+  ["# fx :re|", []], ["puts \"fx :re|", []], ["puts \"# with\"; fx :rev|", ["reverb"]],
+  ["synth :nope, |", []],
+  ["notes.wi|", []], ["wait..re|", []], ["x = syn|", ["synth"]],
+  ["fx :reverb, wet: rand(|", ["seed"]],
 ]);
 
 test("knows if a word needs finishing, because then Enter finishes it", () => {
   const started = code => at(code).started;
-  assert.deepEqual([started("with_fx :rev|"), started("with_fx :filter|"), started("with_fx :eq, |")], [true, false, false]);
-  assert.deepEqual(names("with_fx :filter|"), ["filter_pro"]);
+  assert.deepEqual([started("fx :rev|"), started("fx :filter|"), started("fx :eq, |")], [true, false, false]);
+  assert.deepEqual(names("fx :filter|"), ["filter_pro"]);
 });
 
 test("an option isn't finished until it has its colon", () => {
-  for (const [code, text] of [["with_synth :fm, fx|", "fx: "], ["with_fx :reverb, wet|", "wet: "], ["cycle(every|", "every: "], ["with_fx reverb|", "reverb: {  }"]]) {
+  for (const [code, text] of [["synth :fm, fx|", "fx: "], ["fx :reverb, wet|", "wet: "], ["cycle(every|", "every: "], ["fx reverb|", "reverb: {  }"]]) {
     assert.deepEqual([at(code).items[0].text, at(code).started], [text, true], code);
   }
 });
 
 test("what gets replaced, and with what", () => {
-  const { from, items: [wet] } = at("with_fx :reverb, we|");
-  assert.deepEqual([from, wet.text, wet.about], [17, "wet: ", "0 to 256, normally 40"]);
-  assert.deepEqual([at("with_fx :re|").from, at("with_fx :re|").items[0].text], [8, ":reverb"]);
-  assert.deepEqual(at("with_fx re|").items[0].text, "reverb: {  }");
-  assert.equal(at("wi|").items[0].text, "with_synth");
+  const { from, items: [wet] } = at("fx :reverb, we|");
+  assert.deepEqual([from, wet.text, wet.about], [12, "wet: ", "0 to 256, normally 40"]);
+  assert.deepEqual([at("fx :re|").from, at("fx :re|").items[0].text], [3, ":reverb"]);
+  assert.deepEqual(at("fx re|").items[0].text, "reverb: {  }");
+  assert.equal(at("syn|").items[0].text, "synth");
 });
 
 cases("the options of a play", [
-  ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["with_synth(:fm) { play [:c4, :e4], rel|", ["release"]],
-  ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["with_synth(:drums) { play :kick, re|", []], ["with_synth(:drums) { play :kick, su|", ["sustain"]],
+  ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["synth(:fm) { play [:c4, :e4], rel|", ["release"]],
+  ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["synth(:drums) { play :kick, re|", []], ["synth(:drums) { play :kick, su|", ["sustain"]],
 ]);
 
 cases("the names of a value", [
-  ["with_synth(:kicker, waveform: |", ["triangle", "square", "sin"]], ["with_synth(:kicker, waveform: :s|", ["square", "sin"]], ["with_synth :kicker, waveform: sq|", ["square"]],
-  ["with_fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["with_fx reverb: { freeze: |", ["true", "false"]], ["with_synth(:fm, fx: { filter: { type: :n|", ["notch"]],
-  ["with_synth(:kicker, waveform: :sin |", []], ["with_fx :reverb, wet: |", []], ["with_fx :reverb, freeze: true|", []],
+  ["synth(:kicker, waveform: |", ["triangle", "square", "sin"]], ["synth(:kicker, waveform: :s|", ["square", "sin"]], ["synth :kicker, waveform: sq|", ["square"]],
+  ["fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["fx reverb: { freeze: |", ["true", "false"]], ["synth(:fm, fx: { filter: { type: :n|", ["notch"]],
+  ["synth(:kicker, waveform: :sin |", []], ["fx :reverb, wet: |", []], ["fx :reverb, freeze: true|", []],
   ["cycle(humanize: |", ["true", "false"]], ["cycle(expand: 2, humanize: t|", ["true"]], ["cycle(expand: |", []],
   ["cycle(punchcard: |", ["true", "false"]],
+]);
+
+cases("another synth for the notes of a play", [
+  ["play(:c4).sy|", ["synth"]], ["play(:c4).every(cycle: 4).sy|", ["synth"]], ["every(cycle: 4).sy|", ["synth"]], ["play :c4 do\n  sy|", ["synth"]],
+  ["play(:c4).synth(:kic|", ["kicker"]], ["play(:c4).every(cycle: 4) { it.synth(:kic|", ["kicker"]], ["play(:c4).synth(:fm, volu|", ["volume"]],
+  ["play(:c4).synth(:fm, fx: [:rev|", ["reverb"]], ["play(:c4).synth(:drums)\nplay :kic|", []], ["play(:c4).synth(:drums).every(cycle: 2) { it }\nplay :kic|", []],
+  ["synth :fm do\n  play(:c4).synth(:drums)\n  play :sna|", []], ["every(cycle: 2).synth(:drums) { play :kic|", []],
+  ["play(:c4).synth(:dru|", []], ["every(cycle: 2).synth(:dru|", []], ["synth(:dru|", ["drums"]],
 ]);
 
 cases("changes around plays, and their scale", [

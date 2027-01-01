@@ -24,17 +24,17 @@ class NotesTest < Minitest::Test
   def test_chord_degree_can_be_text = assert_equal([42, 46, 49], pitches("play chord_degree('IV', :c4, :major, 3)"))
 
   def test_scales_are_plain_lists = assert_equal([49, 48], pitches("play scale(:c, :major).reverse.first(2)"))
-  def test_scale_inside_a_synth = assert_equal(8, pitches("with_synth(:fm) { play scale(:c, :major) }").size)
+  def test_scale_inside_a_synth = assert_equal(8, pitches("synth(:fm) { play scale(:c, :major) }").size)
 
   def test_drum_names
     assert_equal([25, 28, 43, 79, 46],
-                 pitches("with_synth(:drums) { play :kick, :tom, :hat, :open_hat, :snare }"))
+                 pitches("synth(:drums) { play :kick, :tom, :hat, :open_hat, :snare }"))
   end
 
   # Measured from SunVox: these notes all sound at 261 Hz.
   def test_middle_c_is_the_same_pitch_on_every_synth
     { analog: 37, generator: 37, fm: 61, fmx: 49 }.each do |synth, note|
-      assert_equal [note], pitches("with_synth(:#{synth}) { play 60 }"), synth
+      assert_equal [note], pitches("synth(:#{synth}) { play 60 }"), synth
     end
   end
 
@@ -49,7 +49,14 @@ class NotesTest < Minitest::Test
   end
 
   def test_suggests_a_drum
-    assert_equal "key not found: :snar (KeyError)\nDid you mean?  :snare",
-                 error_from("with_synth(:drums) { play :snar }")[:error]
+    [":snar", ":c4", '"kick"', "60.5"].each do |note|
+      assert_equal "I can't play #{note} on the drums. They have: :kick, :tom, :hat, :open_hat, :snare",
+                   error_from("synth(:drums) { play #{note} }")[:error]
+    end
+  end
+
+  def test_drums_need_their_synth
+    assert_equal "I can't play :kick on fm, because it's a drum. Write it like this: synth(:drums) { play :kick }",
+                 error_from("synth(:fm) { play :kick }")[:error]
   end
 end

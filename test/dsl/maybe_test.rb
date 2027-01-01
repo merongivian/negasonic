@@ -14,7 +14,7 @@ class MaybeTest < Minitest::Test
 
   def test_a_number_without_a_name_is_a_note
     assert_equal [[0, 37], [0.5, 41]], notes("play maybe(60, 64, chance: 1)")
-    assert_equal [25, 30], pitches("with_synth(:drums) { play maybe(:kick, 30, chance: 1) }")
+    assert_equal [25, 30], pitches("synth(:drums) { play maybe(:kick, 30, chance: 1) }")
     assert_equal "Note 0.8 is out of range for analog_generator", error_from("play maybe(60, 0.8)")[:error]
   end
 

@@ -69,7 +69,7 @@ class RepeatTest < Minitest::Test
   end
 
   def test_drums
-    drums = "with_synth(:drums) { play %s }"
+    drums = "synth(:drums) { play %s }"
 
     assert_equal notes(format(drums, ":kick, :kick, :hat, :hat")), notes(format(drums, "[:kick, :hat].repeat(2)"))
   end

@@ -2,7 +2,7 @@
 
 module Negasonic
   module Code
-    # How far a slider goes, from where its number is written: in with_fx(:reverb, wet: slider(80)), those of reverb's
+    # How far a slider goes, from where its number is written: in fx(:reverb, wet: slider(80)), those of reverb's
     # wet. `call` is the song's call around it, `names` are the ones that the call was given, and `options` those that
     # lead to the number, such as [:fx, :reverb, :wet]. `numbers` are the options next to it that have one.
     SliderLimits = Data.define(:synth, :call, :names, :options, :numbers) do
@@ -49,7 +49,7 @@ module Negasonic
       end
 
       def of_sunvox
-        return 0..Studio::Device::LOUDEST if call == :with_synth && options == [:volume]
+        return 0..Studio::Device::LOUDEST if call == :synth && options == [:volume]
 
         control = unit.controls[option] if unit
         control&.range
@@ -58,11 +58,11 @@ module Negasonic
       # The synth or effect that the option belongs to.
       def unit = Sunvox::EFFECTS[effect] || Sunvox::SYNTHS[synth_of_option]
 
-      def effect = call == :with_fx && options.size == 1 ? names.last : options[-2]
+      def effect = call == :fx && options.size == 1 ? names.last : options[-2]
 
       # A play and a cycle only have two of the options of their synth.
       def synth_of_option
-        return names.first if call == :with_synth
+        return names.first if call == :synth
 
         synth if %i[play cycle].include?(call) && %i[attack release].include?(option)
       end

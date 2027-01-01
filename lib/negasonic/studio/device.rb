@@ -2,7 +2,7 @@
 
 module Negasonic
   module Studio
-    # A synth or effect in a song, with its settings. Each with_fx makes one, and each with_synth that plays notes.
+    # A synth or effect in a song, with its settings. Each fx makes one, and each synth that plays notes.
     # A Unit describes what SunVox offers; a Device is one use of it. It holds the value of every control, and knows
     # which effect it is inside, because that is where its sound goes.
     class Device

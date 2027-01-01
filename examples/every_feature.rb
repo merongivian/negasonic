@@ -2,12 +2,12 @@
 # Change something and press Cmd+Enter. It changes right away.
 bpm 100
 
-# DRUMS. with_fx sends everything inside it through effects. The last effect comes first: here, the
+# DRUMS. fx sends everything inside it through effects. The last effect comes first: here, the
 # drums go to the compressor, and then to the eq. The eq keeps its usual settings.
 # Every `play` takes an equal share of the bar, and notes in one `play` split that share. A list splits its
 # own share again.
-with_fx :eq, compressor: { volume: 333 } do
-  with_synth :drums do
+fx :eq, compressor: { volume: 333 } do
+  synth :drums do
     4.times { play :kick }
 
     # Cycles play at the same time as each other.
@@ -48,15 +48,15 @@ with_fx :eq, compressor: { volume: 333 } do
 end
 
 # A synth's settings go after its name. `volume` is in percent.
-with_fx :dc_blocker, pitch_shifter: { pitch: -60 } do # half an octave down
-  with_synth :kicker, volume: 150 do
+fx :dc_blocker, pitch_shifter: { pitch: -60 } do # half an octave down
+  synth :kicker, volume: 150 do
     cycle(every: 4) { play :a1, :rest, :rest, :rest }
   end
 end
 
 # BASS
-with_fx filter: { freq: 700, resonance: 100 }, distortion: { power: 20 } do
-  with_synth :analog, waveform: :saw do
+fx filter: { freq: 700, resonance: 100 }, distortion: { power: 20 } do
+  synth :analog, waveform: :saw do
     # sustain: how much of its share each note sounds for. punchcard: shows the notes under the cycle.
     cycle(expand: 4, sustain: 0.7, punchcard: true) do
       # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
@@ -76,19 +76,19 @@ chords = [
 ]
 
 # stack: its notes play at the same time. The * takes them out of the list, which would play them one by one.
-with_fx amplifier: { stereo_width: 200 },
-        reverb: { wet: 60, room_size: 40 },
-        lfo: { freq: 20, type: :panning, amplitude: 60 },
-        flanger: { wet: 50 } do
-  with_synth :generator, attack: 40, release: 60, volume: 30 do
+fx amplifier: { stereo_width: 200 },
+   reverb: { wet: 60, room_size: 40 },
+   lfo: { freq: 20, type: :panning, amplitude: 60 },
+   flanger: { wet: 50 } do
+  synth :generator, attack: 40, release: 60, volume: 30 do
     cycle(expand: 4, sustain: 0.9) { chords.each { |notes| play stack(*notes) } }
   end
 end
 
 # ARPEGGIO. At 100 bpm a beat lasts 600 milliseconds, so these echoes land on the beat.
-with_fx delay: { wet: 90, delay_unit: :ms, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
-        filter_pro: { freq: 4000 } do
-  with_synth :fmx, volume: 45 do
+fx delay: { wet: 90, delay_unit: :ms, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
+   filter_pro: { freq: 4000 } do
+  synth :fmx, volume: 45 do
     cycle(expand: 4, sustain: 0.4) do
       chords.each do |notes|
         up = [*notes, notes.first + 12]
@@ -99,8 +99,8 @@ with_fx delay: { wet: 90, delay_unit: :ms, delay_multiplier: 3, delay_l: 100, de
 end
 
 # CHOIR. For one effect, its name is enough. chord_degree builds a chord on a step of a scale.
-with_fx :vocal_filter do
-  with_synth :spectra_voice, volume: 280 do
+fx :vocal_filter do
+  synth :spectra_voice, volume: 280 do
     cycle(expand: 4, sustain: 0.9) do
       %w[I VI III VII].each { |step| play chord_degree(step, :a3, :minor, 3)[1] }
     end
@@ -109,10 +109,10 @@ end
 
 # MELODY. One bar on each line. It plays for 4 bars and rests for 4.
 # :r is short for :rest, and :h for :hold, which keeps the last note going.
-with_fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
-        vibrato: { amplitude: 3, freq: 200 },
-        wave_shaper: { mix: 40, output_volume: 205 } do
-  with_synth :fm, m_volume: 70, c_release: 120 do
+fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
+   vibrato: { amplitude: 3, freq: 200 },
+   wave_shaper: { mix: 40, output_volume: 205 } do
+  synth :fm, m_volume: 70, c_release: 120 do
     cycle(expand: 4, every: 2, sustain: 0.9) do
       play :a4, :r, :c5, :r, :e5, :r, :d5, :c5
       play :c5, :r, :a4, :h, :h, :r, :c5, :d5
@@ -122,7 +122,7 @@ with_fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
   end
 end
 
-# Outside with_synth, the analog synth plays. scale is a list of notes: here, a run back to the start.
+# Outside synth, the analog synth plays. scale is a list of notes: here, a run back to the start.
 # The * takes the notes out of the list, so that all 16 are equal.
 cycle(expand: 8, sustain: 0.6) do
   7.times { play :rest }

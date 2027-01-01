@@ -14,9 +14,23 @@ module Negasonic
       def initialize
         @ids = {}.compare_by_identity
         @last_id = 0
+        @added = []
       end
 
       def id_of(device) = @ids[device]
+
+      # The same for a note, which can change to a synth that the song didn't need until now.
+      def id_for(device)
+        return id_of(device) if id_of(device)
+
+        id_for(device.inside) if device.inside
+        @ids[device] = @last_id += 1
+        @added << add(device)
+        id_of(device)
+      end
+
+      # What the last notes needed, once.
+      def added = @added.tap { @added = [] }
 
       # Loads a song's devices, with the outer ones first. The changes are heard at `time`.
       def load(devices, time)

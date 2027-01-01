@@ -29,8 +29,8 @@ class TransposeTest < Minitest::Test
 
   def test_rests_holds_and_drums_stay
     assert_plays_like "[72, :r, :h, nil, 0, :rest, 76]", "[60, :r, :h, nil, 0, :rest, 64] + 12"
-    assert_equal pitches("with_synth(:drums) { play [:kick, :snare] }"),
-                 pitches("with_synth(:drums) { play [:kick, :snare] + 12 }")
+    assert_equal pitches("synth(:drums) { play [:kick, :snare] }"),
+                 pitches("synth(:drums) { play [:kick, :snare] + 12 }")
   end
 
   def test_a_list_still_joins_another_and_repeats

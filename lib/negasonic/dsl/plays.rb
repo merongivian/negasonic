@@ -42,11 +42,11 @@ module Negasonic
 
       # The `line` of a play is the last one of `lines`, until something changes it.
       def chain_after(line, lines, block)
-        place = lines.size - 1
         changes = []
-        start_changing(line, lines, place, changes) if @scope.changes.any?
+        start = starter(line, lines, changes)
+        start.call if @scope.changes.any?
         chain = Chain.new do |change|
-          start_changing(line, lines, place, changes)
+          start.call
           changes << change
           chain
         end
@@ -54,24 +54,28 @@ module Negasonic
         block ? in_block(chain, block) : chain
       end
 
-      def start_changing(line, lines, place, changes)
-        raise SongError, TOO_LATE if lines.frozen?
+      # Puts the notes with their changes in the place of the line. The changes can come later, in another scope.
+      def starter(line, lines, changes)
+        place = lines.size - 1
+        scope = @scope
+        proc do
+          raise SongError, TOO_LATE if lines.frozen?
 
-        lines[place] = changing(line, changes) if lines[place].equal?(line)
-        lines[place].forget
+          lines[place] = changing(line, changes, scope) if lines[place].equal?(line)
+          lines[place].forget
+        end
       end
 
       # The block of a play is one change, which can have others in its lines.
-      def in_block(chain, block) = chain.add(Change.new(:then, caller_locations, [], {}, with_lines(block)))
+      def in_block(chain, block) = chain.add(Change.new(:then, caller_locations, [], {}, block_of_lines(block)))
 
       # New ones for each thing that needs them.
       def dice = Dice.new(@scope&.frozen)
 
       # The notes of a play with changes, or with some around it. Each run has the same random numbers, and what was
       # around it.
-      def changing(line, changes)
+      def changing(line, changes, scope)
         notes = Share.each_of(line, self)
-        scope = @scope
         seed = rand(2**64)
         Changed.new(notes) do |turn, &version|
           scoped(**scope.to_h) do

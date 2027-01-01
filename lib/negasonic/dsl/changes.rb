@@ -7,32 +7,34 @@ module Negasonic
     # play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }
     # It runs in each turn of its cycle. See Changed.
     module Changes
-      ONLY_CHANGES = "Only every, sometimes, maybe, peek, steps, alternate, choose and stack can go in the block " \
-                     "of a play"
+      ONLY_CHANGES = "Only every, sometimes, maybe, peek, steps, rhythm, alternate, choose and stack can go in the " \
+                     "block of a play"
       private_constant :ONLY_CHANGES
 
-      # At the end of the song too, because a pattern can still be waiting for its block.
+      # Before the next line, and at the end of the song too, because a pattern can still be waiting for its block.
       def check_finished
         missing = @unfinished&.find(&:missing?)
-        raise missing.mistake if missing
-
         @unfinished = []
+        missing&.finish_alone
       end
 
       private
 
-      # The notes of a play with a block. Each run of the block has the same random numbers, and what was around it.
+      # The notes of a play with a block, or with a rhythm around it. Each run of the block has the same random numbers,
+      # and what was around it.
       def changing(notes, song_block)
         scope = @scope
         seed = rand(2**64)
         Changed.new(notes) do |turn, &version|
           @version = version
           @times = @played = turn
-          scoped(**scope.to_h) { seeded(seed) { changed(notes, song_block) } }
+          scoped(**scope.to_h) { seeded(seed) { in_rhythms(song_block ? changed(notes, song_block) : notes) } }
         ensure
           @version = nil
         end
       end
+
+      def in_rhythms(notes) = @scope.rhythms.reduce(notes) { |list, (hits, of)| list.rhythm(hits, of: of) }
 
       # An alternate, choose or stack in the block of a play. It takes the notes as the song changed them, and gives
       # back a list too, or one note if it got single ones: it.map { |note| choose(note, note + 12) }
@@ -73,11 +75,11 @@ module Negasonic
         @changing = outer
       end
 
-      # A pattern in the block of a play.
-      def change(notes, song_block, &pattern)
+      # A pattern in the block of a play. `alone` is for one that changes the notes without a block too.
+      def change(notes, song_block, alone: false, &pattern)
         check_no_notes(notes)
         call = Code::SongText.calls(:change, caller_locations).first
-        once_it_has_a_block(song_block) { |block| change_with(pattern, call, block) }
+        once_it_has_a_block(song_block, alone: alone) { |block| change_with(pattern, call, block) }
       end
 
       # A maybe with a block, which changes the notes one by one.
@@ -91,8 +93,10 @@ module Negasonic
         end
       end
 
-      def once_it_has_a_block(song_block, &)
+      def once_it_has_a_block(song_block, alone: false, &)
+        check_finished
         return yield(song_block) if song_block
+        return unfinished(nil, &) if alone
 
         unfinished("In the block of a play, every, sometimes, maybe, peek and steps need a block of their own, " \
                    "such as every(cycle: 4) { it.reverse }", &)
@@ -126,8 +130,7 @@ module Negasonic
 
       # Without a block, the next pattern after a dot can still have it.
       def unfinished(message, &)
-        mistake = SongError.new(message)
-        mistake.set_backtrace(caller)
+        mistake = SongError.new(message).tap { |error| error.set_backtrace(caller) } if message
         UnfinishedChange.new(self, mistake, &).tap { |change| (@unfinished ||= []) << change }
       end
 

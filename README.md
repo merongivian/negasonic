@@ -158,6 +158,17 @@ every(cycle: 4).sometimes(chance: 0.5) do
 end
 ```
 
+`rhythm` gives each `play` in its block a rhythm, with the next note on each `x` and silence on the dots:
+
+```ruby
+rhythm("x..x..x.") do                  # or rhythm(3, of: 8), which spreads 3 notes over 8 steps
+  with_synth(:drums) { play :kick }
+  with_synth(:fm) { play :c4, :e4 }    # c4 . . e4 . . c4 .
+end
+```
+
+Two `play` lines in the same cycle have half of its time each, so they play the rhythm twice as fast.
+
 `play` can take a block too, that changes its notes. In it, `every`, `sometimes` and `peek` say when and where, and a
 block with `|notes|` says how, with what Ruby's lists can do:
 
@@ -176,6 +187,15 @@ what the line before it left. One can also follow another, and then both have to
 
 `steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can follow the
 others too: `steps(of: 3).every(cycle: 4) { |notes| notes.reverse }`.
+
+`rhythm` plays the next notes on each `x`, also without a block. With one, its notes change and the rhythm stays:
+
+```ruby
+play scale(:a3, :minor_pentatonic) do
+  rhythm("x..x..x.")                                # a3 . . c4 . . d4 .
+  every(cycle: 4).rhythm(5, of: 8) { it.reverse }   # another one in the first of each 4 cycles, with its notes backwards
+end
+```
 
 `every` can count notes instead of cycles. The count goes on in the next cycle, so the changes move through the melody:
 
@@ -197,6 +217,8 @@ Each one lights up in yellow while the notes that it changes play.
 | `notes * 2` | Plays all of them twice |
 | `notes.repeat(2)` | Plays each one twice in a row |
 | `notes.repeat(3) { it.up(1) }` | Each repeat is a place higher than the one before it, so each note is a small run |
+| `notes.rhythm("x..x..x.")` | Plays them one after the other, each on an `x`. The dots are silent |
+| `notes.rhythm(3, of: 8)` | The same, with 3 notes spread over 8 steps as evenly as it can |
 | `notes + 12` | Plays them an octave higher, because each step is a semitone. `notes - 12` is an octave lower |
 | `notes.up(2)` | Plays them two places higher in their scale, so they stay in tune. `notes.down(2)` is lower |
 | `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |

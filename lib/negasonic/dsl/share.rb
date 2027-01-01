@@ -105,6 +105,8 @@ module Negasonic
 
       def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
 
+      def self.same_size(shares, time) = shares.map { |share| new(share.note, Rational(time, shares.size)) }
+
       def initialize(note, size)
         @note = note
         @size = size
@@ -129,8 +131,8 @@ module Negasonic
 
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
 
-      # Several in a row, as a list. See Repeat.
-      def repeat(...) = [self].repeat(...)
+      # Whether any of its notes isn't a rest or a hold.
+      def sounds? = [].tap { |found| change { |step| step.tap { found << step.sounds? } } }.any?
 
       # The same share, with each of its notes changed. A list or a pattern can have many.
       def change(&) = Share.new(change_in(note, &), size)

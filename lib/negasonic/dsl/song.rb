@@ -18,8 +18,9 @@ module Negasonic
       # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
       # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
       # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one. `followed` are the
-      # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed)
+      # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes. `rhythms` are
+      # those around it, with the inner ones first.
+      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed, :rhythms)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -30,7 +31,7 @@ module Negasonic
         @cycles = []
         @synths = {}
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil, [])
+        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil, [], [])
         @scope = @scope.with(cycle: add_cycle)
       end
 
@@ -81,7 +82,7 @@ module Negasonic
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
-        add(block ? changing(Share.each_of(line), block) : line)
+        add(block || @scope.rhythms.any? ? changing(Share.each_of(line), block) : line)
       end
 
       def cycles = @cycles.reject(&:empty?)

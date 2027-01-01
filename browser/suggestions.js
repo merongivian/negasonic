@@ -3,10 +3,12 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 // In the block of a play, these can follow each other: every(cycle: 4).peek(of: 3) { }
-const CHANGES = ["every", "sometimes", "maybe", "peek", "steps"], AFTER_CHANGE = new RegExp(`\\b(?:${CHANGES.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
+// A rhythm after a list isn't one of them: it.rhythm("x..x").reverse
+const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], callOf = names => `\\b(?:${names.join("|")})(?:\\([^()]*\\))?\\s*\\.`;
+const OTHERS = callOf(CHANGES.slice(0, -1)), AFTER_CHANGE = new RegExp(`(?:${OTHERS}|(?:${OTHERS}|(?<![.\\w]))${callOf(["rhythm"])})(?<start>[a-z_]*)$`);
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
-const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat"]; // for which nothing else is suggested
+const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
 const CALLS = ["with_synth", "with_fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 

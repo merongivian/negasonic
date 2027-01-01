@@ -17,9 +17,10 @@ module Negasonic
                  cycles: "how many random cycles before it repeats, normally 1" }.freeze
       SEED = { seed: "a number for each result, the same each time: try others" }.freeze
       UP = { scale: "for notes that aren't from one: scale(:a3, :major)" }.freeze
+      RHYTHM = { of: "how many steps to spread the notes over: rhythm(3, of: 8)" }.freeze
       ALL = { steps: STEPS, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
               peek: PEEK, freeze: FREEZE, shuffle: SEED, sample: SEED, rand: SEED,
-              up: UP, down: UP,
+              up: UP, down: UP, rhythm: RHYTHM,
               scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
     end
   end

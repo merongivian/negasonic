@@ -335,8 +335,8 @@ class PlayBlockTest < Minitest::Test
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
     ["play 64", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
-      assert_equal "Only every, sometimes, maybe, peek, steps, alternate, choose and stack can go in the block " \
-                   "of a play",
+      assert_equal "Only every, sometimes, maybe, peek, steps, rhythm, alternate, choose and stack can go in the " \
+                   "block of a play",
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
   end

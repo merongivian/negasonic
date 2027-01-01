@@ -39,7 +39,7 @@ module Negasonic
       # `at` says in which of them: at: 4, at: [1, 3] or at: 3..4
       # In the block of a play it can count notes too: every(notes: 3, at: 2) { it + 12 }
       def every(*lines, cycle: nil, notes: nil, at: 1, &block)
-        check_counts_notes(cycle) if notes
+        EveryNotes.check(cycle, @changing) if notes
         at = Code::WrittenNote.plain(at)
         whole(lines, block) { |list| notes ? EveryNotes.new(list, notes, at, @played) : Every.new(list, cycle, at) }
       end
@@ -52,6 +52,18 @@ module Negasonic
       # `parts` is how many at once: peek(:c4, :e4, :g4, :b4, parts: 2, of: 4)
       def peek(*notes, of: nil, at: nil, parts: nil, &block)
         whole(notes, block) { |lines| Peek.new(lines, of, at: Code::WrittenNote.plain(at), parts: parts) }
+      end
+
+      # Each play in its block has the rhythm, with a note on each x: rhythm("x..x") { play :c4, :e4 }
+      # In the block of a play, its notes have it, also without a block. rhythm(3, of: 8) is rhythm("x..x..x.")
+      def rhythm(hits, of: nil, &block)
+        Rhythm.steps(hits, of)
+        return change([], block, alone: true) { |list| OnRhythm.new(list, hits, of) } if @changing
+        raise SongError, Rhythm::AFTER_A_LIST if @version
+        return unfinished_pattern(Rhythm::NEEDS_BLOCK) { |later| rhythm(hits, of: of, &later) } unless block
+
+        check_whole([], block)
+        scoped(rhythms: [[hits, of], *@scope.rhythms], &block)
       end
 
       # Random things that fall the same way each time that the song loads, and again after some cycles, normally 1:
@@ -84,16 +96,6 @@ module Negasonic
         yield
       ensure
         srand(after)
-      end
-
-      def check_counts_notes(cycle)
-        if cycle
-          raise SongError, "every takes cycle or notes, not both. One can follow the other: " \
-                           "every(cycle: 4).every(notes: 3) { it + 12 }"
-        end
-        return if @changing
-
-        raise SongError, "every(notes: 3) goes in the block of a play: play(:c4, :e4) { every(notes: 3) { it + 12 } }"
       end
 
       # New ones for each thing that needs them.
@@ -137,9 +139,9 @@ module Negasonic
 
       # The next one after a dot can still have the block: every(cycle: 4).sometimes { play :c4 }
       # The notes in it remember the song's call, so that the editor can light it up with them.
-      def unfinished_pattern
+      def unfinished_pattern(mistake = "Give the notes in brackets or in a block")
         call = Code::SongText.calls(:unfinished_pattern, caller_locations).first
-        unfinished("Give the notes in brackets or in a block") do |song_block|
+        unfinished(mistake) do |song_block|
           scoped(followed: [*@scope.followed, call]) { yield song_block }
         end
       end

@@ -1,0 +1,91 @@
+# frozen_string_literal: true
+
+module Negasonic
+  module DSL
+    # What can follow a play, after a dot or in its block, and when it runs: again in each turn of its cycle. See Chain,
+    # Changed and Changes.
+    module Plays
+      TOO_LATE = "The block of this play has ended. Its changes go in that block too"
+      private_constant :TOO_LATE
+
+      # Works out the changes of each play now, so that their mistakes show before the song plays.
+      def finish
+        check_finished
+        plays.each(&:check_finished)
+        cycles.each(&:calls)
+      end
+
+      private
+
+      # A change or a pattern can still be waiting for its block.
+      def check_finished
+        unfinished.shift.check_finished until unfinished.empty?
+      end
+
+      def unfinished = @unfinished ||= []
+
+      # What can still change, because a song can give a play a name.
+      def plays = @plays ||= []
+
+      # The `line` of a play is the last one of `lines`, until something changes it.
+      def chain_after(line, lines, block)
+        place = lines.size - 1
+        changes = []
+        start_changing(line, lines, place, changes) if @scope.rhythms.any?
+        chain = Chain.new do |change|
+          start_changing(line, lines, place, changes)
+          changes << change
+          chain
+        end
+        plays << chain
+        block ? in_block(chain, block) : chain
+      end
+
+      def start_changing(line, lines, place, changes)
+        raise SongError, TOO_LATE if lines.frozen?
+
+        lines[place] = changing(line, changes) if lines[place].equal?(line)
+        lines[place].forget
+      end
+
+      # The block of a play is one change, which can have others in its lines.
+      def in_block(chain, block) = chain.add(Change.new(:then, caller_locations, [], {}, with_lines(block)))
+
+      # New ones for each thing that needs them.
+      def dice = Dice.new(@scope&.frozen)
+
+      # The notes of a play with changes, or with a rhythm around it. Each run has the same random numbers, and what was
+      # around it.
+      def changing(line, changes)
+        notes = Share.each_of(line, self)
+        scope = @scope
+        seed = rand(2**64)
+        Changed.new(notes) do |turn, &version|
+          scoped(**scope.to_h) { seeded(seed) { in_turn(turn, version) { in_rhythms(made_by(changes, notes)) } } }
+        end
+      end
+
+      def in_turn(turn, version)
+        @version = version
+        @times = @played = turn
+        yield
+      ensure
+        @version = nil
+      end
+
+      def made_by(changes, notes) = changes.reduce(notes) { |list, change| change.apply(list) }
+      def in_rhythms(notes) = @scope.rhythms.reduce(notes) { |list, (hits, of)| Rhythm.place(list, hits, of) }
+
+      # The next one after a dot can still have the block: every(cycle: 4).sometimes { play :c4 }
+      # The notes in it remember the song's call, so that the editor can light it up with them.
+      def unfinished_pattern(mistake = "Give the notes in brackets or in a block")
+        call = Code::SongText.calls(:unfinished_pattern, caller_locations).first
+        error = SongError.new(mistake).tap { |one| one.set_backtrace(caller) }
+        change = UnfinishedChange.new(self, error) do |song_block|
+          scoped(followed: [*@scope.followed, call]) { yield song_block }
+        end
+        change.tap { unfinished << change }
+      end
+    end
+  end
+end

@@ -80,7 +80,7 @@ play :c4, every(:e4, :g4, cycle: 4) # e4 g4 play in the first of each 4 cycles, 
 play scale(:c, :major)
 play chord(:d, :minor)
 play scale(:c, :major) + 12 # an octave higher. - 12 is an octave lower, and any list of notes can do it
-play :c4, :e4, sustain: 1, release: 300 # longer notes, that ring on
+play :c4, :e4, sustain: 1, release: 200 # longer notes, that ring on
 ```
 
 `alternate`, or `alt` for short, moves on each time that its cycle plays. It can take rests, holds, lists, and another `alternate`.
@@ -169,63 +169,134 @@ end
 
 Two `play` lines in the same cycle have half of its time each, so they play the rhythm twice as fast.
 
-`play` can take a block too, that changes its notes. In it, `every`, `sometimes` and `peek` say when and where, and a
-block with `|notes|` says how, with what Ruby's lists can do:
+#### Changing the notes of a play
+
+What follows a `play` after a dot changes its notes. Each change works on what the one before it left, and can have a line
+of its own:
+
+```ruby
+play(:c4, :e4, :g4, :b4)
+  .every(cycle: 4) { it.reverse }        # b4 g4 e4 c4 in the first of each 4 cycles
+  .sometimes(chance: 0.3) { it * 2 }     # all of it twice, twice as fast, in 3 out of 10
+  .peek(at: 2, of: 2) { it.rotate }      # only in the second half: its first note goes to the end
+```
+
+The `play` needs its parentheses here, and there can't be empty lines between the changes. To turn one off, put a `#` before
+it.
+
+`every`, `sometimes`, `maybe`, `peek` and `steps` say when or where, with the same options as before. In their block, `it` is
+the list of notes, and what the block gives back takes their place. What isn't changed stays as it is. Without a block, they
+are for the next change only:
+
+```ruby
+play(:c4, :e4, :g4, :b4)
+  .every(cycle: 4).reverse                       # the same as every(cycle: 4) { it.reverse }
+  .every(cycle: 4).peek(at: 2, of: 2).reverse    # both have to agree
+  .up(1, scale: scale(:c4, :major))              # always
+```
+
+To have several changes only some of the times, put them in the block:
+`.every(cycle: 4) { it.reverse.peek(at: 2, of: 2) { it + 12 } }`.
+
+`play` can also take a block, with a change in each line. It does the same, and then it needs no parentheses, and there can be
+empty lines and an `if`. The block of a change can have lines too:
 
 ```ruby
 play :c4, :e4, :g4, :b4 do
-  every(cycle: 4) { |notes| notes.reverse }      # b4 g4 e4 c4 in the first of each 4 cycles
-  sometimes(chance: 0.3) { |notes| notes * 2 }   # all of it twice, twice as fast, in 3 out of 10
-  peek(at: 2, of: 2) { |notes| notes.rotate }    # only in the second half: its first note goes to the end
+  every(cycle: 4) { it.reverse }
+  sometimes(chance: 0.3) { it * 2 }
+
+  every cycle: 2 do
+    peek(at: 2, of: 2) { it.rotate }
+    maybe { it + 12 }
+  end
 end
 ```
 
-Here the notes always play, and what isn't changed stays as it is. The options are the same as before. Each line works on
-what the line before it left. One can also follow another, and then both have to agree:
-`every(cycle: 4).peek(at: 2, of: 2) { |notes| notes.reverse }`. It's short for one inside the other:
-`every(cycle: 4) { peek(at: 2, of: 2) { |notes| notes.reverse } }`.
+The lines start with `every`, `sometimes`, `maybe`, `peek`, `steps` or `rhythm`. For the others, give the block the notes:
+`play(:c4, :e4) { it.reverse }`.
 
-`steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can follow the
-others too: `steps(of: 3).every(cycle: 4) { |notes| notes.reverse }`.
+Dots are good for steps that build on each other. `then` gives a block what the step before it left:
+
+```ruby
+play(:c4, :e4, :g4)
+  .then { it + it.reverse }
+  .rotate
+  .then { alternate(it, it.plus(5)) }
+  .stack { it.plus(12) }
+  .rhythm("x.xx.xxx")
+```
+
+The block of a play is good for changes that happen together:
+
+```ruby
+play :a3, :c4, :d4, :e4, :g4, :a4, :c5, :d5 do
+  # the last of every 4 cycles
+  every cycle: 4, at: 4 do
+    peek(at: 1, of: 2) { it.reverse }
+    peek(at: 2, of: 2) { it + 12 }
+  end
+
+  # a surprise: the whole group, or nothing
+  sometimes chance: 0.3 do
+    peek(at: 1, of: 4) { it * 2 }
+    peek(at: 4, of: 4) { it.shuffle }
+  end
+end
+```
+
+`steps(of: 3) { it.reverse }` takes the next 3 notes in each cycle, and changes those.
 
 `rhythm` plays the next notes on each `x`, also without a block. With one, its notes change and the rhythm stays:
 
 ```ruby
-play scale(:a3, :minor_pentatonic) do
-  rhythm("x..x..x.")                                # a3 . . c4 . . d4 .
-  every(cycle: 4).rhythm(5, of: 8) { it.reverse }   # another one in the first of each 4 cycles, with its notes backwards
-end
+play(scale(:a3, :minor_pentatonic))
+  .rhythm("x..x..x.")                                # a3 . . c4 . . d4 .
+  .every(cycle: 4).rhythm(5, of: 8) { it.reverse }   # another one in the first of each 4 cycles, with its notes backwards
 ```
 
 `every` can count notes instead of cycles. The count goes on in the next cycle, so the changes move through the melody:
 
 ```ruby
-play :c4, :e4, :g4, :b4 do
-  every(notes: 3) { it + 12 }                              # one of each 3 notes: c4 and b4, then g4, then e4
-  every(cycle: 4, at: 4).every(notes: 3, at: 2) { it * 2 } # in the last of each 4 cycles, the 2nd of each 3 notes
-end
+play(:c4, :e4, :g4, :b4)
+  .every(notes: 3) { it + 12 }                                # one of each 3 notes: c4 and b4, then g4, then e4
+  .every(cycle: 4, at: 4).every(notes: 3, at: 2) { it * 2 }   # in the last of each 4 cycles, the 2nd of each 3 notes
 ```
+
+`maybe` goes note by note, where `sometimes` is for all of them together. In its block, `it` is one note:
+
+```ruby
+play(scale(:a3, :minor_pentatonic))
+  .maybe(chance: 0.2) { it.up(5) }                      # each note goes up, or stays as it was
+  .every(cycle: 4).peek(at: 2, of: 3).maybe { it + 12 } # the same, only in one part
+```
+
+`stack` plays other notes on top of them: `.stack { it + 12 }`.
 
 Each one lights up in yellow while the notes that it changes play.
 
-| In the block | What it does |
+These work after a `play`, in the blocks, and on any list, such as `play scale(:a3, :minor).reverse`:
+
+| Change | What it does |
 | --- | --- |
-| `notes.reverse` | Plays them backwards |
-| `notes.rotate` | Moves the first one to the end. `rotate(2)` moves two |
-| `notes.shuffle` | Another order, at random. It stays until the song reloads |
-| `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
-| `notes * 2` | Plays all of them twice |
-| `notes.repeat(2)` | Plays each one twice in a row |
-| `notes.repeat(3) { it.up(1) }` | Each repeat is a place higher than the one before it, so each note is a small run |
-| `notes.rhythm("x..x..x.")` | Plays them one after the other, each on an `x`. The dots are silent |
-| `notes.rhythm(3, of: 8)` | The same, with 3 notes spread over 8 steps as evenly as it can |
-| `notes + 12` | Plays them an octave higher, because each step is a semitone. `notes - 12` is an octave lower |
-| `notes.up(2)` | Plays them two places higher in their scale, so they stay in tune. `notes.down(2)` is lower |
-| `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |
+| `.reverse` | Plays them backwards |
+| `.rotate` | Moves the first one to the end. `rotate(2)` moves two |
+| `.shuffle` | Another order, at random. It stays until the song reloads |
+| `.take(2)`, `.drop(2)` | Only the first two, or all but those |
+| `* 2` | Plays all of them twice |
+| `.repeat(2)` | Plays each one twice in a row |
+| `.repeat(3) { it.up(1) }` | Each repeat is a place higher than the one before it, so each note is a small run |
+| `.rhythm("x..x..x.")` | Plays them one after the other, each on an `x`. The dots are silent |
+| `.rhythm(3, of: 8)` | The same, with 3 notes spread over 8 steps as evenly as it can |
+| `.plus(12)` or `+ 12` | Plays them an octave higher, because each step is a semitone. `.minus(12)` or `- 12` is an octave lower. Between dots, only the first form works |
+| `.up(2)` | Plays them two places higher in their scale, so they stay in tune. `.down(2)` is lower |
+| `.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |
+
+Anything else that a Ruby list can do works too, as long as it gives back a list of the notes.
 
 The changed notes fill the same time, so fewer notes are longer. A list inside, or an `alternate`, moves as one note, and
 `+ 12` changes all its notes. Rests, holds and drums stay as they are. If
-the `play` has only a list, such as `play scale(:c, :major)`, the notes are the ones in it.
+the `play` has only a list, such as `play(scale(:c, :major))`, the notes are the ones in it.
 
 `up` and `down` work with notes from `scale`, which go on in the octaves above and below. Any other notes need the scale,
 from `scale` or written by hand, and those that aren't in it go to the closest one that is:
@@ -234,30 +305,21 @@ from `scale` or written by hand, and those that aren't in it go to the closest o
 notes = scale(:a3, :minor_pentatonic)
 play notes.shuffle.up(1)
 play [:a3, :e4, :c4].up(1, scale: notes)
-play(notes) { every(cycle: 2) { it.up(2) } }
+play(notes).every(cycle: 2) { it.up(2) }
 ```
 
-In the block, `alternate`, `choose` and `stack` take the whole list, changed in different ways:
+In a block, `alternate`, `choose` and `stack` take the whole list in brackets, changed in different ways. In `maybe`, each
+note plays or is silent:
 
 ```ruby
-play scale(:a3, :minor_pentatonic) do
-  every(cycle: 4, at: 4) { alternate(it.reverse, it.up(2)) } # one of them each time, and the other one the next
-  sometimes { choose(it.shuffle, it * 2) }                   # one of them, at random
-  peek(of: 4, at: 4) { stack(it, it.up(2)) }                 # both at the same time, here only in the last quarter
-end
+play(scale(:a3, :minor_pentatonic))
+  .every(cycle: 4, at: 4) { alternate(it.reverse, it.up(2)) } # one of them each time, and the other one the next
+  .sometimes { choose(it.shuffle, it * 2) }                   # one of them, at random
+  .peek(at: 2, of: 3) { maybe(it, chance: 0.7) }              # some of the notes in the middle are silent
 ```
 
-They can also take single notes: `it.map { |note| choose(note, note + 12) }`.
-
-`maybe` goes note by note, where `sometimes` is for all of them together:
-
-```ruby
-play scale(:a3, :minor_pentatonic) do
-  maybe(chance: 0.2) { it.up(5) }                           # each note goes up, or stays as it was. Here `it` is one note
-  every(cycle: 4).peek(at: 2, of: 3).maybe { it + 12 }      # the same, only in one part
-  peek(at: 2, of: 3) { maybe(it, chance: 0.7) }             # in brackets, each note plays or is silent
-end
-```
+They can also take single notes: `.map { choose(it, it + 12) }`. To do it in all the cycles, use `then`:
+`.then { alternate(it, it.reverse) }`.
 
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
 random melody that you like, give its `shuffle` a seed: `play scale(:a3, :major).shuffle(seed: 30)`. It's the same each time

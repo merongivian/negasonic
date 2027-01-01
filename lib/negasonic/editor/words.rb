@@ -50,6 +50,8 @@ module Negasonic
         shuffle: "in a random order: shuffle(seed: 30) keeps it",
         up: "higher in its scale: up(2)",
         down: "lower in its scale: down(2)",
+        plus: "some semitones higher: plus(12)",
+        minus: "some semitones lower: minus(12)",
         repeat: "each one several times: repeat(2)",
         rhythm: "plays them on each x: rhythm(\"x..x..x.\") or rhythm(3, of: 8)",
         rotate: "starts from the second",

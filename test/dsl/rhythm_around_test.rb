@@ -38,9 +38,9 @@ class RhythmAroundTest < Minitest::Test
 
   # The block of the play changes the melody first.
   def test_a_play_with_a_block
-    assert_same 'play [62, 60].rhythm("x..x")', 'rhythm("x..x") { play(60, 62) { every(cycle: 1) { it.reverse } } }'
-    assert_same "play(60) { every(cycle: 2, at: 2) { it + 12 } }",
-                'rhythm("x") { play(60) { every(cycle: 2, at: 2) { it + 12 } } }'
+    assert_same 'play [62, 60].rhythm("x..x")', 'rhythm("x..x") { play(60, 62).every(cycle: 1) { it.reverse } }'
+    assert_same "play(60).every(cycle: 2, at: 2) { it + 12 }",
+                'rhythm("x") { play(60).every(cycle: 2, at: 2) { it + 12 } }'
   end
 
   def test_one_in_another
@@ -76,10 +76,10 @@ class RhythmAroundTest < Minitest::Test
     { 'rhythm("x..x")' => NEEDS_BLOCK, 'every(cycle: 2).rhythm("x..x")' => NEEDS_BLOCK,
       'rhythm("x-x") { play 60 }' =>
         'A rhythm has an x for each note and a dot for each silence, such as rhythm("x..x")',
-      'rhythm("x") { it.reverse }' => "{ |notes| ... } goes in the block of a play: " \
-                                      "play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }",
-      'play(60) { |notes| rhythm("x") }' => 'Here rhythm goes after the list: notes.rhythm("x..x")',
-      'play(60) { |notes| rhythm("x") { notes } }' => 'Here rhythm goes after the list: notes.rhythm("x..x")' }
+      'rhythm("x") { it.reverse }' => "{ |notes| ... } goes after a play: " \
+                                      "play(:c4, :e4).every(cycle: 4) { |notes| notes.reverse }",
+      'play(60).then { rhythm("x") }' => 'Here rhythm goes after the list: notes.rhythm("x..x")',
+      'play(60).then { |notes| rhythm("x") { notes } }' => 'Here rhythm goes after the list: notes.rhythm("x..x")' }
       .each { |code, message| assert_equal message, error_from(code)[:error], code }
   end
 end

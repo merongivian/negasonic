@@ -25,7 +25,7 @@ module Negasonic
         Enumerator.produce(note) { |last| check_note(yield(last), last) }
       end
 
-      # In the block of a play the notes are Shares, and they have to stay so.
+      # In a block after a play the notes are Shares, and they have to stay so.
       def self.check_note(made, last)
         return made if last.is_a?(Share) ? made.is_a?(Share) : made
 

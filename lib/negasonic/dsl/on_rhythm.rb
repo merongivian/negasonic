@@ -2,7 +2,7 @@
 
 module Negasonic
   module DSL
-    # In the block of a play, its next notes on each x: rhythm("x..x") { it.reverse }
+    # After a play, its next notes on each x: play(:c4, :e4).rhythm("x..x") { it.reverse }
     # Its block changes those notes, and the rhythm stays. See Rhythm.
     class OnRhythm < Maybe
       def initialize(note, *rhythm)
@@ -21,7 +21,7 @@ module Negasonic
 
       private
 
-      def in_rhythm(notes) = notes.rhythm(@hits, of: @of)
+      def in_rhythm(notes) = Rhythm.place(notes, @hits, @of)
     end
   end
 end

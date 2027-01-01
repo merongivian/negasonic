@@ -49,7 +49,7 @@ class StepsTest < Minitest::Test
 
   # Working out each repeat made big songs slow to change, and a slider in `of` left gaps in the sound.
   def test_repeating_a_line_is_not_more_work
-    songs = [6, 16].map { |of| "steps(of: #{of}) { play(60, 62) { every(cycle: 2) { it.reverse } } }" }
+    songs = [6, 16].map { |of| "steps(of: #{of}) { play(60, 62).every(cycle: 2) { it.reverse } }" }
     possible, more = songs.map { |song| Negasonic::Code::SongReader.new(song).read.cycles.first.possible_steps.size }
 
     assert_equal possible, more
@@ -57,7 +57,7 @@ class StepsTest < Minitest::Test
 
   def test_a_wrong_number_of_notes
     ["play steps(60, of: 0)", "play steps(60, of: 1.5)", "steps(of: nil) { play 60 }",
-     "play(60) { steps(of: 0) { it } }"].each do |wrong|
+     "play(60).steps(of: 0) { it }"].each do |wrong|
       assert_equal "of must be a whole number, such as of: 4", error_from(wrong)[:error], wrong
     end
   end

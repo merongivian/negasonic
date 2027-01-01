@@ -49,7 +49,7 @@ class FreezeTest < Minitest::Test
   def test_everything_random_in_it
     ["play sometimes(60)", "sometimes { play 60; play 62 }", "play maybe(60, 62, 64, 67)",
      "alternate { play choose(60, 62, 64, 67) }", "cycle(maybe: 0.5) { play 60, 62, 64, 67 }",
-     "sometimes { cycle { play 60 } }", "play 60, 62, 64, 67 do\nsometimes { |notes| notes.reverse }\nend",
+     "sometimes { cycle { play 60 } }", "play(60, 62, 64, 67).sometimes { |notes| notes.reverse }",
      "play(*[60, 62, 64, 67].shuffle)", "play [choose(60, 62, 64, 67)] * 3", "play [60, 62, 64, 67].sample",
      "with_synth(:fm) { play choose(60, 62, 64, 67) }"].each do |code|
       loads = Array.new(8) { bars(frozen(code), 5) }

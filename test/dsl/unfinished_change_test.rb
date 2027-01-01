@@ -3,7 +3,7 @@
 require "test_helper"
 
 # Patterns that follow each other around lines, cycles and synths: every(cycle: 4).sometimes { play :c4 } is
-# every(cycle: 4) { sometimes { play :c4 } }. For those in the block of a play, see PlayBlockTest.
+# every(cycle: 4) { sometimes { play :c4 } }. For those after a play, see ChangesTest.
 class UnfinishedChangeTest < Minitest::Test
   include SongHelpers
 

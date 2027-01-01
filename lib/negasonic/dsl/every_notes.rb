@@ -2,18 +2,18 @@
 
 module Negasonic
   module DSL
-    # In the block of a play, one of each few notes: every(notes: 3) is the first of each 3, and `at` says another one,
+    # After a play, one of each few notes: every(notes: 3) is the first of each 3, and `at` says another one,
     # or several. See Selection. The count goes on from one cycle to the next. A hold is part of the note before it.
     class EveryNotes < Maybe
-      # It can't count cycles at the same time, and it needs the notes of a play, `changing`.
-      def self.check(cycle, changing)
+      # It can't count cycles at the same time, and it needs the notes of a play, which a `change` has.
+      def self.check(cycle, change)
         if cycle
           raise SongError, "every takes cycle or notes, not both. One can follow the other: " \
                            "every(cycle: 4).every(notes: 3) { it + 12 }"
         end
-        return if changing
+        return if change
 
-        raise SongError, "every(notes: 3) goes in the block of a play: play(:c4, :e4) { every(notes: 3) { it + 12 } }"
+        raise SongError, "every(notes: 3) goes after a play: play(:c4, :e4).every(notes: 3) { it + 12 }"
       end
 
       # `played` is how many times these notes have played before.

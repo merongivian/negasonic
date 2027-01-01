@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+module Negasonic
+  module DSL
+    # One of the changes after a play, such as every(cycle: 4) { it.reverse }. A song writes it once, and it runs in
+    # each turn of its cycle, with the notes that the one before it left.
+    class Change
+      # These say when or where, so they need to know what to do: a block, or the next change after the dot.
+      CONDITIONS = %i[every sometimes maybe peek steps].freeze
+      # The song does these, and the others are what Ruby's lists can do.
+      BY_THE_SONG = [*CONDITIONS, :rhythm, :stack].freeze
+      NEEDS_BLOCK = "every, sometimes, maybe, peek and steps need to know what to change, such as " \
+                    ".every(cycle: 4) { it.reverse }"
+      private_constant :NEEDS_BLOCK
+
+      attr_reader :name, :arguments, :options, :block
+
+      # `locations` are where the song wrote it.
+      def initialize(name, locations, arguments, options, block)
+        @name = name
+        @locations = locations
+        @arguments = arguments
+        @options = options
+        @block = block
+      end
+
+      def waiting? = @block.nil? && CONDITIONS.include?(@name)
+
+      # The same one, with another as its block, which in a maybe gets one note.
+      def around(other)
+        Change.new(@name, @locations, @arguments, @options, proc { |notes| other.apply([*notes]) })
+      end
+
+      def apply(notes)
+        Share.changed(notes, method(:changed))
+      rescue StandardError => e
+        e.set_backtrace([*e.backtrace[0...-caller.size], *backtrace]) if e.backtrace_locations
+        raise
+      end
+
+      # For the editor, to light it up with the notes that it changes.
+      def call = @call ||= Code::SongText.calls(@name, @locations).first
+
+      def mistake = SongError.new(NEEDS_BLOCK).tap { |error| error.set_backtrace(backtrace) }
+
+      private
+
+      def changed(notes)
+        return notes.first.song.apply(self, notes) if BY_THE_SONG.include?(@name)
+
+        notes.public_send(@name, *@arguments, **@options, &@block)
+      end
+
+      # As if it ran where it is written, so that a mistake shows its line.
+      def backtrace = @locations.map(&:to_s)
+    end
+  end
+end

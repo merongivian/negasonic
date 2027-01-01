@@ -8,6 +8,7 @@ module Negasonic
     class Song
       include Scales
       include Patterns
+      include Plays
       include Changes
       include Slider
 
@@ -76,13 +77,14 @@ module Negasonic
       end
 
       # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
-      # Its block can change them. See Changes.
+      # What follows it can change them: play(:c4, :e4).every(cycle: 4) { it.reverse }. See Chain.
+      # Its block is another way to write them, one in each line: play(:c4, :e4) { every(cycle: 4) { it.reverse } }
       def play(*notes, sustain: nil, attack: nil, release: nil, &block)
         check_finished
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         line = @scope.cycle.line(synth(envelope), notes, calls, sustain: sustain)
-        add(block || @scope.rhythms.any? ? changing(Share.each_of(line), block) : line)
+        chain_after(line, add(line), block)
       end
 
       def cycles = @cycles.reject(&:empty?)

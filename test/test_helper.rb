@@ -20,6 +20,9 @@ module SongHelpers
     result
   end
 
+  # A play with changes, one in each line: changed("60, 62", "every(cycle: 2) { it.reverse }")
+  def changed(notes, changes) = "play(#{notes})\n#{changes.gsub(/^(?=\w)/, '.')}"
+
   # The notes played, as [position in cycles, SunVox note].
   def notes(code, cycles: 1)
     note_messages(code, cycles: cycles).map { |m| [((m[:at] - @start) / CYCLE).round(4), m[:note]] }

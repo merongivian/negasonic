@@ -13,15 +13,22 @@ module Negasonic
       AFTER_A_LIST = 'Here rhythm goes after the list: notes.rhythm("x..x")'
 
       def rhythm(hits, of: nil, &block)
+        if any? && Share.list?(self)
+          return ListChanges.change(self, Change.new(:rhythm, caller_locations, [hits], { of: of }, block))
+        end
         raise SongError, NO_BLOCK if block
 
-        notes = select { |note| Rhythm.sounds?(note) }
-        steps = Rhythm.steps(hits, of)
-        return self if notes.empty?
+        Rhythm.place(self, hits, of)
+      end
+
+      def self.place(list, hits, of)
+        notes = list.select { |note| sounds?(note) }
+        steps = steps(hits, of)
+        return list if notes.empty?
 
         next_ones = notes.cycle
-        made = steps.map { |step| step == "x" ? next_ones.next : Rhythm.rest(notes.first) }
-        Share.list?(self) ? Share.same_size(made, Share.sum(self)) : made
+        made = steps.map { |step| step == "x" ? next_ones.next : rest(notes.first) }
+        Share.list?(list) ? Share.same_size(made, Share.sum(list)) : made
       end
 
       # An "x" for each note, and a "." for each silence.

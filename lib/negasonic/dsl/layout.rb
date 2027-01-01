@@ -42,7 +42,7 @@ module Negasonic
         end
       end
 
-      # The notes that the block of a play got. Each part has its own size.
+      # The notes of a play with changes. Each part has its own size.
       def spread_shares(shares, start, length)
         part = length / Share.sum(shares)
         shares.flat_map do |share|

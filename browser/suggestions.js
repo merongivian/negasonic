@@ -1,11 +1,9 @@
 // Decides what the editor suggests: the words that fit at the cursor. It reads the code itself, and never runs it.
 import { TOKEN, synthAt } from "./blocks.js";
 
-const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
-// In the block of a play, these can follow each other: every(cycle: 4).peek(of: 3) { }
-// A rhythm after a list isn't one of them: it.rhythm("x..x").reverse
-const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], callOf = names => `\\b(?:${names.join("|")})(?:\\([^()]*\\))?\\s*\\.`;
-const OTHERS = callOf(CHANGES.slice(0, -1)), AFTER_CHANGE = new RegExp(`(?:${OTHERS}|(?:${OTHERS}|(?<![.\\w]))${callOf(["rhythm"])})(?<start>[a-z_]*)$`);
+const METHOD = /(?<object>[)\]}]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
+// Conditions that can follow each other: every(cycle: 4).peek(of: 3) { }. After a play, or after its notes in `it`, there can be more.
+const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTER_PLAY = [...CHANGES, "stack"];
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
@@ -115,6 +113,29 @@ function valuesFor({ call, names, key }, words) {
 
 const plain = list => list.map(({ name, about }) => ({ name, about, text: name }));
 
+// The code without the line breaks and comments before a dot, so that what each line changes is next to what it follows.
+const joined = code => code.replace(/(?:[ \t]*(?:#.*)?\n)+[ \t]*(?=\.[a-z_]*(?:\W|$))/g, "");
+
+// The word that the last chain of dots starts with: play for `play(:c4).every(cycle: 2) { it.reverse }`, and [ for a list.
+// `inPlay` is whether it is in the block of a play, where each line is a change.
+function startOf(code) {
+  const outer = []; let start = null, before = 0, play = false, inPlay = false, last = "";
+  for (const { 0: text, index } of code.matchAll(/#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\.\w+|:?\w+|\S|\n/g)) {
+    if (/^[([{]$|^do$/.test(text)) {
+      outer.push({ start: /^[([]$/.test(text) && before !== index ? text : start, play, inPlay });
+      if (/^({|do)$/.test(text)) inPlay ||= play;
+      start = null;
+    }
+    else if (/^[)\]}]$|^end$/.test(text)) ({ start, play, inPlay } = outer.pop() ?? { start: null, play: false, inPlay: false });
+    else if (!/^\.\w/.test(text)) start = /^\w/.test(text) ? text : null;
+    if (text === "play") play = true;
+    if (text === ";" || (text === "\n" && last !== ",")) play = false;
+    before = /\w$/.test(text) ? index + text.length : -1;
+    last = text;
+  }
+  return { start, inPlay };
+}
+
 // After a dot: what a list can do, or `times` for a number. A name could be anything, so it needs a letter first.
 function afterDot(object, start, words) {
   if (/^\d/.test(object)) return start ? [{ name: "times", text: "times", about: "repeats a block" }] : [];
@@ -126,10 +147,16 @@ function afterDot(object, start, words) {
 export function suggest(code, words) {
   const nothing = { from: code.length, items: [], started: false };
   if (inText(code)) return nothing;
-  const change = AFTER_CHANGE.exec(code);
-  if (change) return choose(plain(words.methods).filter(({ name }) => CHANGES.includes(name)), change.groups.start, code.length - change.groups.start.length);
-  const method = METHOD.exec(code);
-  if (method) return choose(afterDot(method.groups.object, method.groups.start, words), method.groups.start, code.length - method.groups.start.length);
+  const line = joined(code), method = METHOD.exec(line);
+  if (method) {
+    const { object, start } = method.groups, { start: first, inPlay } = startOf(line.slice(0, line.length - start.length - 1));
+    const changes = plain(words.methods).filter(({ name }) => AFTER_PLAY.includes(name)), from = code.length - start.length;
+    const ofAPlay = first === "play" || first === "it" || (inPlay && CHANGES.includes(first)) || [...line.matchAll(/\b(\w+)\s*=\s*play\b/g)].some(([, name]) => name === first);
+    if (!ofAPlay && CHANGES.includes(first)) return choose(changes.filter(({ name }) => CHANGES.includes(name)), start, from);
+    const methods = afterDot(object, start, words);
+    if (!ofAPlay) return choose(methods, start, from);
+    return choose([...changes, ...plain(words.list_methods).filter(({ name }) => name !== "each" && !CHANGES.includes(name))], start, from);
+  }
   const typing = TYPING.exec(code);
   if (!typing) return nothing;
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);

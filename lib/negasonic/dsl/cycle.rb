@@ -23,7 +23,8 @@ module Negasonic
       # The song's `cycle` call that made it, if one did.
       attr_reader :call
 
-      attr_reader :options
+      # Its lines, which are what each `play` gives, or a pattern of them.
+      attr_reader :options, :slots
 
       # `dice` decide which of its notes play. `around` are the patterns that everything in it goes through, with the
       # outer ones first.
@@ -34,11 +35,6 @@ module Negasonic
         @slots = []
         @pattern = around.reverse.reduce(@slots) { |inside, change| change.call(inside) }
         @dice = dice
-      end
-
-      # Adds a slot: what `line` gives, or a pattern of them.
-      def <<(slot)
-        @slots << slot
       end
 
       # The steps for the notes of a `play`. They share a slot, and a list inside shares its own part of it.

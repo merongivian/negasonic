@@ -28,9 +28,13 @@ module Negasonic
 
       def run(code)
         song = DSL::Song.new
-        watch { song.instance_eval(code, "song", 1) }
-        song.check_finished
+        watch do
+          song.instance_eval(code, "song", 1)
+          song.finish
+        end
         song
+      rescue NoMethodError => e
+        raise DSL::ListChanges.explain(e)
       rescue SystemExit => e
         raise SongError, "A song can't use exit. Press Stop to end it.", e.backtrace
       end

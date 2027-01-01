@@ -22,6 +22,24 @@ module Negasonic
         [[line, column], [line, column + size]]
       end
 
+      # The line and the column of a call's dot, in bytes. It can be some lines after what it follows, with comments
+      # between them.
+      def dot(call)
+        line = call.children.first.last_lineno
+        column = call.children.first.last_column
+        until (space = rest(line, column)[/\A\s*(?=[^\s#])/])
+          line += 1
+          column = 0
+        end
+        [line, column + space.bytesize]
+      end
+
+      # The line of a call's name.
+      def name_line(call) = call.children.last ? dot(call).first : call.last_lineno
+
+      # The call without what is before its dot.
+      def from_dot(call) = [position(*dot(call)), of(call).last]
+
       # A block's `do` and `end`, or its { and }.
       def block_ends(block) = closes_with?(block, "}") ? ends(block, 1, 1) : ends(block, 2, 3)
 
@@ -36,6 +54,12 @@ module Negasonic
         return ends(list, list.children.first.size + 1, 1) if takes_notes?(list)
 
         ends(list, percent?(list) ? 3 : 1, 1)
+      end
+
+      # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
+      def argument_of(play, number)
+        arguments = play.children.last
+        arguments.type == :LIST ? arguments.children[number] : arguments
       end
 
       # The ( and ) of a call, if it has them.
@@ -68,6 +92,8 @@ module Negasonic
         name = node.children.first
         node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "("
       end
+
+      def rest(line, column) = @lines[line - 1].byteslice(column..)
 
       def character(node, after = 0) = @lines[node.first_lineno - 1].byteslice(node.first_column + after)
 

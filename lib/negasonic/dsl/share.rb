@@ -2,24 +2,25 @@
 
 module Negasonic
   module DSL
-    # A note in the list that the block of a play gets, with the size of its part of the time. Moving it to another
+    # A note in the list that the changes after a play get, with the size of its part of the time. Moving it to another
     # place in the list keeps its size, and the ones that fill the time of others take a bigger or smaller part.
     class Share
       ONLY_UP_OR_DOWN = "A note in this block can only go up or down, in semitones, such as it + 12"
-      ONE_NOTE = "In the block of maybe, it is one note, such as maybe { it + 12 }. To change the whole list, " \
-                 "use sometimes"
-      private_constant :ONLY_UP_OR_DOWN, :ONE_NOTE
+      private_constant :ONLY_UP_OR_DOWN
 
-      attr_reader :note, :size
+      attr_reader :note, :size, :song
 
       # The notes of a play, with the same size for all. If it has only a list, such as a scale, they are the list's.
-      def self.each_of(notes) = (notes in [Array => list]) ? each_of(list) : notes.map { |note| new(note, 1) }
+      def self.each_of(notes, song)
+        (notes in [Array => list]) ? each_of(list, song) : notes.map { |note| new(note, 1, song) }
+      end
 
       def self.sum(shares) = shares.sum(&:size)
 
       # What a song's block makes of the shares, in the same time that they had.
       def self.changed(shares, block)
         made = made_by(block, shares)
+        made.check_finished if made.is_a?(Chain)
         unless list?(made)
           raise SongError, "This block must give back a list of its notes, such as { |notes| notes.reverse }"
         end
@@ -34,7 +35,7 @@ module Negasonic
       def self.lists_for(name, notes)
         lists = notes.map { |one| one.is_a?(Share) ? [one] : one }
         unless lists.any? && lists.all? { |list| list?(list) }
-          raise SongError, "In the block of a play, #{name} takes its notes changed, " \
+          raise SongError, "In a block after a play, #{name} takes its notes changed, " \
                            "such as #{name}(it.reverse, it + 12)"
         end
         lists.each { |list| check_any(list) }
@@ -45,21 +46,9 @@ module Negasonic
       end
 
       private_class_method def self.made_by(block, shares)
-        block.call(shares)
+        block.call(shares.dup) # the song could change the list itself, with reverse!
       rescue NoMethodError => e
         e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
-      end
-
-      # The block of a maybe, which gets one note, as one that gets a list. It can give back one note or several.
-      def self.one_by_one(block)
-        return block if block.arity.zero?
-
-        proc do |(note)|
-          made = [block.call(note)].flatten(1)
-          list?(made) ? made : raise(SongError, ONE_NOTE)
-        rescue NoMethodError => e
-          e.receiver.equal?(note) ? raise(SongError, ONE_NOTE) : raise
-        end
       end
 
       # The same notes, with one more of the song's calls behind them.
@@ -75,10 +64,17 @@ module Negasonic
         raise SongError, "These #{shares.size} notes can't be cut into #{count} equal parts, as of: #{count} asks"
       end
 
+      # A list cut for steps: the next `count` in each cycle, from every place where one can start.
+      def self.slices(list, count)
+        raise SongError, "of must be a whole number, such as of: 4" unless count.is_a?(Integer) && count >= 1
+
+        list.cycle.each_slice(count).first(list.size)
+      end
+
       # The next `count` of them in each cycle, in the time of all. It ends where it would start again.
       def self.steps(shares, count)
         cycles = shares.size / shares.size.gcd(count)
-        shares.cycle.each_slice(count).first(cycles).map { |list| fill(list, sum(shares)) }
+        slices(shares, count).first(cycles).map { |list| fill(list, sum(shares)) }
       end
 
       # Lists that play together, in the time of the first one. What starts and ends together in all of them is one note
@@ -86,9 +82,11 @@ module Negasonic
       def self.stack(lists)
         lists = lists.map { |list| fill(list, sum(lists.first)) }
         ends = lists.map { |list| ends_of(list) }.reduce(:&)
-        lists.map { |list| pieces_of(list, ends) }.transpose.map do |together|
-          new(Stack.new(together), sum(together.first))
-        end
+        lists.map { |list| pieces_of(list, ends) }.transpose.map { |pieces| together(pieces) }
+      end
+
+      private_class_method def self.together(lists)
+        lists.first.first.with(note: Stack.new(lists), size: sum(lists.first))
       end
 
       # Where a list can be cut, which isn't before a hold.
@@ -105,14 +103,17 @@ module Negasonic
 
       def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
 
-      def self.same_size(shares, time) = shares.map { |share| new(share.note, Rational(time, shares.size)) }
+      def self.same_size(shares, time) = shares.map { |share| share.with(size: Rational(time, shares.size)) }
 
-      def initialize(note, size)
+      def initialize(note, size, song)
         @note = note
         @size = size
+        @song = song
       end
 
-      def resize(times) = Share.new(note, size * times)
+      def with(note: @note, size: @size) = Share.new(note, size, song)
+
+      def resize(times) = with(size: size * times)
 
       # The same note, some semitones higher or lower. In a list or a pattern, all its notes are.
       def +(other)
@@ -135,15 +136,15 @@ module Negasonic
       def sounds? = [].tap { |found| change { |step| step.tap { found << step.sounds? } } }.any?
 
       # The same share, with each of its notes changed. A list or a pattern can have many.
-      def change(&) = Share.new(change_in(note, &), size)
+      def change(&) = with(note: change_in(note, &))
 
       # The same share, playing only some of the times.
-      def maybe(chance, dice) = Share.new(Maybe.new(note, chance, dice), size)
+      def maybe(chance, dice) = with(note: Maybe.new(note, chance, dice))
 
       def hold? = note.is_a?(Step) && note.hold?
 
       # What to play in a turn. See Alternate.
-      def pick(turn) = Share.new(Alternate.pick(note, turn), size)
+      def pick(turn) = with(note: Alternate.pick(note, turn))
 
       # The song's calls behind all its notes.
       def calls = [note].flatten.flat_map(&:calls)

@@ -2,13 +2,13 @@
 
 require "test_helper"
 
-# every(notes: 3) in the block of a play changes one of each 3 notes: play(:c4, :e4) { every(notes: 3) { it + 12 } }
+# every(notes: 3) after a play changes one of each 3 notes: play(:c4, :e4).every(notes: 3) { it + 12 }
 class EveryNotesTest < Minitest::Test
   include SongHelpers
 
   # The notes of each cycle, with an x for those that went up an octave. 60 is the lowest one.
   def ups(block, cycles, notes: "60, 62, 64, 65")
-    played = notes("play #{notes} do\n#{block}\nend", cycles: cycles).group_by { |at, _| at.floor }
+    played = notes(changed(notes, block), cycles: cycles).group_by { |at, _| at.floor }
     Array.new(cycles) { |bar| played.fetch(bar, []).map { |_, note| note >= 49 ? "x" : "." }.join }
   end
 
@@ -49,15 +49,15 @@ class EveryNotesTest < Minitest::Test
   def test_it_is_a_list_of_one
     block = "every(notes: 2) { it * 2 }"
 
-    assert_equal [[0, 37], [0.25, 37], [0.5, 39]], notes("play(60, 62) { #{block} }")
-    assert_equal notes("play(60, 62)"), notes("play(60, 62) { every(notes: 2) { |list| list.reverse } }")
+    assert_equal [[0, 37], [0.25, 37], [0.5, 39]], notes(changed("60, 62", block))
+    assert_equal notes("play(60, 62)"), notes("play(60, 62).every(notes: 2) { |list| list.reverse }")
     assert_equal notes("play(scale(:c4, :major).up(2))"),
-                 notes("play(scale(:c4, :major)) { every(notes: 1) { it.up(2) } }")
+                 notes("play(scale(:c4, :major)).every(notes: 1) { it.up(2) }")
   end
 
   def test_a_list_counts_as_one_note_and_a_rest_too
-    assert_equal [[0, 49], [0.25, 53], [0.5, 39]], notes("play([60, 64], 62) { every(notes: 2) { it + 12 } }")
-    assert_equal [[0, 49], [0.5, 51], [0.75, 41]], notes("play(60, :r, 62, 64) { every(notes: 2) { it + 12 } }")
+    assert_equal [[0, 49], [0.25, 53], [0.5, 39]], notes("play([60, 64], 62).every(notes: 2) { it + 12 }")
+    assert_equal [[0, 49], [0.5, 51], [0.75, 41]], notes("play(60, :r, 62, 64).every(notes: 2) { it + 12 }")
   end
 
   # A hold belongs to the note before it.
@@ -73,22 +73,22 @@ class EveryNotesTest < Minitest::Test
   end
 
   def test_a_freeze_keeps_them
-    song = "freeze(seed: 2, cycles: 3) { play(60, 62, 64, 65) { every(notes: 2).maybe { it + 12 } } }"
+    song = "freeze(seed: 2, cycles: 3) { play(60, 62, 64, 65).every(notes: 2).maybe { it + 12 } }"
     first, again = notes(song, cycles: 6).map(&:last).each_slice(12).to_a
 
     assert_equal first, again
   end
 
   BOTH = "every takes cycle or notes, not both. One can follow the other: every(cycle: 4).every(notes: 3) { it + 12 }"
-  ONLY_IN_PLAY = "every(notes: 3) goes in the block of a play: play(:c4, :e4) { every(notes: 3) { it + 12 } }"
+  ONLY_IN_PLAY = "every(notes: 3) goes after a play: play(:c4, :e4).every(notes: 3) { it + 12 }"
 
   def test_not_cycle_and_notes_together
-    ["play(60) { every(cycle: 4, notes: 3) { it + 12 } }", "play(60) { every(cycle: 4, notes: 3, at: 2) }",
-     "play(60) { sometimes.every(notes: 3, cycle: 4) { it + 12 } }", "play every(60, cycle: 4, notes: 3)",
+    ["play(60).every(cycle: 4, notes: 3) { it + 12 }", "play(60).every(cycle: 4, notes: 3, at: 2) { it }",
+     "play(60).sometimes.every(notes: 3, cycle: 4) { it + 12 }", "play every(60, cycle: 4, notes: 3)",
      "every(cycle: 4, notes: 3) { play 60 }"].each { |code| assert_equal BOTH, error_from(code)[:error], code }
   end
 
-  def test_only_in_the_block_of_a_play
+  def test_only_after_a_play
     ["play every(60, 62, notes: 3)", "every(notes: 3) { play 60 }", "every(cycle: 2).every(notes: 3) { play 60 }",
      "every(notes: 0) { play 60 }"].each { |code| assert_equal ONLY_IN_PLAY, error_from(code)[:error], code }
   end
@@ -100,8 +100,8 @@ class EveryNotesTest < Minitest::Test
       "every(notes: 3, at: 4) { it }" => "at must be from 1 to 3, in whole numbers, because you wrote notes: 3",
       "every(notes: 3, at: []) { it }" => "at is empty. A range goes from the lowest to the highest, such as at: 1..3",
       "every(notes: 3) { |list| [] }" => "This block leaves no notes. For silence, use :rest" }
-      .each { |code, message| assert_equal message, error_from("play(60, 62) { #{code} }")[:error], code }
-    assert_match(/need a block of their own/, error_from("play(60, 62) { every(notes: 3) }")[:error])
-    assert_match(/take no notes/, error_from("play(60, 62) { every(64, notes: 3) { it } }")[:error])
+      .each { |code, message| assert_equal message, error_from(changed("60, 62", code))[:error], code }
+    assert_match(/need to know what to change/, error_from("play(60, 62).every(notes: 3)")[:error])
+    assert_match(/take no notes/, error_from("play(60, 62).every(64, notes: 3) { it }")[:error])
   end
 end

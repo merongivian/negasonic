@@ -8,6 +8,10 @@ module Negasonic
       def +(other) = other.is_a?(Numeric) ? map { |note| Transpose.change(note) { |one| one + other } } : super
       def -(other) = other.is_a?(Numeric) ? self + -other : super
 
+      # The same with a name, for after a dot: play(:c4, :e4).every(cycle: 2).plus(12).reverse
+      def plus(semitones) = self + semitones
+      def minus(semitones) = self - semitones
+
       def up(places, scale: nil)
         key = Key.from(scale)
         map { |note| Transpose.change(note) { |one| Transpose.up(one, places, key) } }
@@ -32,7 +36,7 @@ module Negasonic
       end
       private_class_method :change_written
 
-      # In the block of a play they are Shares, which can have many notes.
+      # In a block after a play they are Shares, which can have many notes.
       def self.up(note, places, key)
         return note.up(places, scale: key) if note.is_a?(Share)
 

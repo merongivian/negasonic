@@ -2,13 +2,13 @@
 
 require "test_helper"
 
-# rhythm as a line in the block of a play: play(:c4, :e4) { rhythm("x..x") { it + 12 } }
-class RhythmInPlayTest < Minitest::Test
+# rhythm after a play: play(:c4, :e4).rhythm("x..x") { it + 12 }
+class RhythmAfterPlayTest < Minitest::Test
   include SongHelpers
 
   MELODY = "60, 62, 64, 65, 67, 69"
 
-  def play(block, notes: MELODY, cycles: 1) = notes("play(#{notes}) do\n#{block}\nend", cycles: cycles)
+  def play(block, notes: MELODY, cycles: 1) = notes(changed(notes, block), cycles: cycles)
 
   # The notes of each cycle.
   def bars(block, cycles)
@@ -42,7 +42,7 @@ class RhythmInPlayTest < Minitest::Test
     assert_equal [[37, 39], plain, [37, 39], plain], bars('every(cycle: 2).rhythm("x..x")', 4)
     assert_equal [plain, [49, 51]], bars('every(cycle: 2, at: 2).rhythm("x..x") { it + 12 }', 2)
     assert_equal [[37, 39, 41], [42, 44, 46], [37, 39, 41]], bars('steps(of: 3).rhythm("x..x..x.")', 3)
-    assert_equal bars("every(cycle: 2) { every(cycle: 3) { rhythm(2, of: 4) } }", 7),
+    assert_equal bars("every(cycle: 2) { it.every(cycle: 3) { it.rhythm(2, of: 4) } }", 7),
                  bars("every(cycle: 2).every(cycle: 3).rhythm(2, of: 4)", 7)
     assert_equal [[0, 37], [0.25, 39], [0.5, 41], [0.875, 42]],
                  play('peek(at: 2, of: 2).rhythm("x..x")', notes: "60, 62, 64, 65")
@@ -52,7 +52,7 @@ class RhythmInPlayTest < Minitest::Test
     assert_equal [[0, 49], [0.375, 39], [0.75, 53]], play('rhythm("x..x..x.").every(notes: 2) { it + 12 }')
     assert_equal [[49, 51], [37, 39]], bars('rhythm("x..x").every(cycle: 2) { it + 12 }', 2)
     assert_equal [[37, 39], [37, 51], [49, 39], [49, 51]], bars('rhythm("x..x").maybe { it + 12 }', 60).uniq.sort
-    assert_equal play('rhythm("x..x..x.") { it.reverse }'), play('rhythm("x..x..x.").every(cycle: 1) { it.reverse }')
+    assert_equal [[0.125, 41], [0.5, 39], [0.875, 37]], play('rhythm("x..x..x.").every(cycle: 1) { it.reverse }')
   end
 
   # Each line changes what the one before it left.
@@ -63,15 +63,15 @@ class RhythmInPlayTest < Minitest::Test
   end
 
   def test_in_the_blocks_of_the_others
-    assert_equal [[37, 39], [37, 39, 41, 42, 44, 46]], bars('every(cycle: 2) { rhythm("x..x") }', 2)
-    assert_equal [[0, 37], [0.5, 37]], play('maybe(chance: 1) { rhythm("x.x.") }', notes: "60")
+    assert_equal [[37, 39], [37, 39, 41, 42, 44, 46]], bars('every(cycle: 2) { it.rhythm("x..x") }', 2)
+    assert_equal [[0, 37], [0.5, 37]], play('maybe(chance: 1) { it.rhythm("x.x.") }', notes: "60")
   end
 
   def test_the_editor_lights_it_up
-    result = run!("play 60 do\nrhythm(\"x\")\nend")
+    result = run!(changed("60", "rhythm(\"x\")"))
     note = (result[:messages] + engine.tick(0.0)).find { |message| message[:do] == "note" }
 
-    assert_includes note[:written].map { |one| result[:places][one] }, [[1, 0], [1, 11]]
+    assert_includes note[:written].map { |one| result[:places][one] }, [[1, 0], [1, 12]]
   end
 
   def test_mistakes
@@ -79,10 +79,8 @@ class RhythmInPlayTest < Minitest::Test
       "every(cycle: 9).rhythm(9, of: 8)" => "rhythm takes a text",
       'rhythm("x") { |notes| [] }' => "This block leaves no notes",
       'rhythm("x") { |notes| 60 }' => "This block must give back",
-      'rhythm("x").every(cycle: 2)' => "In the block of a play, every",
-      "every(cycle: 2)\nrhythm(1, of: 1)" => "In the block of a play, every", 'it.rhythm("x..x") { it + 12 }' =>
-      'rhythm takes no block after a list. What changes goes after it: it.rhythm("x..x") + 12' }.each do |code, message|
-      assert_match(/\A#{Regexp.escape(message)}/, error_from("play(60, 62) { #{code} }")[:error], code)
+      'rhythm("x").every(cycle: 2)' => "every, sometimes, maybe" }.each do |code, message|
+      assert_match(/\A#{Regexp.escape(message)}/, error_from(changed("60, 62", code))[:error], code)
     end
   end
 end

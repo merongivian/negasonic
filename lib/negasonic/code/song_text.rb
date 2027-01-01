@@ -127,32 +127,32 @@ module Negasonic
       def name_of(node) = node.children.grep(Symbol).first
 
       # The line of the name, because the receiver can start on an earlier one.
-      def line_of(node) = node.type == :CALL && !node.children.last ? node.last_lineno : node.first_lineno
+      def line_of(node) = node.type == :CALL ? @places.name_line(node) : node.first_lineno
 
       def pieces(node, argument)
         return outside_lists(node) unless argument
 
         name = name_of(node)
-        [@places.start(node, name.size), *outside_lists(argument_of(node, argument)), *@places.call_ends(node, name)]
+        [@places.start(node, name.size), *outside_lists(@places.argument_of(node, argument)),
+         *@places.call_ends(node, name)]
       end
 
       # What a list holds is underlined piece by piece, so [60, 64].each is only .each
       def outside_lists(node)
         lists = makes_notes?(node) ? [] : lists_in(node)
+        return [@places.from_dot(node)] if after_dot?(node, lists)
         return [@places.of(node)] if lists.empty?
-        return [[@places.of(node.children.first).last, @places.of(node).last]] if node.type == :CALL
 
         lists.all? { |list| @places.values_in(list).empty? } ? [@places.of(node)] : []
       end
 
+      # The notes of a play, or a list, are underlined apart from what follows them.
+      def after_dot?(node, lists)
+        node.type == :CALL && (lists.any? || DSL::Change::BY_THE_SONG.include?(name_of(node)))
+      end
+
       # A call such as chord(note, name) makes notes of its own, so its lists aren't the notes.
       def makes_notes?(node) = node.type == :FCALL && !@places.list?(node)
-
-      # Ruby doesn't keep the arguments apart when one is a splat, so then it is all of them.
-      def argument_of(play, number)
-        arguments = play.children.last
-        arguments.type == :LIST ? arguments.children[number] : arguments
-      end
     end
   end
 end

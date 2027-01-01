@@ -27,7 +27,7 @@ module Negasonic
         Alternate.pick(@choices[number], round)
       end
 
-      # For the block of a play: how many versions of the notes it has, which of them falls in a turn, and what the
+      # For the changes after a play: how many versions of the notes it has, which of them falls in a turn, and what the
       # block makes of that one. See Maybe#version.
       def versions = @choices.size
       def version(turn, _luck) = turn % versions
@@ -42,7 +42,7 @@ module Negasonic
       def map(&) = self.class.new(@choices.map(&))
 
       # The song's calls behind all its notes. steps can have the same ones many times.
-      def calls = @choices.flatten.uniq.flat_map(&:calls)
+      def calls = choices.flatten.uniq.flat_map(&:calls)
     end
   end
 end

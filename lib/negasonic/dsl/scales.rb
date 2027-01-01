@@ -5,6 +5,9 @@ module Negasonic
     # Lists of notes to play: play scale(:c, :major)
     # The notes come from the Sonic Pi code in notes/, and know which call made them.
     module Scales
+      NOT_THE_PLAYS = "This block isn't the play's. Give the play parentheses: play(scale(:c4, :major)) { it.reverse }"
+      private_constant :NOT_THE_PLAYS
+
       def scale(...)
         notes = generate(:scale, caller_locations, ...)
         key = Key.from(notes)
@@ -16,7 +19,9 @@ module Negasonic
 
       private
 
-      def generate(kind, locations, *arguments, **options)
+      def generate(kind, locations, *arguments, **options, &block)
+        raise SongError, NOT_THE_PLAYS if block
+
         code = Code::SongText.calls(kind, locations) + Code::WrittenNote.code(arguments)
         options.transform_values! { |one| Code::WrittenNote.plain(one) }
         notes = Negasonic::NotesGeneration.public_send(kind, *Code::WrittenNote.plain(arguments), **options)

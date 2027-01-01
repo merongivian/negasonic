@@ -11,7 +11,7 @@ class SeedsTest < Minitest::Test
   def test_the_same_seed_gives_the_same_notes
     ["play *#{LIST}.shuffle(seed: 30)", "play *#{LIST}.sample(4, seed: 30)", "play #{LIST}.sample(seed: 30)",
      "a = #{LIST}\na.shuffle!(seed: 30)\nplay *a", "play rand(60..90, seed: 30)",
-     "play(60, 62, 64, 67) { every(cycle: 1) { it.shuffle(seed: 30) } }"].each do |code|
+     "play(60, 62, 64, 67).every(cycle: 1) { it.shuffle(seed: 30) }"].each do |code|
       assert_equal 1, Array.new(8) { pitches(code) }.uniq.size, code
     end
   end

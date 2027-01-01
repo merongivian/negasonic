@@ -22,8 +22,8 @@ class MicrotonesTest < Minitest::Test
   def test_moving_notes
     assert_equal [37.5, 41.5], pitches("play [60, 64] + 0.5")
     assert_equal [36.5, 41], pitches("play [60.5, 65] - 1")
-    assert_equal [37.5, 39.5], pitches("play(:c4, :d4) { every(cycle: 1) { it + 0.5 } }")
-    assert_equal [37, 37.5, 38], pitches("play(60) { it.repeat(3) { it + 0.5 } }")
+    assert_equal [37.5, 39.5], pitches("play(:c4, :d4).every(cycle: 1) { it + 0.5 }")
+    assert_equal [37, 37.5, 38], pitches("play(60).repeat(3) { it + 0.5 }")
   end
 
   def test_drums_stay
@@ -54,7 +54,7 @@ class MicrotonesTest < Minitest::Test
   def test_along_the_scale
     assert_equal [40.5, 42, 44], pitches("play scale(:d4, :bayati).first(3).up(1)")
     assert_equal [39, 40.5, 42], pitches("play scale(:d4, :bayati).first(3).up(1).down(1)")
-    assert_equal [37.5, 38], pitches("play(scale(:c4, :quarter_tones).first(2)) { every(cycle: 1) { it.up(1) } }")
+    assert_equal [37.5, 38], pitches("play(scale(:c4, :quarter_tones).first(2)).every(cycle: 1) { it.up(1) }")
     assert_equal [51, 52.5], pitches("play scale(:d4, semitones: [0, 1.5, 3]).first(2).up(3)")
     assert_equal [41, 42.5], pitches("play (scale(:d4, :bayati) + 0.5).first(2).up(1)")
   end
@@ -72,7 +72,7 @@ class MicrotonesTest < Minitest::Test
 
     assert_equal %w[c4 c4+50 d4+30 b3+75], names
     assert_equal "The note c4+50 +100 is out of range for analog_generator",
-                 error_from("play(60.5) { it + 100 }")[:error]
+                 error_from("play(60.5).then { it + 100 }")[:error]
   end
 
   NUMBERS = "semitones goes from 0 up to 12, from low to high, such as semitones: [0, 1.5, 3, 5, 7, 8, 10]"

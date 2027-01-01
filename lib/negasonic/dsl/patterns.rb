@@ -28,6 +28,8 @@ module Negasonic
 
       # Notes that play only some of the times. Each one has its own chance: maybe(:hat, :snare, chance: 0.8)
       def maybe(*notes, chance: 0.5, &block)
+        raise SongError, "In the block of a play, use sometimes in place of maybe: sometimes { it.reverse }" if @version
+
         pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance, dice) } }
       end
 
@@ -98,7 +100,8 @@ module Negasonic
 
       # What the given block makes of the notes in brackets, or of the lines of the song's block. That one is a line
       # itself, of the block around it.
-      def pattern(notes, song_block)
+      def pattern(notes, song_block, &)
+        return choice(notes, &) if @version
         return yield(notes) unless song_block
         raise SongError, "Give the notes in brackets or in a block, but not both" if notes.any?
 

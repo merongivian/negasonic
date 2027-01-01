@@ -28,6 +28,7 @@ module Negasonic
       # One for each place that it moves to.
       def versions = rounds
       def version(turn, _luck) = turn % rounds
+      def times(turn) = turn.div(rounds)
 
       # The notes, with some of the parts changed. The ones next to each other are one list.
       def change(version)

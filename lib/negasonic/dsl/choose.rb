@@ -11,6 +11,8 @@ module Negasonic
 
       def pick(turn) = Alternate.pick(@choices.sample(random: @dice.roll(turn)), turn)
 
+      def version(_turn, luck) = (luck * versions).floor
+
       def map(&) = Choose.new(@choices.map(&), @dice)
 
       # With dice of its own, because a song can play the same one in several places: [choose(:c4, :e4)] * 2

@@ -7,6 +7,9 @@ module Negasonic
     # play(:c4, :e4) { every(cycle: 4) { |notes| notes.reverse } }
     # It runs in each turn of its cycle. See Changed.
     module Changes
+      ONLY_CHANGES = "Only every, sometimes, peek, steps, alternate, choose and stack can go in the block of a play"
+      private_constant :ONLY_CHANGES
+
       # At the end of the song too, because a pattern can still be waiting for its block.
       def check_finished
         missing = @unfinished&.find(&:missing?)
@@ -21,10 +24,30 @@ module Negasonic
       def changing(notes, song_block)
         scope = @scope
         seed = rand(2**64)
-        Changed.new(notes) do |&version|
+        Changed.new(notes) do |turn, &version|
           @version = version
+          @times = turn
           scoped(**scope.to_h) { seeded(seed) { changed(notes, song_block) } }
+        ensure
+          @version = nil
         end
+      end
+
+      # An alternate, choose or stack in the block of a play. It takes the notes as the song changed them, and gives
+      # back a list too, or one note if it got single ones: it.map { |note| choose(note, note + 12) }
+      def choice(notes)
+        pattern = yield(lists_for(caller_locations(2, 1).first.base_label, notes))
+        list = pattern.change(@version.call(pattern, dice, @times)) { |chosen| chosen }
+        notes.all?(Share) ? list.first : list
+      end
+
+      def lists_for(name, notes)
+        lists = notes.map { |one| one.is_a?(Share) ? [one] : one }
+        unless lists.any? && lists.all? { |list| Share.list?(list) }
+          raise SongError, "In the block of a play, #{name} takes its notes changed, " \
+                           "such as #{name}(it.reverse, it + 12)"
+        end
+        lists.each { |list| Share.check_any(list) }
       end
 
       # The notes after the block of a play, or after the block of a pattern in it. That block changes them itself if it
@@ -62,12 +85,21 @@ module Negasonic
         own_dice = dice
         seed = rand(2**64)
         rule = pattern.call(@changing)
-        seeded(seed) do
+        inside(rule, seed) do
           @changing = rule.change(@version.call(rule, own_dice)) do |part|
             srand(seed)
             Share.called_by(call, changed(part, song_block))
           end
         end
+      end
+
+      # `@times` is how often it has played, so that an alternate in an every still takes turns.
+      def inside(pattern, seed, &)
+        outer = @times
+        @times = pattern.times(outer)
+        seeded(seed, &)
+      ensure
+        @times = outer
       end
 
       # Without a block, the next pattern after a dot can still have it.
@@ -85,7 +117,7 @@ module Negasonic
       end
 
       def check_not_changing
-        raise SongError, "Only every, sometimes, peek and steps can go in the block of a play" if @changing
+        raise SongError, ONLY_CHANGES if @changing
       end
     end
   end

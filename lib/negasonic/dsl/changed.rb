@@ -10,8 +10,8 @@ module Negasonic
       # Several bars ask for the same turns, and steps for the same one many times.
       REMEMBERED = 8
 
-      # `change` runs the song's block. It takes a block that says which version of a pattern falls, from the pattern
-      # and its dice.
+      # `change` runs the song's block for a turn. It takes a block that says which version of a pattern falls, from the
+      # pattern, its dice, and the turn if it counts its own.
       def initialize(notes, &change)
         @notes = notes
         @change = change
@@ -31,7 +31,7 @@ module Negasonic
 
       # The examples can miss a mistake that only some patterns together make. It can't stop the music.
       def changed_in(turn)
-        @change.call { |pattern, dice| pattern.version(turn, dice.roll(turn).rand) }
+        @change.call(turn) { |pattern, dice, own = turn| pattern.version(own, dice.roll(turn).rand) }
       rescue StandardError
         @notes
       end
@@ -42,12 +42,15 @@ module Negasonic
         made = []
         while made.size < most
           number = made.size
-          made << @change.call { |pattern, _| (number % pattern.versions).tap { most = [most, pattern.versions].max } }
+          made << @change.call(number) do |pattern, _|
+            most = [most, pattern.versions].max
+            number % pattern.versions
+          end
         end
         made + Array.new(EXAMPLES) { |seed| example(Random.new(seed)) }
       end
 
-      def example(random) = @change.call { |pattern, _| random.rand(pattern.versions) }
+      def example(random) = @change.call(0) { |pattern, _| random.rand(pattern.versions) }
     end
   end
 end

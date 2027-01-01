@@ -33,6 +33,9 @@ module Negasonic
       def version(turn, _luck) = turn % versions
       def change(version) = yield(@choices[version])
 
+      # How many times what is in it has played before a turn.
+      def times(turn) = turn.div(versions)
+
       def map(&) = self.class.new(@choices.map(&))
 
       # The song's calls behind all its notes. steps can have the same ones many times.

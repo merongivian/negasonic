@@ -334,8 +334,8 @@ class PlayBlockTest < Minitest::Test
                    "An option needs its name, such as cycle: 4",
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
-    ["play 64", "alternate { play 64 }", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
-      assert_equal "Only every, sometimes, peek and steps can go in the block of a play",
+    ["play 64", "cycle { play 64 }", "with_synth(:fm) { play 64 }"].each do |wrong|
+      assert_equal "Only every, sometimes, peek, steps, alternate, choose and stack can go in the block of a play",
                    error_from("play(60, 62) { #{wrong} }")[:error], wrong
     end
   end

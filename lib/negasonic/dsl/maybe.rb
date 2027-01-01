@@ -33,6 +33,9 @@ module Negasonic
 
       def change(version) = version.zero? ? yield(note) : note
 
+      # How many times what is in it has played before a turn. Chance can't tell, so it counts all the turns.
+      def times(turn) = turn
+
       # The song's calls behind all its notes.
       def calls = [note].flatten.flat_map(&:calls)
     end

@@ -204,6 +204,18 @@ play [:a3, :e4, :c4].up(1, scale: notes)
 play(notes) { every(cycle: 2) { it.up(2) } }
 ```
 
+In the block, `alternate`, `choose` and `stack` take the whole list, changed in different ways:
+
+```ruby
+play scale(:a3, :minor_pentatonic) do
+  every(cycle: 4, at: 4) { alternate(it.reverse, it.up(2)) } # one of them each time, and the other one the next
+  sometimes { choose(it.shuffle, it * 2) }                   # one of them, at random
+  peek(of: 4, at: 4) { stack(it, it.up(2)) }                 # both at the same time, here only in the last quarter
+end
+```
+
+They can also take single notes: `it.map { |note| choose(note, note + 12) }`.
+
 `choose`, `maybe` and `sometimes` give something new in each cycle, and also each time that the song loads. To keep a
 random melody that you like, give its `shuffle` a seed: `play scale(:a3, :major).shuffle(seed: 30)`. It's the same each time
 that the song loads, and another number is another melody. `sample(4, seed: 30)` and `rand(60..72, seed: 30)` work too.

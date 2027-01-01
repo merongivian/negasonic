@@ -18,12 +18,18 @@ module Negasonic
       # What a song's block makes of the shares, in the same time that they had.
       def self.changed(shares, block)
         made = made_by(block, shares)
-        unless made.is_a?(Array) && made.all?(Share)
+        unless list?(made)
           raise SongError, "This block must give back a list of its notes, such as { |notes| notes.reverse }"
         end
-        raise SongError, "This block leaves no notes. For silence, use :rest" if made.empty?
 
+        check_any(made)
         fill(made, sum(shares))
+      end
+
+      def self.list?(made) = made.is_a?(Array) && made.all?(Share)
+
+      def self.check_any(shares)
+        raise SongError, "This block leaves no notes. For silence, use :rest" if shares.empty?
       end
 
       def self.made_by(block, shares)
@@ -51,6 +57,30 @@ module Negasonic
         cycles = shares.size / shares.size.gcd(count)
         shares.cycle.each_slice(count).first(cycles).map { |list| fill(list, sum(shares)) }
       end
+
+      # Lists that play together, in the time of the first one. What starts and ends together in all of them is one note
+      # of the new list, so that it can change again.
+      def self.stack(lists)
+        lists = lists.map { |list| fill(list, sum(lists.first)) }
+        ends = lists.map { |list| ends_of(list) }.reduce(:&)
+        lists.map { |list| pieces_of(list, ends) }.transpose.map do |together|
+          new(Stack.new(together), sum(together.first))
+        end
+      end
+
+      # Where a list can be cut, which isn't before a hold.
+      def self.ends_of(shares)
+        time = 0
+        ends = shares.map { |share| time += share.size }
+        ends.zip(shares.drop(1)).reject { |_, after| after&.hold? }.map(&:first)
+      end
+      private_class_method :ends_of
+
+      def self.pieces_of(shares, ends)
+        time = 0
+        shares.slice_after { |share| ends.include?(time += share.size) }.to_a
+      end
+      private_class_method :pieces_of
 
       def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
 
@@ -81,6 +111,8 @@ module Negasonic
       # The same share, with each of its notes changed. A list or a pattern can have many.
       def change(&) = Share.new(change_in(note, &), size)
 
+      def hold? = note.is_a?(Step) && note.hold?
+
       # What to play in a turn. See Alternate.
       def pick(turn) = Share.new(Alternate.pick(note, turn), size)
 
@@ -90,7 +122,11 @@ module Negasonic
       private
 
       def change_in(notes, &)
-        notes.is_a?(Step) ? yield(notes) : notes.map { |one| change_in(one, &) }
+        case notes
+        when Step then yield(notes)
+        when Share then notes.change(&)
+        else notes.map { |one| change_in(one, &) }
+        end
       end
     end
   end

@@ -12,9 +12,12 @@ module Negasonic
       end
 
       def pick(turn)
+        Maybe.new(Alternate.pick(note, times(turn)), @at.include?((turn % @cycle) + 1) ? 1 : 0)
+      end
+
+      def times(turn)
         round, number = turn.divmod(@cycle)
-        played = (round * @at.size) + @at.count { |one| one <= number }
-        Maybe.new(Alternate.pick(note, played), @at.include?(number + 1) ? 1 : 0)
+        (round * @at.size) + @at.count { |one| one <= number }
       end
 
       def map = Every.new(yield(note), @cycle, @at)

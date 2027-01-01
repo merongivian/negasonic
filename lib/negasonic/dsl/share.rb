@@ -6,7 +6,8 @@ module Negasonic
     # place in the list keeps its size, and the ones that fill the time of others take a bigger or smaller part.
     class Share
       ONLY_UP_OR_DOWN = "A note in this block can only go up or down, in semitones, such as it + 12"
-      private_constant :ONLY_UP_OR_DOWN
+      NO_ORDER = "The notes of a play can't be compared, so they have no sort, min or max"
+      private_constant :ONLY_UP_OR_DOWN, :NO_ORDER
 
       attr_reader :note, :size, :song
 
@@ -16,18 +17,6 @@ module Negasonic
       end
 
       def self.sum(shares) = shares.sum(&:size)
-
-      # What a song's block makes of the shares, in the same time that they had.
-      def self.changed(shares, block)
-        made = made_by(block, shares)
-        made.check_finished if made.is_a?(Chain)
-        unless list?(made)
-          raise SongError, "This block must give back a list of its notes, such as { |notes| notes.reverse }"
-        end
-
-        check_any(made)
-        fill(made, sum(shares))
-      end
 
       def self.list?(made) = made.is_a?(Array) && made.all?(Share)
 
@@ -43,12 +32,6 @@ module Negasonic
 
       def self.check_any(shares)
         raise SongError, "This block leaves no notes. For silence, use :rest" if shares.empty?
-      end
-
-      private_class_method def self.made_by(block, shares)
-        block.call(shares.dup) # the song could change the list itself, with reverse!
-      rescue NoMethodError => e
-        e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
       end
 
       # The same notes, with one more of the song's calls behind them.
@@ -123,6 +106,8 @@ module Negasonic
       end
 
       def -(other) = self + (other.is_a?(Numeric) ? -other : other)
+
+      def <=>(_other) = raise(SongError, NO_ORDER)
 
       # The same along a scale. The notes that `scale` made know theirs.
       def up(places, scale: nil)

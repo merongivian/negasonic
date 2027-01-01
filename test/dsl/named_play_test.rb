@@ -33,6 +33,10 @@ class NamedPlayTest < Minitest::Test
     assert_equal 3, result[:line]
   end
 
+  def test_a_typo_offers_only_what_songs_use
+    assert_match(/Did you mean\?  play\Z/, error_from("playy 64")[:error])
+  end
+
   def test_it_is_not_a_note
     assert_equal "I can't play a play", error_from("m = play(60, 62)\nplay m")[:error]
   end

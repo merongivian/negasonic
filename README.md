@@ -213,8 +213,8 @@ play :c4, :e4, :g4, :b4 do
 end
 ```
 
-The lines start with `every`, `sometimes`, `maybe`, `peek`, `steps` or `rhythm`. For the others, give the block the notes:
-`play(:c4, :e4) { it.reverse }`.
+The lines start with `every`, `sometimes`, `maybe`, `peek`, `steps`, `rhythm`, `plus`, `minus`, `up`, `down` or `repeat`. For
+the others, which are from Ruby's lists, give the block the notes: `play(:c4, :e4) { it.reverse }`.
 
 Dots are good for steps that build on each other. `then` gives a block what the step before it left:
 
@@ -298,15 +298,31 @@ The changed notes fill the same time, so fewer notes are longer. A list inside, 
 `+ 12` changes all its notes. Rests, holds and drums stay as they are. If
 the `play` has only a list, such as `play(scale(:c, :major))`, the notes are the ones in it.
 
-`up` and `down` work with notes from `scale`, which go on in the octaves above and below. Any other notes need the scale,
-from `scale` or written by hand, and those that aren't in it go to the closest one that is:
+`up` and `down` work with notes from `scale`, which go on in the octaves above and below. Any other notes need its name,
+and those that aren't in it go to the closest one that is:
 
 ```ruby
 notes = scale(:a3, :minor_pentatonic)
 play notes.shuffle.up(1)
-play [:a3, :e4, :c4].up(1, scale: notes)
+play(:a3, :e4, :c4).up(1, scale: [:a, :minor_pentatonic])
 play(notes).every(cycle: 2) { it.up(2) }
 ```
+
+`plus`, `minus`, `up`, `down` and `repeat` can also go around plays, as `rhythm` does. Each play in the block gets the change:
+
+```ruby
+plus(12) do
+  play :c4, :e4               # c5 e5
+  play(:g4, :b4).reverse      # b5 g5
+end
+
+up(1, scale: [:c, :major]) do
+  play :c4, :e4               # d4 f4
+end
+```
+
+A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
+plays go in the block.
 
 In a block, `alternate`, `choose` and `stack` take the whole list in brackets, changed in different ways. In `maybe`, each
 note plays or is silent:

@@ -81,7 +81,7 @@ module Negasonic
         return unfinished_pattern(Rhythm::NEEDS_BLOCK) { |later| rhythm(hits, of: of, &later) } unless block
 
         check_whole([], block)
-        scoped(rhythms: [[hits, of], *@scope.rhythms], &block)
+        scoped(changes: [Change.new(:rhythm, caller_locations, [hits], { of: of }, nil), *@scope.changes], &block)
       end
 
       # Random things that fall the same way each time that the song loads, and again after some cycles, normally 1:
@@ -118,7 +118,7 @@ module Negasonic
 
       # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
       def add(line)
-        check_not_changing
+        check_outside
         (@scope.lines || @scope.cycle.slots) << line
       end
 

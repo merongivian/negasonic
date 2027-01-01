@@ -52,7 +52,7 @@ class PlayBlockTest < Minitest::Test
   MISTAKES = {
     "every(cycle: 2)" => WAITING, "every(cycle: 4)\nsometimes { it.reverse }" => WAITING,
     "every(cycle: 2) { |notes| nil }" => "This block must give back a list",
-    "every(4) { it }" => "every, sometimes, maybe, peek and steps take no notes", "play 64" => "A block after a play",
+    "every(4) { it }" => "every, sometimes, maybe, peek and steps take no notes", "play 64" => "A play, a cycle",
     "every(cycle: 2) { |notes| peek(of: 2) { it } }" => "A block after a play"
   }.freeze
 

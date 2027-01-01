@@ -32,7 +32,7 @@ module Negasonic
       end
 
       def apply(notes)
-        Share.changed(notes, method(:changed))
+        SongBlock.new(method(:changed)).change(notes)
       rescue StandardError => e
         e.set_backtrace([*e.backtrace[0...-caller.size], *backtrace]) if e.backtrace_locations
         raise

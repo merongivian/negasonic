@@ -13,8 +13,13 @@ module Negasonic
 
       def text = @text ||= SongText.new(@code)
 
-      # A slider can have a mistake too, and it has to show before the song changes.
-      def read = read_song.tap { text.sliders }
+      # Some mistakes only show in the text, and they have to show before the song changes.
+      def read
+        read_song.tap do
+          text.check_lost_changes
+          text.sliders
+        end
+      end
 
       private
 
@@ -33,7 +38,7 @@ module Negasonic
           song.finish
         end
         song
-      rescue NoMethodError => e
+      rescue NameError => e
         raise DSL::ListChanges.explain(e)
       rescue SystemExit => e
         raise SongError, "A song can't use exit. Press Stop to end it.", e.backtrace

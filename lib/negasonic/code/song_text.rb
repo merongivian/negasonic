@@ -44,10 +44,11 @@ module Negasonic
       # the editor. It leaves out calls with the same name on one line if it can't tell which is which.
       def ranges(code)
         listed, calls = code.partition { |piece| piece.is_a?(Listed) }
-        same_name = calls.group_by { |call| [call.line, call.name] }
-        same_name.map { |key, group| ranges_of(group, @nodes[key]) }
-                 .reduce(listed.to_h { |value| [value, value.places] }, :merge)
+        calls.group_by { |call| [call.line, call.name] }.map { |key, same_name| ranges_of(same_name, @nodes[key]) }
+             .reduce(listed.to_h { |value| [value, value.places] }, :merge)
       end
+
+      def check_lost_changes = LostChanges.new(@tree, @places).check
 
       def sliders = @sliders ||= Sliders.new(@tree, @places).to_a
 

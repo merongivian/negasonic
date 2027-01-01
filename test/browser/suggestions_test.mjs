@@ -136,7 +136,7 @@ cases("freeze has options, and no notes", [
 
 cases("methods, after two letters", [
   ["wi|", ["with_synth", "with_fx"]],
-  ["with_fx(:eq) { pl|", ["play"]],
+  ["with_fx(:eq) { pl|", ["play", "plus"]],
   ["with_synth :fm do\n  cy|", ["cycle"]],
   ["w|", []],
   ["play sc|", ["scale"]],
@@ -243,6 +243,12 @@ cases("the names of a value", [
   ["with_synth(:kicker, waveform: :sin |", []], ["with_fx :reverb, wet: |", []], ["with_fx :reverb, freeze: true|", []],
   ["cycle(humanize: |", ["true", "false"]], ["cycle(expand: 2, humanize: t|", ["true"]], ["cycle(expand: |", []],
   ["cycle(punchcard: |", ["true", "false"]],
+]);
+
+cases("changes around plays, and their scale", [
+  ["plu|", ["plus"]], ["rep|", ["repeat"]], ["play :c4, plu|", []], ["play choose(:c4, plu|", []],
+  ["up(1, scale: [:d|", ["ds", "db"]], ["play(:c4).up(1, scale: [:c, :minor_p|", ["minor_pentatonic"]], ["plus(12) { pla|", ["play"]],
+  ["play :c4 do\n  plus(12).re|", ["reverse", "repeat"]], ["play :c4 do\n  rep|", ["repeat"]], ["plus(12) do|", []], ["dow|", ["down"]],
 ]);
 
 cases("changes in the block of a play, and after its name", [

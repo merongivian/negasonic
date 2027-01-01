@@ -9,19 +9,12 @@ module Negasonic
       include Scales
       include Patterns
       include Plays
+      include AroundPlays
       include Changes
       include Slider
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
-
-      # What a `play` uses at some point of the song: the effect around it, the synth, and the cycle with its
-      # attack and release. `punchcard` is the synth's, if it has one. `lines` are those of the pattern whose block
-      # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
-      # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one. `followed` are the
-      # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes. `rhythms` are
-      # those around it, with the inner ones first.
-      Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed, :rhythms)
 
       # The synths and effects, with the outer ones first.
       attr_reader :devices
@@ -106,7 +99,7 @@ module Negasonic
       end
 
       def add_cycle(**)
-        check_not_changing
+        check_outside
         unless @scope.around
           raise SongError, "A cycle or with_synth can't go inside alternate, choose, stack, steps or maybe, because " \
                            "it has a time of its own. Put it before or after them. Or write its notes in one line, " \

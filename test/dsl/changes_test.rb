@@ -224,7 +224,7 @@ class ChangesTest < Minitest::Test
   end
 
   def test_a_block_that_gives_no_list_of_notes
-    ["notes.first", "nil", "[60]", "notes.each_slice(2)", "notes.map { [it] }"].each do |wrong|
+    ["notes.first", "nil", "[60]", "notes.each_slice(2)"].each do |wrong|
       assert_equal "This block must give back a list of its notes, such as { |notes| notes.reverse }",
                    error_from("play(60, 62).every(cycle: 4) { |notes| #{wrong} }")[:error], wrong
     end
@@ -336,8 +336,7 @@ class ChangesTest < Minitest::Test
   end
 
   def test_what_cannot_go_in_the_block_of_a_change
-    ["play 64", "cycle { play 64 }", "with_synth(:fm) { play 64 }", "every(cycle: 2) { it }", "sometimes",
-     "steps { it }"].each do |wrong|
+    ["every(cycle: 2) { it }", "sometimes", "steps { it }"].each do |wrong|
       assert_equal "A block after a play changes its notes, which are in `it`, such as { it.reverse } " \
                    "or { it.peek(at: 2, of: 2) { it + 12 } }",
                    error_from("play(60, 62).every(cycle: 4) { |notes| #{wrong} }")[:error], wrong

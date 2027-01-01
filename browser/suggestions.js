@@ -8,6 +8,7 @@ const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
 const CALLS = ["with_synth", "with_fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
+const ONLY_AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -27,6 +28,7 @@ function callAt(code) {
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
       else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, inBrackets: true };
+      else if (mark === "[" && before.key === "scale") here = { ...nothing(), call: "scale option", inBrackets: true }; // up(1, scale: [:c, :major])
       else if (before.key === "fx" && here.call === "with_synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();
@@ -49,11 +51,12 @@ const effect = name => ({ name, text: name + ": {  }", about: "effect" });
 
 const SHORT = ["r", "h"].map(name => ({ name, hidden: true })); // for :rest and :hold. Finished words, but not worth suggesting
 // What each value of scale, chord and chord_degree can be, in order.
-const VALUES = { scale: ["notes", "scales"], chord: ["notes", "chords"], chord_degree: ["degrees", "notes", "scales"] };
+const VALUES = { scale: ["notes", "scales"], "scale option": ["letters", "scales"], chord: ["notes", "chords"], chord_degree: ["degrees", "notes", "scales"] };
 const OPTIONS_FROM = { scale: 2, chord: 2, chord_degree: 4 }; // chord_degree's fourth is how many notes, a number
 const notesFor = (start, words) => start ? words.notes : words.notes.filter(name => name.endsWith("4")); // all of them are too many
 function valuesOf({ call, commas }, start, words) {
   const kind = VALUES[call][commas];
+  if (kind === "letters") return named(notesFor("", words).map(name => name.slice(0, -1)));
   return named(kind === "notes" ? notesFor(start, words) : words[kind] ?? []);
 }
 // What a play or an alternate can play.
@@ -80,10 +83,11 @@ function afterColon(here, start, words, code) {
 function withoutColon(here, start, words, code) {
   const { call, names, keys, commas } = here;
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
+  const inNotes = () => plain(words.methods).filter(({ name }) => !ONLY_AROUND_PLAYS.includes(name));
   // SunVox's drums have no attack and release.
-  if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...plain(words.methods)];
+  if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...inNotes()];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
-  if (AROUND_NOTES.includes(call) && words.note_options[call] && start.length > 1) return [...free(words.note_options[call]), ...plain(words.methods).filter(({ name }) => !words.note_options[call].some(option => option.name === name))];
+  if (AROUND_NOTES.includes(call) && words.note_options[call] && start.length > 1) return [...free(words.note_options[call]), ...inNotes().filter(({ name }) => !words.note_options[call].some(option => option.name === name))];
   if (call === "cycle") return free(words.cycle_options);
   if (ONLY_OPTIONS.includes(call)) return free(words.note_options[call]);
   if (call === "effect") return free(words.effect_options[names[0]]);
@@ -101,7 +105,8 @@ function withoutColon(here, start, words, code) {
     // A word in place of a note could be a variable or another call, so only the names of scales and chords go on.
     if (!start || ["scales", "chords"].includes(VALUES[call][commas])) return valuesOf(here, start, words);
   }
-  return start.length > 1 ? plain(words.methods) : [];
+  if (start.length < 2) return [];
+  return TAKES_NOTES.includes(call) ? inNotes() : plain(words.methods);
 }
 
 // What a setting can be, if its values have names: :saw for a waveform, or true and false.
@@ -151,7 +156,7 @@ export function suggest(code, words) {
   if (method) {
     const { object, start } = method.groups, { start: first, inPlay } = startOf(line.slice(0, line.length - start.length - 1));
     const changes = plain(words.methods).filter(({ name }) => AFTER_PLAY.includes(name)), from = code.length - start.length;
-    const ofAPlay = first === "play" || first === "it" || (inPlay && CHANGES.includes(first)) || [...line.matchAll(/\b(\w+)\s*=\s*play\b/g)].some(([, name]) => name === first);
+    const ofAPlay = first === "play" || first === "it" || (inPlay && [...CHANGES, ...ONLY_AROUND_PLAYS].includes(first)) || [...line.matchAll(/\b(\w+)\s*=\s*play\b/g)].some(([, name]) => name === first);
     if (!ofAPlay && CHANGES.includes(first)) return choose(changes.filter(({ name }) => CHANGES.includes(name)), start, from);
     const methods = afterDot(object, start, words);
     if (!ofAPlay) return choose(methods, start, from);
@@ -159,6 +164,7 @@ export function suggest(code, words) {
   }
   const typing = TYPING.exec(code);
   if (!typing) return nothing;
+  if (typing.groups.start === "do") return nothing; // and not `down`, because Enter would choose it
   const { colon, start } = typing.groups, before = code.slice(0, typing.index), here = callAt(before);
   if (here.call === "with_synth" && /\bfx:\s*$/.test(before)) return choose(named(words.effects), start, typing.index);
   const slider = start.length > 1 ? plain(words.methods).filter(({ name }) => name === "slider") : []; // any option can have one

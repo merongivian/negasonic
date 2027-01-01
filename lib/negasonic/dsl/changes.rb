@@ -10,6 +10,8 @@ module Negasonic
       ONLY_CHANGES = "A block after a play changes its notes, which are in `it`, such as { it.reverse } " \
                      "or { it.peek(at: 2, of: 2) { it + 12 } }"
       STACK_NEEDS_BLOCK = "stack needs the notes to put on top, such as .stack { it + 12 }"
+      PLAY_INSIDE = "A play, a cycle or a synth can't go inside another play. " \
+                    "Write it on its own line, outside of this one"
       private_constant :NO_NOTES, :ONLY_CHANGES, :STACK_NEEDS_BLOCK
 
       # Does one of the changes that lists can't do alone. See Change.
@@ -57,7 +59,7 @@ module Negasonic
       def changed(notes, song_block)
         outer = [@change, @lines]
         @change = @lines = nil
-        Share.called_by(outer.first.call, song_block ? Share.changed(notes, with_lines(song_block)) : notes)
+        Share.called_by(outer.first.call, song_block ? SongBlock.new(with_lines(song_block)).change(notes) : notes)
       ensure
         @change, @lines = outer
       end
@@ -106,6 +108,10 @@ module Negasonic
         in [[Share, *] => list] then list.map { |note| note.maybe(chance, dice) }
         else raise SongError, "In a block after a play, maybe takes its notes, such as maybe(it, chance: 0.7)"
         end
+      end
+
+      def check_outside
+        raise SongError, PLAY_INSIDE if @version
       end
 
       def check_not_changing

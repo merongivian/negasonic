@@ -22,15 +22,24 @@ module Negasonic
       end
 
       # A play without parentheses gives its changes to its last note, or to its list. Ruby doesn't know them there.
+      # In a block, there can also be no notes before them: every(cycle: 2) { reverse }
       def self.explain(error)
-        notes = [Symbol, Numeric, Alternate, Maybe, UnfinishedChange]
-        return error unless notes.any? { |kind| error.receiver.is_a?(kind) } && Chain.method_defined?(error.name)
+        return error unless Chain.method_defined?(error.name)
 
-        SongError.new(needs_play(error.name)).tap { |better| better.set_backtrace(error.backtrace) }
+        message = case error.receiver
+                  when Song then needs_notes(error.name)
+                  when Symbol, Numeric, Alternate, Maybe, UnfinishedChange then needs_play(error.name)
+                  else return error
+                  end
+        SongError.new(message).tap { |better| better.set_backtrace(error.backtrace) }
       end
 
       def self.needs_play(name) = "#{name} #{NEEDS_PLAY}.#{name}"
-      private_class_method :needs_play
+
+      def self.needs_notes(name)
+        "#{name} needs notes before it, such as it.#{name} in a block, or play(:c4, :e4).#{name}"
+      end
+      private_class_method :needs_play, :needs_notes
 
       Array.include(self)
     end

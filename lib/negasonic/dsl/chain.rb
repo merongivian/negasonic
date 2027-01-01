@@ -7,7 +7,7 @@ module Negasonic
     # What a list can do is a change too, and always a complete one.
     class Chain
       # Everything that a list can do. Without to_ary and the like, because Ruby calls those by itself.
-      OF_LISTS = Array.public_instance_methods - Object.public_instance_methods - %i[to_ary to_a to_h]
+      OF_LISTS = Array.public_instance_methods - Object.public_instance_methods - %i[to_ary to_a to_h each]
       private_constant :OF_LISTS
 
       # `finish` gets each change once it is complete.
@@ -21,6 +21,9 @@ module Negasonic
           add(Change.new(name, caller_locations, arguments, options, block))
         end
       end
+
+      def freeze(**) = raise(SongError, "freeze goes around a play: freeze(seed: 2) { play :c4, :e4 }")
+      def each = raise(SongError, "each changes no notes. Use map: .map { it + 12 }")
 
       def add(change)
         @waiting << change

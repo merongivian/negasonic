@@ -18,15 +18,15 @@ class NegasonicTest < Minitest::Test
 
   # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Alternate, :Chain, :Change, :Changed, :Changes, :Choose, :Cycle, :CycleOptions, :Dice, :Every, " \
-                 ":EveryNotes, :Key, :Layout, :ListChanges, :Maybe, :OnRhythm, :OneNote, :Patterns, :Peek, :Plays, " \
-                 ":Repeat, :Rhythm, :Scales, :Seeds, :Selection, :Share, :Slider, :Song, :Stack, :Step, :Transpose, " \
-                 ":Turns, :UnfinishedChange]",
+    assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :Changes, :Choose, :Cycle, " \
+                 ":CycleOptions, :Dice, :Every, :EveryNotes, :Key, :Layout, :ListChanges, :Maybe, :OnRhythm, " \
+                 ":OneNote, :Patterns, :Peek, :Plays, :Repeat, :Rhythm, :Scales, :Scope, :Seeds, :Selection, " \
+                 ":Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, :Turns, :UnfinishedChange]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
   def test_code_contains_only_what_reads_a_song
-    assert_equal("[:Places, :SliderLimits, :Sliders, :SongReader, :SongText, :WrittenNote]",
+    assert_equal("[:LostChanges, :Places, :SliderLimits, :Sliders, :SongReader, :SongText, :WrittenNote]",
                  in_fresh_ruby("p Negasonic::Code.constants.sort"))
   end
 

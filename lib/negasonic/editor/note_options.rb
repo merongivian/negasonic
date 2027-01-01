@@ -17,7 +17,7 @@ module Negasonic
       FREEZE = { seed: "a number for each melody: try others",
                  cycles: "how many random cycles before it repeats, normally 1" }.freeze
       SEED = { seed: "a number for each result, the same each time: try others" }.freeze
-      UP = { scale: "for notes that aren't from one: scale(:a3, :major)" }.freeze
+      UP = { scale: "for notes that aren't from one: [:c, :major]" }.freeze
       RHYTHM = { of: "how many steps to spread the notes over: rhythm(3, of: 8)" }.freeze
       ALL = { steps: STEPS, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
               peek: PEEK, freeze: FREEZE, shuffle: SEED, sample: SEED, rand: SEED,

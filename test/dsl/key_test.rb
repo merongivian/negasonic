@@ -71,14 +71,17 @@ class KeyTest < Minitest::Test
     end
   end
 
-  MISSING = "up and down need notes from a scale, such as scale(:a3, :major), or its name: up(1, scale: notes)"
+  MISSING = "up and down need to know the scale, such as up(1, scale: [:c, :major]). " \
+            "The notes of scale(:c4, :major) know it"
+  NO_SCALE = "scale must be the name of one, such as scale: [:c, :major], or a list of its notes"
   WRONG = {
     "[:a3].up(1)" => MISSING, "chord(:a3, :minor).down(1)" => MISSING,
     "#{PENTATONIC}.up(1.5)" => "up and down need a whole number, such as up(2)",
     "#{PENTATONIC}.down(:a)" => "up and down need a whole number, such as up(2)",
-    "[:a3].up(1, scale: :minor)" => "scale must be a list of notes, such as scale: scale(:a3, :major)",
-    "[:a3].up(1, scale: [])" => "scale must be a list of notes, such as scale: scale(:a3, :major)",
-    "[:a3].up(1, scale: [:r])" => "scale must be a list of notes, such as scale: scale(:a3, :major)"
+    "[:a3].up(1, scale: :minor)" => NO_SCALE,
+    "[:a3].up(1, scale: [])" => NO_SCALE, "[:a3].up(1, scale: [:c, :majorr])" => NO_SCALE,
+    "[:a3].up(1, scale: [:x, :major])" => NO_SCALE,
+    "[:a3].up(1, scale: [:r])" => NO_SCALE
   }.freeze
 
   def test_mistakes

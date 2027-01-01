@@ -9,8 +9,8 @@ module Negasonic
       def -(other) = other.is_a?(Numeric) ? self + -other : super
 
       # The same with a name, for after a dot: play(:c4, :e4).every(cycle: 2).plus(12).reverse
-      def plus(semitones) = self + semitones
-      def minus(semitones) = self - semitones
+      def plus(semitones) = self + Transpose.number(semitones, "plus")
+      def minus(semitones) = self - Transpose.number(semitones, "minus")
 
       def up(places, scale: nil)
         key = Key.from(scale)
@@ -18,6 +18,12 @@ module Negasonic
       end
 
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
+
+      def self.number(value, name)
+        raise SongError, "#{name} takes a number, such as #{name}(12)" unless value.is_a?(Numeric)
+
+        value
+      end
 
       # Gives the block each note with a pitch. Rests, holds and drums have none, so they stay.
       def self.change(note, &)

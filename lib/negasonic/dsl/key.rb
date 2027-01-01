@@ -3,20 +3,30 @@
 module Negasonic
   module DSL
     # The notes of a scale in every octave, so that up and down can move a note along it. The notes that `scale` makes
-    # have it with them. Any others need it by name: [:a3, :e4].up(1, scale: scale(:a3, :minor))
+    # have it with them. Any others need it by name: [:a3, :e4].up(1, scale: [:a, :minor])
     class Key
-      MISSING = "up and down need notes from a scale, such as scale(:a3, :major), or its name: up(1, scale: notes)"
-      private_constant :MISSING
+      MISSING = "up and down need to know the scale, such as up(1, scale: [:c, :major]). " \
+                "The notes of scale(:c4, :major) know it"
+      NO_SCALE = "scale must be the name of one, such as scale: [:c, :major], or a list of its notes"
+      private_constant :MISSING, :NO_SCALE
 
-      # What a song gives as `scale:`, if it does.
+      # What a song gives as `scale:`, if it does: [:c, :major], or a list of notes.
       def self.from(notes)
         return notes if notes.nil? || notes.is_a?(Key)
 
-        pitches = notes.is_a?(Array) ? Code::WrittenNote.plain(notes).map { |note| pitch(note) } : []
-        return new(pitches) if pitches.any? && pitches.all?
-
-        raise SongError, "scale must be a list of notes, such as scale: scale(:a3, :major)"
+        pitches = pitches_of(Code::WrittenNote.plain(notes))
+        pitches&.any? && pitches.all? ? new(pitches) : raise(SongError, NO_SCALE)
       end
+
+      def self.pitches_of(notes)
+        case notes
+        in [first, Symbol => name] if NotesGeneration::Scale::SCALE.key?(name)
+          pitch(first) && NotesGeneration.scale(pitch(first), name).to_a
+        in Array then notes.map { |note| pitch(note) }
+        else nil
+        end
+      end
+      private_class_method :pitches_of
 
       # The number of a note, or nil for what has no pitch, such as a rest or a drum.
       def self.pitch(note)

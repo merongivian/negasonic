@@ -11,7 +11,7 @@ module Negasonic
       # Works out the changes of each play now, so that their mistakes show before the song plays.
       def finish
         check_finished
-        plays.each(&:check_finished)
+        chains.each(&:check_finished)
         cycles.each(&:calls)
       end
 
@@ -25,19 +25,19 @@ module Negasonic
       def unfinished = @unfinished ||= []
 
       # What can still change, because a song can give a play a name.
-      def plays = @plays ||= []
+      def chains = @chains ||= []
 
       # The `line` of a play is the last one of `lines`, until something changes it.
       def chain_after(line, lines, block)
         place = lines.size - 1
         changes = []
-        start_changing(line, lines, place, changes) if @scope.rhythms.any?
+        start_changing(line, lines, place, changes) if @scope.changes.any?
         chain = Chain.new do |change|
           start_changing(line, lines, place, changes)
           changes << change
           chain
         end
-        plays << chain
+        chains << chain
         block ? in_block(chain, block) : chain
       end
 
@@ -54,14 +54,16 @@ module Negasonic
       # New ones for each thing that needs them.
       def dice = Dice.new(@scope&.frozen)
 
-      # The notes of a play with changes, or with a rhythm around it. Each run has the same random numbers, and what was
+      # The notes of a play with changes, or with some around it. Each run has the same random numbers, and what was
       # around it.
       def changing(line, changes)
         notes = Share.each_of(line, self)
         scope = @scope
         seed = rand(2**64)
         Changed.new(notes) do |turn, &version|
-          scoped(**scope.to_h) { seeded(seed) { in_turn(turn, version) { in_rhythms(made_by(changes, notes)) } } }
+          scoped(**scope.to_h) do
+            seeded(seed) { in_turn(turn, version) { made_by([*changes, *scope.changes], notes) } }
+          end
         end
       end
 
@@ -74,7 +76,6 @@ module Negasonic
       end
 
       def made_by(changes, notes) = changes.reduce(notes) { |list, change| change.apply(list) }
-      def in_rhythms(notes) = @scope.rhythms.reduce(notes) { |list, (hits, of)| Rhythm.place(list, hits, of) }
 
       # The next one after a dot can still have the block: every(cycle: 4).sometimes { play :c4 }
       # The notes in it remember the song's call, so that the editor can light it up with them.

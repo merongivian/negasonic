@@ -129,6 +129,9 @@ module Negasonic
 
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
 
+      # Several in a row, as a list. See Repeat.
+      def repeat(...) = [self].repeat(...)
+
       # The same share, with each of its notes changed. A list or a pattern can have many.
       def change(&) = Share.new(change_in(note, &), size)
 

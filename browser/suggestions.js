@@ -6,7 +6,7 @@ const METHOD = /(?<object>[)\]]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 const CHANGES = ["every", "sometimes", "maybe", "peek", "steps"], AFTER_CHANGE = new RegExp(`\\b(?:${CHANGES.join("|")})(?:\\([^()]*\\))?\\s*\\.(?<start>[a-z_]*)$`);
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
-const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down"]; // for which nothing else is suggested
+const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat"]; // for which nothing else is suggested
 const CALLS = ["with_synth", "with_fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 

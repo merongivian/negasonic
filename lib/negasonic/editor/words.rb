@@ -49,6 +49,7 @@ module Negasonic
         shuffle: "in a random order: shuffle(seed: 30) keeps it",
         up: "higher in its scale: up(2)",
         down: "lower in its scale: down(2)",
+        repeat: "each one several times: repeat(2)",
         rotate: "starts from the second",
         take: "the first ones: take(3)",
         drop: "without the first ones: drop(3)",

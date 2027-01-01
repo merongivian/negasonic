@@ -45,6 +45,9 @@ module Negasonic
       def up(...) = [self].up(...).first
       def down(...) = [self].down(...).first
 
+      # Several in a row, as a list. See DSL::Repeat.
+      def repeat(...) = [self].repeat(...)
+
       # Ruby asks for this when the other number comes first: 12 + note
       def coerce(number) = [WrittenNote.new(number, code, key && (key + (number - __getobj__))), __getobj__]
 

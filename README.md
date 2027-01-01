@@ -195,6 +195,8 @@ Each one lights up in yellow while the notes that it changes play.
 | `notes.shuffle` | Another order, at random. It stays until the song reloads |
 | `notes.take(2)`, `notes.drop(2)` | Only the first two, or all but those |
 | `notes * 2` | Plays all of them twice |
+| `notes.repeat(2)` | Plays each one twice in a row |
+| `notes.repeat(3) { it.up(1) }` | Each repeat is a place higher than the one before it, so each note is a small run |
 | `notes + 12` | Plays them an octave higher, because each step is a semitone. `notes - 12` is an octave lower |
 | `notes.up(2)` | Plays them two places higher in their scale, so they stay in tune. `notes.down(2)` is lower |
 | `notes.flat_map { [it, it + 12] }` | Plays each one, and then the same one an octave higher |

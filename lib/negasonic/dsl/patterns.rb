@@ -37,8 +37,11 @@ module Negasonic
       # Notes that play all together in some cycles, and are silent in the others. A block can also go around cycles
       # and synths. This one plays in the first of each 4 cycles: every(:e4, :g4, cycle: 4)
       # `at` says in which of them: at: 4, at: [1, 3] or at: 3..4
-      def every(*notes, cycle: nil, at: 1, &block)
-        whole(notes, block) { |lines| Every.new(lines, cycle, Code::WrittenNote.plain(at)) }
+      # In the block of a play it can count notes too: every(notes: 3, at: 2) { it + 12 }
+      def every(*lines, cycle: nil, notes: nil, at: 1, &block)
+        check_counts_notes(cycle) if notes
+        at = Code::WrittenNote.plain(at)
+        whole(lines, block) { |list| notes ? EveryNotes.new(list, notes, at, @played) : Every.new(list, cycle, at) }
       end
 
       # By chance: sometimes(:e4, :g4, chance: 0.3)
@@ -81,6 +84,16 @@ module Negasonic
         yield
       ensure
         srand(after)
+      end
+
+      def check_counts_notes(cycle)
+        if cycle
+          raise SongError, "every takes cycle or notes, not both. One can follow the other: " \
+                           "every(cycle: 4).every(notes: 3) { it + 12 }"
+        end
+        return if @changing
+
+        raise SongError, "every(notes: 3) goes in the block of a play: play(:c4, :e4) { every(notes: 3) { it + 12 } }"
       end
 
       # New ones for each thing that needs them.

@@ -20,6 +20,8 @@ module Negasonic
         (round * @at.size) + @at.count { |one| one <= number }
       end
 
+      alias played times
+
       def map = Every.new(yield(note), @cycle, @at)
     end
   end

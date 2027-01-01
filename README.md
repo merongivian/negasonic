@@ -177,6 +177,15 @@ what the line before it left. One can also follow another, and then both have to
 `steps(of: 3) { |notes| notes.reverse }` takes the next 3 notes in each cycle, and changes those. It can follow the
 others too: `steps(of: 3).every(cycle: 4) { |notes| notes.reverse }`.
 
+`every` can count notes instead of cycles. The count goes on in the next cycle, so the changes move through the melody:
+
+```ruby
+play :c4, :e4, :g4, :b4 do
+  every(notes: 3) { it + 12 }                              # one of each 3 notes: c4 and b4, then g4, then e4
+  every(cycle: 4, at: 4).every(notes: 3, at: 2) { it * 2 } # in the last of each 4 cycles, the 2nd of each 3 notes
+end
+```
+
 Each one lights up in yellow while the notes that it changes play.
 
 | In the block | What it does |

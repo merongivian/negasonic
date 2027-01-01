@@ -8,7 +8,8 @@ module Negasonic
       INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
       STEPS = { of: "how many of its notes play in each cycle, normally 4" }.freeze
       CHANCE = { chance: "how often each note plays, 0 to 1, normally 0.5" }.freeze
-      EVERY = { cycle: "4 plays in one of each 4 cycles", at: "in which ones: 4, [1, 3] or 3..4, normally 1" }.freeze
+      EVERY = { cycle: "4 plays in one of each 4 cycles", notes: "in the block of a play, 3 is one of each 3 notes",
+                at: "in which ones: 4, [1, 3] or 3..4, normally 1" }.freeze
       SOMETIMES = { chance: "how often it plays, 0 to 1, normally 0.5" }.freeze
       PEEK = { of: "how many parts to cut it into", at: "only these: 1, [1, 3] or 1..3",
                parts: "how many at once" }.freeze

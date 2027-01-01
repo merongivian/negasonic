@@ -27,7 +27,7 @@ module Negasonic
         seed = rand(2**64)
         Changed.new(notes) do |turn, &version|
           @version = version
-          @times = turn
+          @times = @played = turn
           scoped(**scope.to_h) { seeded(seed) { changed(notes, song_block) } }
         ensure
           @version = nil
@@ -98,27 +98,30 @@ module Negasonic
                    "such as every(cycle: 4) { it.reverse }", &)
       end
 
-      # The block has random numbers of its own, so that a sometimes doesn't depend on what the other patterns do. The
-      # notes that it gives remember the song's `call`, so that the editor can light it up with them.
+      # The block has random numbers of its own in each part, so that a sometimes doesn't depend on what the other
+      # patterns do. The notes that it gives remember the song's `call`, so that the editor can light it up with them.
       def change_with(pattern, call, song_block)
         own_dice = dice
         seed = rand(2**64)
+        part_seed = seed - 1
         rule = pattern.call(@changing)
         inside(rule, seed) do
           @changing = rule.change(@version.call(rule, own_dice)) do |part|
-            srand(seed)
+            srand(part_seed += 1)
             Share.called_by(call, changed(part, song_block))
           end
         end
       end
 
-      # `@times` is how often it has played, so that an alternate in an every still takes turns.
+      # `@times` is how often it has played, so that an alternate in an every still takes turns. `@played` is the same
+      # for the notes of any of its turns.
       def inside(pattern, seed, &)
-        outer = @times
-        @times = pattern.times(outer)
+        outer = [@times, @played]
+        @times = pattern.times(@times)
+        @played = pattern.played(@played)
         seeded(seed, &)
       ensure
-        @times = outer
+        @times, @played = outer
       end
 
       # Without a block, the next pattern after a dot can still have it.

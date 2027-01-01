@@ -36,6 +36,9 @@ module Negasonic
       # How many times what is in it has played before a turn.
       def times(turn) = turn.div(versions)
 
+      # The same, for what counts its notes: one of them plays in each turn.
+      def played(turn) = turn
+
       def map(&) = self.class.new(@choices.map(&))
 
       # The song's calls behind all its notes. steps can have the same ones many times.

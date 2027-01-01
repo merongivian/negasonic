@@ -16,7 +16,7 @@ module Negasonic
         @waiting = []
       end
 
-      [*OF_LISTS, *Change::BY_THE_SONG, :then, :synth].uniq.each do |name|
+      [*OF_LISTS, *Change::BY_THE_SONG, :then, :synth, :fx].uniq.each do |name|
         define_method(name) do |*arguments, **options, &block|
           add(Change.new(name, caller_locations, arguments, options, block))
         end

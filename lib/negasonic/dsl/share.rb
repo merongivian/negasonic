@@ -44,7 +44,7 @@ module Negasonic
         lists = shares.group_by { |share| start.div(part).tap { start += share.size } }.values
         return lists if lists.size == count && lists.all? { |list| sum(list) == part }
 
-        raise SongError, "These #{shares.size} notes can't be cut into #{count} equal parts, as of: #{count} asks"
+        raise DoesNotFit, "These #{shares.size} notes can't be cut into #{count} equal parts, as of: #{count} asks"
       end
 
       # A list cut for steps: the next `count` in each cycle, from every place where one can start.
@@ -117,11 +117,9 @@ module Negasonic
 
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
 
-      # The same with another synth. See OtherSynth.
-      def synth(...)
-        other = song.find_device(...)
-        change { |step| step.played_by(other) }
-      end
+      # The same with another synth, or through more effects. See Devices.
+      def synth(...) = change { |step| step.sounds? ? step.played_by(song.change_synth(step.synth, ...)) : step }
+      def fx(...) = change { |step| step.sounds? ? step.played_by(song.change_effects(step.synth, ...)) : step }
 
       # Whether any of its notes isn't a rest or a hold.
       def sounds? = [].tap { |found| change { |step| step.tap { found << step.sounds? } } }.any?

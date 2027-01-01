@@ -92,7 +92,7 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
-const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "synth", "peek"];
+const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "synth", "fx", "peek"];
 cases("one after the other, around lines", [
   ["every(cycle: 4).pe|", ["peek"]], ["every(cycle: 4).|", CHANGES], ["rhythm(\"x..x\").|", CHANGES], ["every(cycle: 4).rhythm(3, of: 8).ma|", ["maybe"]],
   ["sometimes.ev|", ["every"]], ["cycle do\n  every(cycle: 4)\n    .pe|", ["peek"]],
@@ -243,6 +243,12 @@ cases("the names of a value", [
   ["synth(:kicker, waveform: :sin |", []], ["fx :reverb, wet: |", []], ["fx :reverb, freeze: true|", []],
   ["cycle(humanize: |", ["true", "false"]], ["cycle(expand: 2, humanize: t|", ["true"]], ["cycle(expand: |", []],
   ["cycle(punchcard: |", ["true", "false"]],
+]);
+
+cases("effects for the notes of a play", [
+  ["play(:c4).f|", ["fx", "first"]], ["play(:c4).every(cycle: 4).f|", ["fx", "first"]], ["every(cycle: 4).f|", ["fx"]], ["play(:c4).fx(:rev|", ["reverb"]],
+  ["play(:c4).fx(:reverb, we|", ["wet"]], ["play(:c4) { every(cycle: 4).fx(:reverb, we|", ["wet"]], ["play(:c4).maybe { it.fx(:reverb, we|", ["wet"]],
+  ["synth(:drums) { play(:kick).fx(:reverb)\nplay :kic|", ["kick"]],
 ]);
 
 cases("another synth for the notes of a play", [

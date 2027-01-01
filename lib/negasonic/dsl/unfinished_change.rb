@@ -31,6 +31,7 @@ module Negasonic
       def down(...) = change_plays(:down, ...)
       def repeat(...) = change_plays(:repeat, ...)
       def synth(...) = change_plays(:synth, ...)
+      def fx(...) = change_plays(:fx, ...)
 
       def finish(song_block)
         @missing = false

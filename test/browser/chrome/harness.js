@@ -14,6 +14,7 @@ addEventListener("unhandledrejection",e=>post("/error",String(e.reason?.stack||e
   log.mistake=await play(kick+"playy 60"); mark("mistake"); await wait(3000); const e=performance.now()+300; while(performance.now()<e); await wait(1000);
   log.syntax=await play(kick+"//play :e2"); log.markedLine=document.querySelector(".mistake")?.parentNode.querySelector(".CodeMirror-linenumber")?.textContent;
   log.live=await play(kick+"fx(:reverb, wet: 200) { synth(:fm) { play :c4 } }"); mark("live"); await wait(3500);
+  log.manyDots=await play("play(:c4, :e4)"+".every(cycle: 2).plus(0)".repeat(100)); await wait(1000); // one level deeper for each, which Ruby has little room for here
   log.control=await play(kick+"fx(:reverb, wet: 20) { synth(:fm) { play :c4 } }"); mark("control"); await wait(2500);
   const fx="amplifier compressor dc_blocker delay distortion echo eq filter filter_pro flanger lfo pitch_shifter reverb vibrato vocal_filter wave_shaper".split(" "), sy="analog_generator fm fmx generator kicker spectra_voice".split(" ");
   log.everything=await play(fx.map((f,i)=>`fx(:${f}) { synth(:${sy[i%6]}, volume: 20) { play ${sy[i%6]==="kicker"?40:60} } }`).join("\n")); mark("everything"); await wait(3000); log.everythingAfter=state();

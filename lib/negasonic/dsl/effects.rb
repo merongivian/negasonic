@@ -6,17 +6,23 @@ module Negasonic
     module Effects
       # Sends the sound of everything in the block through an effect: fx(:reverb, wet: 80) { play :c4 }
       # Or through several, with the outer ones first: fx(:reverb, echo: { wet: 80 }) { play :c4 }
+      # After a play it's for its notes: play(:c4).fx(:reverb). See Devices.
       def fx(*names, **settings, &block)
-        raise SongError, "fx needs a block, like fx(:reverb) { play :c4 }" unless block
+        return around_plays(:fx, caller_locations, names, **settings) unless block
 
-        effects = effects_in(names)
-        one = effects.one? && settings.values.grep(Hash).empty?
-        scoped(effect: add_effects(one ? [more_settings(effects.first, settings)] : effects + settings.to_a), &block)
+        scoped(effect: add_effects(effects_from(names, settings)), &block)
       end
 
       private
 
       def turned_on(names) = names.to_h { |name| [name, true] }
+
+      # What `fx` takes, as each effect with its settings.
+      def effects_from(names, settings)
+        effects = effects_in(names)
+        one = effects.one? && settings.values.grep(Hash).empty?
+        one ? [more_settings(effects.first, settings)] : effects + settings.to_a
+      end
 
       # Each effect with its settings: [:eq, { echo: { wet: 80 } }] is [[:eq, {}], [:echo, { wet: 80 }]].
       # A setting's name belongs to the effect before it: [:reverb, :freeze] is [[:reverb, { freeze: true }]].

@@ -71,6 +71,11 @@ module Negasonic
                         .map { |step| message(step, number, start, length) }
       end
 
+      # What its notes in cycle `number` sound with.
+      def devices(number)
+        steps_in(number).select { |step| step.sounds? && step.plays?(@dice, step.turn) }.map(&:synth).uniq
+      end
+
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
         [*steps_in(number).select(&:sounds?).map { |step| box(step, step.plays?(@dice, step.turn)) },

@@ -9,7 +9,8 @@ class WordsTest < Minitest::Test
   WORDS = Negasonic::Editor::Words.new.to_h
 
   # What a song can call, but only the engine uses.
-  INTERNAL = %i[apply calls cards change_plays cycle_length cycles devices find_device finish punchcards].freeze
+  INTERNAL = %i[apply calls cards change_effects change_plays change_synth cycle_length cycles devices_at finish
+                punchcards].freeze
   SHORT = %i[alt].freeze # they work, but only the long names are suggested
 
   def options(list, name) = WORDS[list][name].to_h { |option| [option[:name], option[:about]] }

@@ -5,6 +5,8 @@ module Negasonic
     # The sliders of a song, which the page draws: play steps(:c4, :e4, of: slider(2)). It reads them from Ruby's syntax
     # tree, because that has where each one is, and what its number is for.
     class Sliders
+      include Nodes
+
       NUMBERS = %i[INTEGER FLOAT].freeze
 
       def initialize(tree, places)
@@ -13,34 +15,34 @@ module Negasonic
       end
 
       # `at` is where the word starts, and `number` where its number is.
-      def to_a = found_in(@tree, SliderLimits.new)
+      def to_a = unfold([@tree, SliderLimits.new]) { |node, around| found_in(node, around) }
 
       private
 
+      # The sliders that a node is, and the nodes inside it, each with what is around it.
       def found_in(node, around)
-        case node.type
-        when :FCALL, :CALL, :OPCALL then slider?(node) ? sliders(node, around) : in_call(node, around)
-        when :HASH then in_options(node, around)
-        when :ITER then in_block(node, around)
-        else in_all(nodes_in(node), around)
-        end
-      end
+        return [sliders(node, around), []] if slider?(node)
 
-      def in_all(nodes, around) = nodes.flat_map { |node| found_in(node, around) }
+        inside = case node.type
+                 when :FCALL, :CALL, :OPCALL then in_call(node, around)
+                 when :HASH then in_options(node, around)
+                 when :ITER then in_block(node, around)
+                 else nodes_in(node).product([around])
+                 end
+        [[], inside]
+      end
 
       def in_call(node, around)
         *receiver, arguments = node.children
         names = arguments ? names_in(arguments) : []
         call = SliderLimits.new(synth: around.synth, call: name_of(node), names: names)
-        [*in_all(nodes(receiver), around), *in_all(nodes([arguments]), call)]
+        [*nodes(receiver).product([around]), *nodes([arguments]).product([call])]
       end
 
       def in_options(node, around)
         options = nodes_in(node).flat_map { |list| options_in(list) }.to_h
         numbers = options.transform_values { |value| number_in(value) }
-        options.flat_map do |name, value|
-          found_in(value, around.with(options: [*around.options, name], numbers: numbers))
-        end
+        options.map { |name, value| [value, around.with(options: [*around.options, name], numbers: numbers)] }
       end
 
       # The names and values of a list such as `cycle: 4, at: 2`.
@@ -50,7 +52,7 @@ module Negasonic
       def in_block(node, around)
         call, block = node.children
         synth = name_of(call) == :synth ? names_in(nodes_in(call).last).first : around.synth
-        [*found_in(call, around), *found_in(block, SliderLimits.new(synth: synth))]
+        [[call, around], [block, SliderLimits.new(synth: synth)]]
       end
 
       def sliders(node, around)
@@ -92,10 +94,6 @@ module Negasonic
       def names_in(list)
         nodes_in(list).select { |node| node.type == :SYM }.map { |node| node.children.first }
       end
-
-      def name_of(node) = node.children.grep(Symbol).first
-
-      def nodes_in(node) = nodes(node.children)
 
       def nodes(children) = children.grep(RubyVM::AbstractSyntaxTree::Node)
     end

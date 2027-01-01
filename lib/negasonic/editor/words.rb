@@ -25,7 +25,7 @@ module Negasonic
         rand: "a random number: rand(60..72)",
         slider: "a slider for a number: slider(2) or slider(2, 1..16)",
         synth: "plays the notes inside it, or of a play before it",
-        fx: "an effect on the sound inside it",
+        fx: "an effect on the sound inside it, or of a play before it",
         peek: "plays the next part in each cycle: peek(of: 4)",
         bpm: "the tempo, 20 to 400",
         scale: "the notes of a scale",

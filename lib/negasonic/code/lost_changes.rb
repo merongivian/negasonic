@@ -6,13 +6,16 @@ module Negasonic
     # play(:c4).plus(12) { it.reverse }. Only its syntax tree has them, because they never run, or nothing gets what
     # they give back.
     class LostChanges
-      NO_BLOCK = %i[plus minus up down reverse rotate shuffle sample first last take drop compact flatten synth].freeze
+      include Nodes
+
+      NO_BLOCK = %i[plus minus up down reverse rotate shuffle sample first last take drop compact flatten synth
+                    fx].freeze
       CHOICES = %i[alternate alt choose stack maybe].freeze
       TAKE_CHANGES = [*DSL::Change::BY_THE_SONG, :then, :play].freeze
       # These give back a new list, and leave the one that they get as it was.
       NEW_LISTS = [*NO_BLOCK, *TAKE_CHANGES, :repeat, :map, :select, :reject, :*, :+, :-].freeze
       # These can also go around plays.
-      AROUND = %i[plus minus up down repeat synth].freeze
+      AROUND = %i[plus minus up down repeat synth fx].freeze
       PLAYS = %i[play cycle synth].freeze
       VALUES = %i[INTEGER FLOAT SYM STR].freeze
       ONLY_LAST = "Only the last line of this block counts. Put them in one, such as it.reverse.plus(12)"
@@ -27,12 +30,14 @@ module Negasonic
       end
 
       # `in_play` is whether it's in a block of a play.
-      def check(node = @tree, in_play: false)
-        if node.type == :ITER
-          check_block(*node.children, in_play)
-          in_play ||= call_of?(start_of(node), [:play])
+      def check
+        unfold([@tree, false]) do |node, in_play|
+          if node.type == :ITER
+            check_block(*node.children, in_play)
+            in_play ||= call_of?(start_of(node), [:play])
+          end
+          [[], nodes_in(node).map { |inside| [inside, in_play] }]
         end
-        nodes_in(node).each { |inside| check(inside, in_play: in_play) }
       end
 
       private
@@ -50,9 +55,7 @@ module Negasonic
         mistake(@places.name_line(call), play_in?(block) ? DSL::Changes::PLAY_INSIDE : "#{name} #{USE_THEN}")
       end
 
-      def play_in?(node)
-        call_of?(node, PLAYS) || nodes_in(node).any? { |inside| play_in?(inside) }
-      end
+      def play_in?(node) = all_nodes(node).any? { |inside| call_of?(inside, PLAYS) }
 
       # As in every(cycle: 2).plus(12) { play :c4 }
       def around_plays?(call)
@@ -97,17 +100,13 @@ module Negasonic
 
       def notes?(node, notes) = node.type == :DVAR && node.children.first == notes
 
-      def uses?(node, notes) = notes?(node, notes) || nodes_in(node).any? { |inside| uses?(inside, notes) }
+      def uses?(node, notes) = all_nodes(node).any? { |inside| notes?(inside, notes) }
 
       def value?(node)
         VALUES.include?(node&.type) || (node&.type == :LIST && nodes_in(node).all? { |one| value?(one) })
       end
 
       def mistake(line, message) = raise(SongError, message, ["song:#{line}:in 'block'"])
-
-      def name_of(node) = node.children.grep(Symbol).first
-
-      def nodes_in(node) = node.children.grep(RubyVM::AbstractSyntaxTree::Node)
     end
   end
 end

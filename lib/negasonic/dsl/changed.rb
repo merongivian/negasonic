@@ -7,6 +7,8 @@ module Negasonic
     class Changed < Alternate
       # How many examples it makes, at random, besides those that show each version of each pattern.
       EXAMPLES = 6
+      # It stops making them after asking so many times which version of a pattern to use. That's a big song.
+      ENOUGH = 300
       # Several bars ask for the same turns, and steps for the same one many times.
       REMEMBERED = 8
 
@@ -45,21 +47,36 @@ module Negasonic
         @notes
       end
 
-      # In the first one, all the patterns change the notes.
+      # In the first one, all the patterns change the notes. Without any condition, all the changes have to fit.
       def examples
-        most = 1
-        made = []
-        while made.size < most
-          number = made.size
-          made << @change.call(number) do |pattern, _|
-            most = [most, pattern.versions].max
-            number % pattern.versions
-          end
+        @asked = 0
+        @change.call(0, strict: true) { |pattern, _| pattern.versions - 1 }
+        made = each_version
+        EXAMPLES.times do |seed|
+          random = Random.new(seed)
+          made << example(0) { |versions| random.rand(versions) } if @asked < ENOUGH
         end
-        made + Array.new(EXAMPLES) { |seed| example(Random.new(seed)) }
+        made
       end
 
-      def example(random) = @change.call(0) { |pattern, _| random.rand(pattern.versions) }
+      def each_version
+        most = 1
+        made = []
+        while made.size < most && (made.size < 2 || @asked < ENOUGH)
+          made << example(made.size) do |versions|
+            most = [most, versions].max
+            made.size % versions
+          end
+        end
+        made
+      end
+
+      def example(turn)
+        @change.call(turn) do |pattern, _|
+          @asked += 1
+          yield(pattern.versions)
+        end
+      end
     end
   end
 end

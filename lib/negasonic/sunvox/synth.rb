@@ -44,7 +44,7 @@ module Negasonic
       private
 
       def in_range(number, written)
-        SUNVOX_NOTES.cover?(number) ? number : raise(SongError, "#{written} is out of range for #{name}")
+        SUNVOX_NOTES.cover?(number) ? number : raise(DoesNotFit, "#{written} is out of range for #{name}")
       end
 
       def number_for(note)

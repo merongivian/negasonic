@@ -73,12 +73,13 @@ module Negasonic
       def dice = Dice.new(@scope&.frozen)
 
       # The notes of a play with changes, or with some around it. Each run has the same random numbers, and what was
-      # around it.
+      # around it. `strict` is for when all the changes have to fit.
       def changing(line, changes, scope)
         notes = Share.each_of(line, self)
         seed = rand(2**64)
-        Changed.new(notes) do |turn, &version|
+        Changed.new(notes) do |turn, strict: false, &version|
           scoped(**scope.to_h) do
+            @strict = strict
             seeded(seed) { in_turn(turn, version) { made_by([*changes, *scope.changes], notes) } }
           end
         end
@@ -92,7 +93,7 @@ module Negasonic
         @version = nil
       end
 
-      def made_by(changes, notes) = changes.reduce(notes) { |list, change| change.apply(list) }
+      def made_by(changes, notes) = changes.reduce(notes) { |list, change| fit(change, list, notes) }
 
       # Without notes and a block, the block can still come after another dot.
       def waiting?(notes, song_block) = notes.empty? && !song_block && !@change && check_not_changing.nil?

@@ -25,6 +25,18 @@ module Negasonic
 
       private
 
+      # Does a change of a play, or leaves the notes as they are if it can't take what the changes before it made of
+      # them in this turn. If it can't take the `first` ones either, it's a mistake. In the block of a change it always
+      # is, and then that whole change is the one that stays out.
+      def fit(change, notes, first)
+        change.apply(notes)
+      rescue DoesNotFit
+        raise if @strict || notes.equal?(first)
+
+        change.apply(first)
+        notes
+      end
+
       # A change with a condition, or a rhythm. Its block has random numbers of its own in each part, so that a
       # sometimes doesn't depend on what the other changes do.
       def change((notes, *wrong), song_block)
@@ -33,7 +45,7 @@ module Negasonic
         own_dice = @change.dice || dice
         seed = rand(2**64) - 1
         rule = yield(notes)
-        inside(rule, seed + 1) do
+        inside(rule) do
           rule.change(@version.call(rule, own_dice)) do |part|
             srand(seed += 1)
             changed(part, song_block)
@@ -59,6 +71,7 @@ module Negasonic
       def changed(notes, song_block)
         outer = [@change, @lines]
         @change = @lines = nil
+        @reached << outer.first.call
         Share.called_by(outer.first.call, song_block ? SongBlock.new(block_of_lines(song_block)).change(notes) : notes)
       ensure
         @change, @lines = outer
@@ -70,7 +83,8 @@ module Negasonic
         return song_block unless song_block.arity.zero?
 
         proc do |notes|
-          @lines = Chain.new { |change| (notes = change.apply(notes)) && @lines }
+          first = notes
+          @lines = Chain.new { |change| (notes = fit(change, notes, first)) && @lines }
           song_block.call
           @lines.check_finished
           notes
@@ -84,13 +98,14 @@ module Negasonic
 
       # `@times` is how often it has played, so that an alternate in an every still takes turns. `@played` is the same
       # for the notes of any of its turns.
-      def inside(pattern, seed, &)
-        outer = [@times, @played]
+      def inside(pattern, &)
+        outer = [@times, @played, @strict]
+        @strict = true
         @times = pattern.times(@times)
         @played = pattern.played(@played)
-        seeded(seed, &)
+        with_own_random(&)
       ensure
-        @times, @played = outer
+        @times, @played, @strict = outer
       end
 
       # An alternate, choose or stack in the block of a change. It takes the notes as the song changed them, and gives

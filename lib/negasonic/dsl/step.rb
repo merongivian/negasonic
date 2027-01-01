@@ -45,9 +45,9 @@ module Negasonic
         with(note: synth.transpose(note, Key.move(scale, pitch, places) - pitch), key: scale)
       end
 
-      # The same note with another synth. Drums have no pitch, so they only change to drums with other settings.
+      # The same note with another device. Drums have no pitch, so they only change to drums with other settings.
       def played_by(other)
-        return with(synth: other) if !sounds? || other.name == synth.name
+        return with(synth: other) if other.name == synth.name
 
         with(synth: other, note: other.sunvox_note(pitch_for(other)))
       end

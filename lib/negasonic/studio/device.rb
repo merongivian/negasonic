@@ -31,6 +31,12 @@ module Negasonic
       def pitch(sunvox_note) = @unit.pitch(sunvox_note)
       def note_name(sunvox_note) = @unit.note_name(sunvox_note)
 
+      # Its kind and its values, to compare it with others quickly.
+      def sound = @sound ||= [name, *values.values].join(" ")
+
+      # The effects it is inside, with the outer ones first.
+      def around = inside ? [*inside.around, inside] : []
+
       # The same synth, with some settings changed.
       def with(settings) = dup.tap { |copy| copy.change(settings) }
 
@@ -45,6 +51,7 @@ module Negasonic
       attr_writer :inside
 
       def change(settings)
+        @sound = nil
         @values = @values.dup
         settings.each do |name, value|
           control = @unit.controls.fetch(name)

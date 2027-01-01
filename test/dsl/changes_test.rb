@@ -201,6 +201,14 @@ class ChangesTest < Minitest::Test
     assert_equal [[[".sometimes(chance: 1)", "{", "}"].sort] * 4], lit("sometimes(chance: 1) { it.reverse }", 1)
   end
 
+  def test_a_list_of_places_lights_up_too
+    song = "play(60, 62) do\nevery(cycle: 3, at: [1, 3]).peek(at: [2], of: 2).plus(1)\nend"
+    pieces = pieces_in(song.lines, run!(song)[:places])
+
+    assert_includes pieces, "every(cycle: 3, at: [1, 3])"
+    assert_includes pieces, ".peek(at: [2], of: 2)"
+  end
+
   def test_changes_that_follow_each_other_light_up_too
     around = [".every(cycle: 2)", ".sometimes(chance: 1)"]
     changed = [*around, ".peek(at: 2, of: 2)", "{", "}"].sort
@@ -391,6 +399,15 @@ class ChangesTest < Minitest::Test
   def test_plus_on_a_list_and_on_one_note
     assert_equal notes("play scale(:c4, :major) + 2"), notes("play scale(:c4, :major).plus(2)")
     assert_equal notes("play 61, 63"), notes("play [60, 62].map { it.plus(1) }")
+  end
+
+  def test_stack_as_a_line
+    assert_equal notes("play(60, 62).stack { it + 12 }.reverse.plus(1)"),
+                 notes("play 60, 62 do\nstack { it + 12 }\nevery(cycle: 1) { it.reverse }\nplus 1\nend")
+    assert_equal notes("play(60, 62).every(cycle: 2).stack { it + 12 }", cycles: 2),
+                 notes("play(60, 62) { every(cycle: 2) { stack { plus 12 } } }", cycles: 2)
+    assert_equal "stack needs the notes to put on top, such as .stack { it + 12 }",
+                 error_from("play(60, 62) { stack }")[:error]
   end
 
   def test_stack_puts_notes_on_top

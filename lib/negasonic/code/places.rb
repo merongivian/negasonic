@@ -87,10 +87,15 @@ module Negasonic
 
       private
 
-      # alternate(60, 64) and maybe(60) are like lists too.
+      # alternate(60, 64) and maybe(60) are like lists too. every(cycle: 4, at: [2, 3]) has no notes, only options.
       def takes_notes?(node)
         name = node.children.first
-        node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "("
+        node.type == :FCALL && TAKE_NOTES.include?(name) && character(node, name.size) == "(" && !only_options?(node)
+      end
+
+      def only_options?(call)
+        first, = call.children.last&.children
+        first&.type == :HASH
       end
 
       def rest(line, column) = @lines[line - 1].byteslice(column..)
@@ -109,7 +114,8 @@ module Negasonic
 
       # Ruby counts columns in bytes, and the editor in UTF-16.
       def position(line, column)
-        [line - 1, @lines[line - 1].byteslice(0, column).encode("UTF-16LE").bytesize / 2]
+        text = @lines[line - 1]
+        [line - 1, text.ascii_only? ? column : text.byteslice(0, column).encode("UTF-16LE").bytesize / 2]
       end
     end
   end

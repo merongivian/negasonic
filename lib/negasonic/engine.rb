@@ -15,6 +15,7 @@ module Negasonic
 
     def initialize
       @rack = Studio::Rack.new
+      @number = 0
     end
 
     # Starts a song, or changes to it in the same place of the bar. If the code is wrong, nothing changes.
@@ -39,6 +40,7 @@ module Negasonic
 
     def stop(now)
       @song = nil
+      @number = 0
       [{ do: "stop" }, *@rack.clear(now)]
     end
 
@@ -50,9 +52,8 @@ module Negasonic
       ranges = reader.text.ranges(song.calls)
       places = find_places(ranges)
       cards = song.cards(ranges)
-      messages = switch_to(song, yield)
-      { messages: messages, startsAt: @from, places: places, silent: song.cycles.empty?,
-        punchcard: punchcard(cards), sliders: reader.text.sliders }
+      { messages: switch_to(song, song.devices_at(@number), yield), startsAt: @from, places: places,
+        silent: song.cycles.empty?, punchcard: punchcard(cards), sliders: reader.text.sliders }
     end
 
     # What the page needs to draw them. `start` is when the first bar began, in seconds.
@@ -73,24 +74,23 @@ module Negasonic
       places
     end
 
-    def switch_to(song, now) = @song ? change_to(song, now) : start(song, now)
+    def switch_to(song, devices, now)
+      return change_to(song, devices, now) if @song
 
-    def start(song, now)
       @song = song
-      @number = 0
       @next_start = @from = now + FIRST_NOTE_DELAY
-      @rack.load(song.devices, @from)
+      @rack.load(devices, @from)
     end
 
     # Forgets the old song's notes that didn't start yet, and plays the new song from there. Until then the old one
     # goes on. It couldn't send its notes while the new one was read.
-    def change_to(song, now)
+    def change_to(song, devices, now)
       last_notes = tick(now)
       @from = now + CHANGE_DELAY
       go_back_to_cycle_at(@from)
       @next_start = @from - ((@from - @next_start) / @song.cycle_length * song.cycle_length)
       @song = song
-      [*last_notes, { do: "change", at: @from }, *@rack.load(song.devices, @from), *tick(now)]
+      [*last_notes, { do: "change", at: @from }, *@rack.load(devices, @from), *tick(now)]
     end
 
     # When the bars that the engine counts began.
@@ -115,7 +115,7 @@ module Negasonic
 
     def next_cycle
       messages = [*starts, *@song.cycles.flat_map { |cycle| notes(cycle) }].select { |message| message[:at] >= @from }
-      messages = [*@rack.added, *messages, *bars]
+      messages = [*@rack.changes(@next_start), *messages, *bars]
       @number += 1
       @next_start += @song.cycle_length
       messages
@@ -123,15 +123,15 @@ module Negasonic
 
     # Tells the editor which long cycles start over.
     def starts
-      starting = @song.cycles.select(&:call).group_by { |cycle| cycle.start_in(@number) }.except(nil)
-      starting.map do |start, cycles|
+      @song.cycles.select(&:call).group_by { |cycle| cycle.start_in(@number) }.except(nil).map do |start, cycles|
         { do: "start", at: @next_start + (start * @song.cycle_length), written: written(cycles.map(&:call)) }
       end
     end
 
     def notes(cycle)
       cycle.messages(@number, @next_start, @song.cycle_length).map do |message|
-        { id: @rack.id_for(message[:synth]), **message.except(:synth, :calls), written: written(message[:calls]) }
+        { id: @rack.id_for(message[:synth], @next_start, message[:off]),
+          **message.except(:synth, :calls), written: written(message[:calls]) }
       end
     end
 

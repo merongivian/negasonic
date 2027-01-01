@@ -10,7 +10,7 @@ module Negasonic
       include Patterns
       include Plays
       include AroundPlays
-      include OtherSynth
+      include Devices
       include Effects
       include Changes
       include Slider
@@ -18,14 +18,14 @@ module Negasonic
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
 
-      # The synths and effects, with the outer ones first.
-      attr_reader :devices
-
       def initialize
         @tempo = 120
         @devices = []
         @cycles = []
         @synths = {}
+        @shared = {}
+        @changed = {}
+        @reached = Set.new
         @punchcards = []
         @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil, [], [])
         @scope = @scope.with(cycle: add_cycle)
@@ -38,7 +38,7 @@ module Negasonic
       end
 
       # Plays the notes in the block with a synth, in a cycle of their own: synth(:fm, volume: 80) { play :c4 }
-      # After a play it's for its notes: play(:c4).synth(:fm). See OtherSynth.
+      # After a play it's for its notes: play(:c4).synth(:fm). See Devices.
       # Its effects go from left to right: synth(:fm, fx: [:distortion, reverb: { wet: 80 }]) { play :c4 }
       def synth(name, *switches, volume: 100, fx: [], **settings, &block)
         unless block
@@ -79,7 +79,13 @@ module Negasonic
       def cycles = @cycles.reject(&:empty?)
       def punchcards = @punchcards.reject(&:empty?)
       def cards(ranges) = punchcards.map { |punchcard| punchcard.to_h(ranges) }
-      def calls = [*@cycles.filter_map(&:call), *punchcards.map(&:call), *cycles.flat_map(&:calls)].uniq
+
+      # First the same objects, which is fast, because a song with many changes has them thousands of times.
+      # Cycles reach the changes of their plays when they give theirs, also those that no note had in the end.
+      def calls
+        all = [*@cycles.filter_map(&:call), *punchcards.map(&:call), *cycles.flat_map(&:calls), *@reached]
+        all.uniq(&:object_id).uniq
+      end
 
       # In seconds.
       def cycle_length = BEATS_PER_CYCLE * 60.0 / @tempo
@@ -113,13 +119,6 @@ module Negasonic
           punchcard.add(cycle)
           @punchcards << punchcard
         end
-      end
-
-      # The device for the synth in use. A synth needs one for each effect that its notes go into. It also needs one
-      # for each attack and release, because in SunVox they change every note of a synth, even those that ring.
-      def device_for(envelope)
-        device = @scope.synth.with(envelope).into(@scope.effect)
-        @synths[[@scope.synth, device.values, @scope.effect]] ||= device.tap { @devices << device }
       end
     end
   end

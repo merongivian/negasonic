@@ -7,7 +7,7 @@ module Negasonic
     # What Ruby's lists do by themselves, such as reverse, only goes after the notes.
     module AroundPlays
       EXAMPLES = { plus: "plus(12)", minus: "minus(12)", up: "up(1)", down: "down(1)", repeat: "repeat(2)",
-                   synth: "synth(:fm)" }.freeze
+                   synth: "synth(:fm)", fx: "fx(:reverb)" }.freeze
       private_constant :EXAMPLES
 
       def plus(semitones, &) = around_plays(:plus, caller_locations, [semitones], &)

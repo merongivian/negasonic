@@ -213,8 +213,9 @@ play :c4, :e4, :g4, :b4 do
 end
 ```
 
-The lines start with `every`, `sometimes`, `maybe`, `peek`, `steps`, `rhythm`, `plus`, `minus`, `up`, `down` or `repeat`. For
-the others, which are from Ruby's lists, give the block the notes: `play(:c4, :e4) { it.reverse }`.
+The lines start with `every`, `sometimes`, `maybe`, `peek`, `steps`, `rhythm`, `plus`, `minus`, `up`, `down`,
+`repeat`, `stack`, `synth` or `fx`. For the others, which are from Ruby's lists, give the block the notes:
+`play(:c4, :e4) { it.reverse }`.
 
 Dots are good for steps that build on each other. `then` gives a block what the step before it left:
 
@@ -255,6 +256,10 @@ play(scale(:a3, :minor_pentatonic))
   .every(cycle: 4).rhythm(5, of: 8) { it.reverse }   # another one in the first of each 4 cycles, with its notes backwards
 ```
 
+`rhythm`, `steps` and `repeat` change how many notes there are, so a `peek(of: 3)` after them may not be able to cut them in
+3. In the cycles in which a change doesn't fit, such as that one or a `+ 12` that goes too high, it stays out and the
+others go on. If it never fits, it's an error.
+
 `every` can count notes instead of cycles. The count goes on in the next cycle, so the changes move through the melody:
 
 ```ruby
@@ -283,6 +288,19 @@ play(:c4, :e4, :g4, :b4)
 ```
 
 Notes can't change to `:drums`, or drums to another synth, because drums have sounds, such as `:kick`, and not notes.
+
+`fx` sends them through an effect, with the same settings as around plays. Several go from left to right:
+
+```ruby
+play(:c4, :e4, :g4, :b4)
+  .every(cycle: 4).fx(:reverb, wet: 80)               # all of them, in the first of each 4 cycles
+  .peek(at: 2, of: 2).fx(:distortion).fx(:echo)       # only the second half
+  .maybe(chance: 0.2) { it.fx(:flanger) }             # some of them
+```
+
+Up to 64 synths and effects can be loaded at the same time, because more could stop the sound in a slow computer. Those
+that weren't used for the longest time make room for new ones, and if there's still no room, a note takes the one most
+like its own. Plays that use the same effect with the same settings share it. Different settings count as another one.
 
 Each one lights up in yellow while the notes that it changes play.
 

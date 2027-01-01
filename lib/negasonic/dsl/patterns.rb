@@ -16,6 +16,7 @@ module Negasonic
       # Its notes at the same time: stack(:c4, :e4, :g4)
       # After a play: play(:c4, :e4).stack { it + 12 }
       def stack(*notes, &block)
+        return @lines.stack(&block) if line? && notes.empty?
         return stack_on(*notes, block) if @change
 
         pattern(notes, block) { |lines| Stack.new(lines) }
@@ -113,8 +114,14 @@ module Negasonic
 
       # Everything random in the block comes from the seed. What comes after it doesn't.
       def seeded(seed)
+        with_own_random do
+          srand(seed)
+          yield
+        end
+      end
+
+      def with_own_random
         after = rand(2**64)
-        srand(seed)
         yield
       ensure
         srand(after)

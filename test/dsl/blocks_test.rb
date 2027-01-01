@@ -156,6 +156,7 @@ class BlocksTest < Minitest::Test
   def test_needs_a_block
     assert_equal "synth needs plays in a block, such as synth(:fm) { play :c4 }, or notes before it, " \
                  "such as play(:c4).synth(:fm)", error_from("synth :fm")[:error]
-    assert_equal "fx needs a block, like fx(:reverb) { play :c4 }", error_from("fx :reverb")[:error]
+    assert_equal "fx needs plays in a block, such as fx(:reverb) { play :c4 }, or notes before it, " \
+                 "such as play(:c4).fx(:reverb)", error_from("fx :reverb")[:error]
   end
 end

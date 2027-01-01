@@ -22,6 +22,13 @@ module Negasonic
         map { |share| share.synth(...) }
       end
 
+      # More effects for them: play(:c4, :e4).every(cycle: 4) { it.fx(:reverb) }
+      def fx(...)
+        raise SongError, ListChanges.needs_play(:fx) unless Share.list?(self) && any?
+
+        map { |share| share.fx(...) }
+      end
+
       def self.change(notes, change)
         raise SongError, needs_play(change.name) unless Share.list?(notes) && notes.any?
 

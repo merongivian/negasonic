@@ -7,12 +7,18 @@ module Negasonic
     # Ruby tells which line and which call a `play` comes from, but not its column. Ruby's own syntax
     # tree has the columns, so this looks up one in the other.
     class SongText
+      include Nodes
+
       # A call made by the song, such as `cycle(every: 2)`. `id` is Ruby's number for it. For a `play`,
       # `argument` says which of its notes.
       Call = Data.define(:line, :name, :id, :argument)
 
       # A value in a list, such as the 60 in [60, 64]. `places` are its own, and those of the brackets around it.
       Listed = Data.define(:places)
+
+      # A call that comes after what is inside it.
+      Late = Data.define(:call)
+      private_constant :Late
 
       # They hold the parts of a song, and sound for as long as any note inside.
       BLOCKS = %i[synth fx cycle freeze].freeze
@@ -85,12 +91,7 @@ module Negasonic
         @lists.select { |list| @places.of(list).then { |from, to| (from <=> first) == -1 && (last <=> to) == -1 } }
       end
 
-      def lists_in(node)
-        inside = nodes_in(node).flat_map { |child| lists_in(child) }
-        @places.list?(node) ? [node, *inside] : inside
-      end
-
-      def nodes_in(node) = node.children.grep(RubyVM::AbstractSyntaxTree::Node)
+      def lists_in(node) = all_nodes(node).select { |one| @places.list?(one) }
 
       def ranges_of(calls, nodes)
         ids = calls.map(&:id).uniq.sort
@@ -109,23 +110,25 @@ module Negasonic
 
       # The block that each call takes, by the call's number.
       def blocks_in(node)
-        own = node.type == :ITER ? { node.children.first.node_id => node.children.last } : {}
-        nodes_in(node).reduce(own) { |blocks, child| blocks.merge(blocks_in(child)) }
+        with_blocks = all_nodes(node).select { |one| one.type == :ITER }
+        with_blocks.to_h { |one| [one.children.first.node_id, one.children.last] }
       end
 
       # The calls in the order in which Ruby numbers them: those with a receiver, like `notes.each`,
       # come after their block, and the others before it.
-      def calls_in(node)
-        call, block = node.type == :ITER ? node.children : [node, nil]
-        inside = [*call.children, block].grep(RubyVM::AbstractSyntaxTree::Node).flat_map { |child| calls_in(child) }
-        case call.type
-        when :CALL then [*inside, call]
-        when :FCALL, :VCALL then [call, *inside]
-        else inside
+      def calls_in(tree)
+        unfold(tree) do |node|
+          next [[node.call], []] if node.is_a?(Late)
+
+          call, block = node.type == :ITER ? node.children : [node, nil]
+          inside = [*nodes_in(call), *block]
+          case call.type
+          when :CALL then [[], [*inside, Late.new(call)]]
+          when :FCALL, :VCALL then [[call], inside]
+          else [[], inside]
+          end
         end
       end
-
-      def name_of(node) = node.children.grep(Symbol).first
 
       # The line of the name, because the receiver can start on an earlier one.
       def line_of(node) = node.type == :CALL ? @places.name_line(node) : node.first_lineno
@@ -140,16 +143,17 @@ module Negasonic
 
       # What a list holds is underlined piece by piece, so [60, 64].each is only .each
       def outside_lists(node)
+        return [@places.from_dot(node)] if after_dot?(node)
+
         lists = makes_notes?(node) ? [] : lists_in(node)
-        return [@places.from_dot(node)] if after_dot?(node, lists)
         return [@places.of(node)] if lists.empty?
 
         lists.all? { |list| @places.values_in(list).empty? } ? [@places.of(node)] : []
       end
 
       # The notes of a play, or a list, are underlined apart from what follows them.
-      def after_dot?(node, lists)
-        node.type == :CALL && (lists.any? || DSL::Change::BY_THE_SONG.include?(name_of(node)))
+      def after_dot?(node)
+        node.type == :CALL && (DSL::Change::BY_THE_SONG.include?(name_of(node)) || lists_in(node).any?)
       end
 
       # A call such as chord(note, name) makes notes of its own, so its lists aren't the notes.

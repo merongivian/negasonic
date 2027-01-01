@@ -3,12 +3,12 @@ import { TOKEN, synthAt } from "./blocks.js";
 
 const METHOD = /(?<object>[)\]}]|\b[a-z_]\w*|\b\d+)\.(?<start>[a-z_]*)$/;
 // Conditions that can follow each other: every(cycle: 4).peek(of: 3) { }. After a play, or after its notes in `it`, there can be more.
-const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTER_PLAY = [...CHANGES, "stack", "synth"];
+const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTER_PLAY = [...CHANGES, "stack", "synth", "fx"];
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
 const CALLS = ["synth", "fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
-const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "synth"];
+const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "synth", "fx"];
 const TAKES_EFFECTS = ["fx", "fx list", "fx settings"]; // the last two are synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `fx :reverb, wet: 50, ` is

@@ -321,6 +321,17 @@ up(1, scale: [:c, :major]) do
 end
 ```
 
+After an `every`, `sometimes`, `maybe`, `peek` or `steps`, the change only happens in its turn, and the plays always sound:
+
+```ruby
+every(cycle: 2).plus(12) do   # c5 e5 g5, and in the next cycle c4 e4 g4
+  play :c4, :e4
+  play :g4
+end
+```
+
+With `every(cycle: 2) { play :c4 }` it's the play that has its turn, so it's silent in the next cycle.
+
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.
 

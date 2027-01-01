@@ -15,21 +15,35 @@ module Negasonic
       def down(places, **, &) = around_plays(:down, caller_locations, [places], **, &)
       def repeat(times, &) = around_plays(:repeat, caller_locations, [times], &)
 
+      # Gives each play in the block the change, and what was before its dot, as if they came after the play:
+      # every(cycle: 2).plus(12) { play :c4 }
+      def change_plays(change, before = [], &block)
+        raise SongError, needs_plays(change.name) unless block
+
+        check_whole([], block)
+        steps = []
+        chain = Chain.new { |step| steps << step }
+        [*before, change].each { |one| chain.add(for_all_plays(one)) }
+        scoped(changes: [*steps, *@scope.changes], &block)
+      end
+
       private
 
       def around_plays(name, locations, arguments, **options, &block)
         return line_of_a_play(name, locations, arguments, options, block) if line?
+        raise SongError, "#{name} needs its notes before it, such as it.#{EXAMPLES[name]}" if @version
 
-        example = EXAMPLES[name]
-        raise SongError, "#{name} needs its notes before it, such as it.#{example}" if @version
-        unless block
-          raise SongError, "#{name} needs plays in a block, such as #{example} { play :c4 }, or notes before it, " \
-                           "such as play(:c4).#{example}"
-        end
-
-        check_whole([], block)
-        scoped(changes: [Change.new(name, locations, arguments, options, nil), *@scope.changes], &block)
+        change_plays(Change.new(name, locations, arguments, options, nil), &block)
       end
+
+      def needs_plays(name)
+        example = EXAMPLES[name]
+        "#{name} needs plays in a block, such as #{example} { play :c4 }, or notes before it, " \
+          "such as play(:c4).#{example}"
+      end
+
+      # A sometimes falls the same for all of them.
+      def for_all_plays(change) = change.name == :sometimes ? change.with_dice(dice) : change
 
       # Only repeat has a block there, which changes each copy of a note.
       def line_of_a_play(name, locations, arguments, options, block)

@@ -13,7 +13,7 @@ module Negasonic
                     ".every(cycle: 4) { it.reverse }"
       private_constant :NEEDS_BLOCK
 
-      attr_reader :name, :arguments, :options, :block
+      attr_reader :name, :arguments, :options, :block, :dice
 
       # `locations` are where the song wrote it.
       def initialize(name, locations, arguments, options, block)
@@ -28,8 +28,11 @@ module Negasonic
 
       # The same one, with another as its block, which in a maybe gets one note.
       def around(other)
-        Change.new(@name, @locations, @arguments, @options, proc { |notes| other.apply([*notes]) })
+        dup.tap { |copy| copy.block = proc { |notes| other.apply([*notes]) } }
       end
+
+      # The same one, with dice of its own, so that it falls the same for all the plays that it's around.
+      def with_dice(dice) = dup.tap { |copy| copy.dice = dice }
 
       def apply(notes)
         SongBlock.new(method(:changed)).change(notes)
@@ -41,7 +44,11 @@ module Negasonic
       # For the editor, to light it up with the notes that it changes.
       def call = @call ||= Code::SongText.calls(@name, @locations).first
 
-      def mistake = SongError.new(NEEDS_BLOCK).tap { |error| error.set_backtrace(backtrace) }
+      def mistake(message = NEEDS_BLOCK) = SongError.new(message).tap { |error| error.set_backtrace(backtrace) }
+
+      protected
+
+      attr_writer :block, :dice
 
       private
 

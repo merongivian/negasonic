@@ -26,24 +26,40 @@ module Negasonic
         @places = places
       end
 
-      def check(node = @tree)
-        check_block(*node.children) if node.type == :ITER
-        nodes_in(node).each { |inside| check(inside) }
+      # `in_play` is whether it's in a block of a play.
+      def check(node = @tree, in_play: false)
+        if node.type == :ITER
+          check_block(*node.children, in_play)
+          in_play ||= call_of?(start_of(node), [:play])
+        end
+        nodes_in(node).each { |inside| check(inside, in_play: in_play) }
       end
 
       private
 
-      def check_block(call, block)
+      def check_block(call, block, in_play)
         name = name_of(call)
-        if call.type == :CALL && NO_BLOCK.include?(name)
-          mistake(@places.name_line(call), play_in?(block) ? DSL::Changes::PLAY_INSIDE : "#{name} #{USE_THEN}")
-        end
-        check_lines(call, block) if TAKE_CHANGES.include?(name) || (call.type == :FCALL && AROUND.include?(name))
+        check_no_block(call, block) if call.type == :CALL && (in_play || !around_plays?(call))
+        check_lines(call, block) if TAKE_CHANGES.include?(name) || around_plays?(call)
+      end
+
+      def check_no_block(call, block)
+        name = name_of(call)
+        return unless NO_BLOCK.include?(name)
+
+        mistake(@places.name_line(call), play_in?(block) ? DSL::Changes::PLAY_INSIDE : "#{name} #{USE_THEN}")
       end
 
       def play_in?(node)
-        (node.type == :FCALL && PLAYS.include?(name_of(node))) || nodes_in(node).any? { |inside| play_in?(inside) }
+        call_of?(node, PLAYS) || nodes_in(node).any? { |inside| play_in?(inside) }
       end
+
+      # As in every(cycle: 2).plus(12) { play :c4 }
+      def around_plays?(call)
+        AROUND.include?(name_of(call)) && call_of?(start_of(call), [*AROUND, *DSL::Change::BY_THE_SONG])
+      end
+
+      def call_of?(node, names) = %i[FCALL VCALL].include?(node.type) && names.include?(name_of(node))
 
       def check_lines(call, block)
         names, arguments, body = block.children

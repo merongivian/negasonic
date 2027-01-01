@@ -92,7 +92,7 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["with_synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
-const CHANGES = ["steps", "rhythm", "maybe", "every", "sometimes", "peek"];
+const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "peek"];
 cases("one after the other, around lines", [
   ["every(cycle: 4).pe|", ["peek"]], ["every(cycle: 4).|", CHANGES], ["rhythm(\"x..x\").|", CHANGES], ["every(cycle: 4).rhythm(3, of: 8).ma|", ["maybe"]],
   ["sometimes.ev|", ["every"]], ["cycle do\n  every(cycle: 4)\n    .pe|", ["peek"]],
@@ -255,5 +255,5 @@ cases("changes in the block of a play, and after its name", [
   ["play :c4 do\n  every(cycle: 2).re|", ["reverse", "repeat"]], ["play(:c4).every(cycle: 2) do\n  peek(of: 2).pl|", ["plus"]],
   ["play :c4,\n  :e4 do\n  every(cycle: 2) { it.up(1) }\n  sometimes.ro|", ["rotate"]], ["play :c4 do\n  every cycle: 2 do\n    maybe.pl|", ["plus"]],
   ["low = play(:c4)\nlow.ev|", ["every"]], ["low = play(:c4)\nlow.pl|", ["plus"]],
-  ["play :c4\nevery(cycle: 2).re|", []], ["play(:c4) { it.reverse }\nevery(cycle: 2).re|", []], ["every(cycle: 2) { sometimes.pl|", []], ["low = [:c4]\nlow.ev|", []],
+  ["play :c4\nevery(cycle: 2).re|", ["repeat"]], ["play(:c4) { it.reverse }\nevery(cycle: 2).rot|", []], ["every(cycle: 2) { sometimes.pl|", ["plus"]], ["low = [:c4]\nlow.ev|", []],
 ]);

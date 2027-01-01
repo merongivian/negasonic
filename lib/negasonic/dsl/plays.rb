@@ -19,13 +19,26 @@ module Negasonic
 
       # A change or a pattern can still be waiting for its block.
       def check_finished
-        unfinished.shift.check_finished until unfinished.empty?
+        waiting.shift.check_finished until waiting.empty?
       end
 
-      def unfinished = @unfinished ||= []
+      def waiting = @waiting ||= []
 
       # What can still change, because a song can give a play a name.
       def chains = @chains ||= []
+
+      # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
+      def add(line)
+        check_outside
+        (@scope.lines || @scope.cycle.slots) << line
+      end
+
+      # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
+      def collect(change = nil, &)
+        lines = []
+        scoped(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
+        lines.freeze
+      end
 
       # The `line` of a play is the last one of `lines`, until something changes it.
       def chain_after(line, lines, block)
@@ -77,15 +90,17 @@ module Negasonic
 
       def made_by(changes, notes) = changes.reduce(notes) { |list, change| change.apply(list) }
 
+      # Without notes and a block, the block can still come after another dot.
+      def waiting?(notes, song_block) = notes.empty? && !song_block && !@change && check_not_changing.nil?
+
       # The next one after a dot can still have the block: every(cycle: 4).sometimes { play :c4 }
       # The notes in it remember the song's call, so that the editor can light it up with them.
-      def unfinished_pattern(mistake = "Give the notes in brackets or in a block")
-        call = Code::SongText.calls(:unfinished_pattern, caller_locations).first
-        error = SongError.new(mistake).tap { |one| one.set_backtrace(caller) }
-        change = UnfinishedChange.new(self, error) do |song_block|
-          scoped(followed: [*@scope.followed, call]) { yield song_block }
+      def unfinished(name, *arguments, mistake: "Give the notes in brackets or in a block", **options)
+        change = Change.new(name, caller_locations, arguments, options, nil)
+        made = UnfinishedChange.new(self, change, mistake) do |song_block|
+          scoped(followed: [*@scope.followed, change.call]) { public_send(name, *arguments, **options, &song_block) }
         end
-        change.tap { unfinished << change }
+        made.tap { waiting << made }
       end
     end
   end

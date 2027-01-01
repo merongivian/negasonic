@@ -30,7 +30,7 @@ module Negasonic
       def change((notes, *wrong), song_block)
         raise SongError, NO_NOTES if wrong.any?
 
-        own_dice = dice
+        own_dice = @change.dice || dice
         seed = rand(2**64) - 1
         rule = yield(notes)
         inside(rule, seed + 1) do

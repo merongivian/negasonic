@@ -8,7 +8,7 @@ const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
 const CALLS = ["with_synth", "with_fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
-const ONLY_AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat"];
+const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat"];
 const TAKES_EFFECTS = ["with_fx", "fx list", "fx settings"]; // the last two are with_synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `with_fx :reverb, wet: 50, ` is
@@ -83,7 +83,7 @@ function afterColon(here, start, words, code) {
 function withoutColon(here, start, words, code) {
   const { call, names, keys, commas } = here;
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
-  const inNotes = () => plain(words.methods).filter(({ name }) => !ONLY_AROUND_PLAYS.includes(name));
+  const inNotes = () => plain(words.methods).filter(({ name }) => !AROUND_PLAYS.includes(name));
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...inNotes()];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
@@ -156,8 +156,8 @@ export function suggest(code, words) {
   if (method) {
     const { object, start } = method.groups, { start: first, inPlay } = startOf(line.slice(0, line.length - start.length - 1));
     const changes = plain(words.methods).filter(({ name }) => AFTER_PLAY.includes(name)), from = code.length - start.length;
-    const ofAPlay = first === "play" || first === "it" || (inPlay && [...CHANGES, ...ONLY_AROUND_PLAYS].includes(first)) || [...line.matchAll(/\b(\w+)\s*=\s*play\b/g)].some(([, name]) => name === first);
-    if (!ofAPlay && CHANGES.includes(first)) return choose(changes.filter(({ name }) => CHANGES.includes(name)), start, from);
+    const ofAPlay = first === "play" || first === "it" || (inPlay && [...CHANGES, ...AROUND_PLAYS].includes(first)) || [...line.matchAll(/\b(\w+)\s*=\s*play\b/g)].some(([, name]) => name === first);
+    if (!ofAPlay && CHANGES.includes(first)) return choose(plain(words.methods).filter(({ name }) => [...CHANGES, ...AROUND_PLAYS].includes(name)), start, from);
     const methods = afterDot(object, start, words);
     if (!ofAPlay) return choose(methods, start, from);
     return choose([...changes, ...plain(words.list_methods).filter(({ name }) => name !== "each" && !CHANGES.includes(name))], start, from);

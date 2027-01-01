@@ -27,8 +27,9 @@ module Negasonic
         return @lines.steps(*notes, of: of, &block) if line?
         return change(notes, block) { |list| Alternate.new(Share.steps(list, of)) } if @change
 
+        return unfinished(:steps, of: of) if waiting?(notes, block)
+
         check_not_changing
-        return unfinished_pattern { |later| steps(of: of, &later) } if notes.empty? && !block
 
         pattern(notes, block) { |lines| Alternate.new(Share.slices(lines, of)) }
       end
@@ -38,7 +39,7 @@ module Negasonic
         return @lines.maybe(*notes, chance: chance, &block) if line?
         return change_each(notes, block, chance) if @change
         return maybe_each(notes, block, chance) if @version
-        return unfinished_pattern { |later| maybe(chance: chance, &later) } if notes.empty? && !block
+        return unfinished(:maybe, chance: chance) if waiting?(notes, block)
 
         pattern(notes, block) { |lines| lines.map { |line| Maybe.new(line, chance, dice) } }
       end
@@ -49,6 +50,7 @@ module Negasonic
       # After a play it can count notes too: every(notes: 3, at: 2) { it + 12 }
       def every(*lines, cycle: nil, notes: nil, at: 1, &block)
         return @lines.every(*lines, cycle: cycle, notes: notes, at: at, &block) if line?
+        return unfinished(:every, cycle: cycle, notes: notes, at: at) if waiting?(lines, block)
 
         EveryNotes.check(cycle, @change) if notes
         at = Code::WrittenNote.plain(at)
@@ -58,6 +60,7 @@ module Negasonic
       # By chance: sometimes(:e4, :g4, chance: 0.3)
       def sometimes(*notes, chance: 0.5, &block)
         return @lines.sometimes(*notes, chance: chance, &block) if line?
+        return unfinished(:sometimes, chance: chance) if waiting?(notes, block)
 
         whole(notes, block) { |lines| Maybe.new(lines, chance, dice) }
       end
@@ -67,6 +70,7 @@ module Negasonic
       # `parts` is how many at once: peek(:c4, :e4, :g4, :b4, parts: 2, of: 4)
       def peek(*notes, of: nil, at: nil, parts: nil, &block)
         return @lines.peek(*notes, of: of, at: at, parts: parts, &block) if line?
+        return unfinished(:peek, of: of, at: at, parts: parts) if waiting?(notes, block)
 
         whole(notes, block) { |lines| Peek.new(lines, of, at: Code::WrittenNote.plain(at), parts: parts) }
       end
@@ -78,7 +82,7 @@ module Negasonic
         return @lines.rhythm(*notes, hits, of: of, &block) if line?
         return change(notes, block) { |list| OnRhythm.new(list, hits, of) } if @change
         raise SongError, Rhythm::AFTER_A_LIST if @version
-        return unfinished_pattern(Rhythm::NEEDS_BLOCK) { |later| rhythm(hits, of: of, &later) } unless block
+        return unfinished(:rhythm, hits, of: of, mistake: Rhythm::NEEDS_BLOCK) unless block
 
         check_whole([], block)
         scoped(changes: [Change.new(:rhythm, caller_locations, [hits], { of: of }, nil), *@scope.changes], &block)
@@ -116,19 +120,6 @@ module Negasonic
         srand(after)
       end
 
-      # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
-      def add(line)
-        check_outside
-        (@scope.lines || @scope.cycle.slots) << line
-      end
-
-      # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
-      def collect(change = nil, &)
-        lines = []
-        scoped(lines: lines, around: change && @scope.around && [*@scope.around, change], &)
-        lines.freeze
-      end
-
       # What the given block makes of the notes in brackets, or of the lines of the song's block. That one is a line
       # itself, of the block around it.
       def pattern(notes, song_block, &)
@@ -145,8 +136,6 @@ module Negasonic
         return change(notes, song_block, &change) if @change
 
         check_not_changing
-        return unfinished_pattern { |later| whole(notes, later, &change) } if notes.empty? && !song_block
-
         check_whole(notes, song_block)
         return yield(notes) unless song_block
 

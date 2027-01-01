@@ -36,14 +36,14 @@ module Negasonic
       end
 
       def initialize(pitches)
-        @pitches = pitches.map { |pitch| pitch.round % 12 }.uniq.sort
+        @pitches = pitches.map { |pitch| Sunvox::Synth.tuned(pitch) % 12 }.uniq.sort
       end
 
       # The same scale from another note.
       def +(other) = Key.new(@pitches.map { |pitch| pitch + other })
 
       def move(pitch, places)
-        octave, start = closest(pitch.round).divmod(12)
+        octave, start = closest(pitch).divmod(12)
         octaves, place = (@pitches.index(start) + places).divmod(@pitches.size)
         ((octave + octaves) * 12) + @pitches[place]
       end
@@ -52,7 +52,9 @@ module Negasonic
 
       # A note out of the scale goes to the closest one in it, or the higher one of two.
       def closest(pitch)
-        (0..6).flat_map { |far| [pitch + far, pitch - far] }.find { |one| @pitches.include?(one % 12) }
+        octave = pitch.div(12) * 12
+        near = [octave - 12, octave, octave + 12].flat_map { |start| @pitches.map { |one| start + one } }
+        near.min_by { |one| [(one - pitch).abs, -one] }
       end
     end
   end

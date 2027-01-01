@@ -296,6 +296,25 @@ counts. The numbers for `attack` and `release` are SunVox's, so each synth has i
 last longer on another synth. The drums have neither. On some synths, `with_synth` also has a `sustain`, which is
 SunVox's: on or off.
 
+### Notes between the keys
+
+A note can have decimals: `60.5` is in the middle of `:c4` and `:cs4`, a quarter tone. They also work in `it + 0.5`.
+
+```ruby
+play 60, 60.5, 61
+play scale(:d4, :bayati)
+play scale(:e3, :quarter_tones).first(5) # up(1) is a quarter tone here
+play scale(:d4, semitones: [0, 1.5, 3, 5, 7, 8, 10]) # your own: how far each note is from the first one
+```
+
+| From | Scales |
+|------|--------|
+| Arabic music | `:rast`, `:bayati`, `:hijaz`, `:sikah`, `:saba`, `:iraq` |
+| Turkish music | `:ussak`, `:huseyni`, `:karcigar`, `:hicaz`, `:suznak`, `:huzzam` |
+| Persian music | `:shur`, `:segah`, `:homayun`, `:chahargah` |
+| Instruments | `:slendro` and `:degung` (gongs of Java), `:thai`, `:balafon` (West Africa), `:koto` (Japan) |
+| All the quarter tones | `:quarter_tones` |
+
 ### Cycles
 
 A cycle is one bar that repeats. Every `play` in it takes an equal share of the time. Cycles play at the same time

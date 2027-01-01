@@ -15,7 +15,12 @@ module Negasonic
   # Makes the scales and chords that songs use. The DSL reaches it through Negasonic::DSL::Scales.
   module NotesGeneration
     class << self
-      def scale(tonic, name, num_octaves: 1) = Scale.new(tonic, name, num_octaves)
+      def scale(tonic, name = nil, semitones: nil, num_octaves: 1)
+        raise SongError, "scale takes a name or semitones, such as scale(:c4, :major)" if name.nil? == semitones.nil?
+        return Scale.new(tonic, name, num_octaves) if name
+
+        Scale.new(tonic, nil, num_octaves, intervals: Microtones.intervals(semitones))
+      end
 
       def chord(tonic, name, num_octaves: 1, invert: nil)
         notes = Chord.new(tonic, name, num_octaves)

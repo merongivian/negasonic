@@ -99,6 +99,7 @@ function withoutColon(here, start, words, code) {
   }
   if (VALUES[call]) {
     if (commas >= OPTIONS_FROM[call]) return free(words.note_options[call]);
+    if (start && call === "scale" && commas === 1) return [...valuesOf(here, start, words), ...free(words.note_options.own_scale)];
     // A word in place of a note could be a variable or another call, so only the names of scales and chords go on.
     if (!start || ["scales", "chords"].includes(VALUES[call][commas])) return valuesOf(here, start, words);
   }

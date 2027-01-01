@@ -5,6 +5,7 @@ module Negasonic
     # The options of what makes or changes notes, for the editor's Words.
     module NoteOptions
       NUM_OCTAVES = { num_octaves: "how many octaves it covers, normally 1" }.freeze
+      OWN_SCALE = { semitones: "your own scale, from its first note: [0, 1.5, 3, 5, 7, 8, 10]" }.freeze
       INVERT = { invert: "moves that many of its lowest notes up an octave" }.freeze
       STEPS = { of: "how many of its notes play in each cycle, normally 4" }.freeze
       CHANCE = { chance: "how often each note plays, 0 to 1, normally 0.5" }.freeze
@@ -21,7 +22,8 @@ module Negasonic
       ALL = { steps: STEPS, maybe: CHANCE, every: EVERY, sometimes: SOMETIMES,
               peek: PEEK, freeze: FREEZE, shuffle: SEED, sample: SEED, rand: SEED,
               up: UP, down: UP, rhythm: RHYTHM,
-              scale: NUM_OCTAVES, chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
+              own_scale: OWN_SCALE, scale: NUM_OCTAVES,
+              chord: { **NUM_OCTAVES, **INVERT }, chord_degree: INVERT }.freeze
     end
   end
 end

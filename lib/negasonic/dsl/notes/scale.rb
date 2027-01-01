@@ -15,8 +15,7 @@ module Negasonic
   module NotesGeneration
     # The notes of a scale, from its first note (the tonic) up to the same note one or more octaves higher.
     #
-    # Sonic Pi also has Turkish makam scales. They are left out because they need notes between the piano
-    # keys, and Synth rounds every note to the nearest key.
+    # The scales with notes between the piano keys are in Microtones. Sonic Pi has more of the Turkish ones.
     class Scale < WrappingArray
       # Ported from Overtone: https://github.com/overtone/overtone/blob/master/src/overtone/music/pitch.clj
 
@@ -108,7 +107,7 @@ module Negasonic
              altered:            [1, 2, 1, 2, 2, 2, 2],
              phrygian_dominant:  [1, 3, 1, 2, 1, 2, 2],
              double_harmonic:    [1, 3, 1, 2, 1, 3, 1],
-             byzantine:          [1, 3, 1, 2, 1, 3, 1]}}.call
+             byzantine:          [1, 3, 1, 2, 1, 3, 1]}}.call.merge(Microtones::SCALES.transform_values { |steps| Microtones.intervals(steps) })
 
       ROMAN_DIGITS = {
         'I' => 1,
@@ -194,9 +193,8 @@ module Negasonic
 
       attr_reader :name, :tonic, :num_octaves, :notes
 
-      def initialize(tonic, name, num_octaves=1)
-        name = name.to_sym
-        intervals = SCALE[name]
+      # `intervals` are for a scale without a name.
+      def initialize(tonic, name, num_octaves=1, intervals: SCALE[name&.to_sym])
         raise InvalidScaleError, "Unknown scale name: #{name.inspect}" unless intervals
         intervals = intervals * num_octaves
         current = Note.resolve_midi_note(tonic)

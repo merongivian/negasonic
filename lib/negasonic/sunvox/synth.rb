@@ -9,6 +9,12 @@ module Negasonic
       SUNVOX_NOTES = 1..120
       PITCHES = %w[c cs d ds e f fs g gs a as b].freeze
 
+      # A note as SunVox can play it. It has 256 places between a key of a piano and the next one.
+      def self.tuned(note)
+        whole, part = (note * 256).round.divmod(256)
+        part.zero? ? whole : whole + (part / 256.0)
+      end
+
       # `note_offset` is added to a MIDI note to get the SunVox note with the same pitch.
       # `envelope` is for synths with several attacks and releases: the plain names mean the ones of that part.
       def initialize(name, type, controls, note_offset: 0, envelope: nil)
@@ -22,13 +28,14 @@ module Negasonic
       # The SunVox note that is some semitones higher, or lower.
       def transpose(sunvox_note, semitones)
         sign = "+" if semitones.positive?
-        in_range(sunvox_note + semitones.round, "The note #{note_name(sunvox_note)} #{sign}#{semitones}")
+        in_range(Synth.tuned(sunvox_note + semitones), "The note #{note_name(sunvox_note)} #{sign}#{semitones}")
       end
 
-      # The opposite: the SunVox note for 60 is "c4".
+      # The opposite: the SunVox note for 60 is "c4", and the one for 60.5 is "c4+50", in hundredths of a semitone.
       def note_name(sunvox_note)
         octave, pitch = pitch(sunvox_note).divmod(12)
-        "#{PITCHES[pitch]}#{octave - 1}"
+        cents = (pitch % 1 * 100).round
+        "#{PITCHES[pitch]}#{octave - 1}#{"+#{cents}" if cents.positive?}"
       end
 
       # Its MIDI note.
@@ -44,7 +51,7 @@ module Negasonic
         midi = Negasonic::NotesGeneration::Note.resolve_midi_note(note)
         raise SongError, "I can't play #{note.inspect}" unless midi.is_a?(Numeric)
 
-        midi.round + @note_offset
+        Synth.tuned(midi) + @note_offset
       end
     end
   end

@@ -16,9 +16,10 @@ module Negasonic
 
       private
 
-      def generate(kind, locations, *arguments, **)
+      def generate(kind, locations, *arguments, **options)
         code = Code::SongText.calls(kind, locations) + Code::WrittenNote.code(arguments)
-        notes = Negasonic::NotesGeneration.public_send(kind, *Code::WrittenNote.plain(arguments), **)
+        options.transform_values! { |one| Code::WrittenNote.plain(one) }
+        notes = Negasonic::NotesGeneration.public_send(kind, *Code::WrittenNote.plain(arguments), **options)
         notes.map { |note| Code::WrittenNote.new(note, code) }
       end
     end

@@ -12,7 +12,7 @@ cases("names of synths, effects, scales and chords", [
   ["with_synth(:f|", ["fm", "fmx"]],
   ["with_fx :rev|", ["reverb"]],
   ["with_fx :eq, :rev|", ["reverb"]],
-  ["play scale(:c4, :minor_p|", ["minor_pentatonic"]],
+  ["play scale(:c4, :minor_p|", ["minor_pentatonic"]], ["play scale(:c4, semi|", ["semitones"]], ["play scale(:c4, semitones: [0, 2], num|", ["num_octaves"]],
   ["chord(:a3, :maj|", words.chords.filter(name => name.startsWith("maj") && name !== "maj")],
   ["play scale(:c4, :major), :minor_p|", []],
   ["play chord(:c4, :major), scale(:c4, :minor_p|", ["minor_pentatonic"]],

@@ -79,6 +79,12 @@ test("a long note goes on under the next one of its cycle", async () => {
   }
 });
 
+test("a note between two keys sounds there, and ends", async () => {
+  const { play, send } = await start(); send(organ(1), note(0.1, { note: 50.5, off: 0.6 })); play(0.2);
+  const sound = play(0.2), [lower, exact, higher] = [50, 50.5, 51].map(key => pitch(sound, LOW * 2 ** ((key - 49) / 12)));
+  assert.ok(exact > 5 * lower && exact > 5 * higher); play(0.3); assert.ok(loudness(play(0.2)) < 0.001);
+});
+
 test("a note that ends just after the next one starts doesn't cut it", async () => {
   const { play, send } = await start(); send(organ(1), low({ off: 0.5 + 1e-15 }), high()); play(0.7);
   assert.deepEqual(heard(play(0.5)), [false, true]); play(0.4); assert.ok(loudness(play(0.2)) < 0.001);

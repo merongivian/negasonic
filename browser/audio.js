@@ -1,5 +1,6 @@
 // Runs on the browser's audio thread, in the same file as ext/js/sunvox.js (see main.js).
 const BASE = 1e6, FRAMES = 128, NOTE_OFF = 128, ALL_NOTES_OFF = 129, SET_BPM = 0x1f, TRACKS = 32;
+const SET_PITCH = 133, HIGHEST = 30976; // the pitch of a note between two keys goes down from HIGHEST, 256 for each semitone
 const FINE_VOLUME = 6, FULL = 32768; // for fading a block's amplifier
 
 registerProcessor("sunvox", class extends AudioWorkletProcessor {
@@ -107,7 +108,8 @@ registerProcessor("sunvox", class extends AudioWorkletProcessor {
     const block = this.blocks.get(id);
     if (!block) return;
     this.sv._sv_set_event_t(0, 1, this.time(at));
-    this.sv._sv_send_event(0, number, pitch, velocity, block.module + 1, 0, 0);
+    if (Number.isInteger(pitch)) return this.sv._sv_send_event(0, number, pitch, velocity, block.module + 1, 0, 0);
+    this.sv._sv_send_event(0, number, SET_PITCH, velocity, block.module + 1, 0, HIGHEST - pitch * 256);
   }
 
   perform(m) {

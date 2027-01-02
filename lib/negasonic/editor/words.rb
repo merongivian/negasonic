@@ -35,7 +35,7 @@ module Negasonic
         fx: "an effect on the sound inside it, or of a play before it",
         peek: "plays the next part in each cycle: peek(of: 4)",
         bpm: "the tempo, 20 to 400",
-        scale: "the notes of a scale",
+        scale: "the notes of a scale. With a block, 1, 2 and 3 are positions in it",
         chord: "the notes of a chord",
         chord_degree: "a chord on a step of a scale"
       }.freeze
@@ -49,7 +49,8 @@ module Negasonic
         **ENVELOPE
       }.freeze
 
-      PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE }.freeze
+      SCALE = { scale: "its numbers are positions in it: [:c4, :major]" }.freeze
+      PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE, **SCALE }.freeze
 
       def to_h
         {

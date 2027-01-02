@@ -43,6 +43,7 @@ class SlidersTest < Minitest::Test
                   "play 60, sustain: slider(0.5)" => [0, 2, 0.01],
                   "cycle(maybe: slider(0.5)) { play 60 }" => [0, 1, 0.01],
                   "play slider(60)" => [24, 96, 1],
+                  "scale(:c4, :major) { play slider(3) }" => [1, 16, 1],
                   "play(60).every(cycle: 2) { it + slider(12) }" => [-24, 24, 1],
                   "play every(60, cycle: 4, at: slider(2))" => [1, 4, 1],
                   "play peek(60, 62, of: 2, parts: slider(1))" => [1, 2, 1]

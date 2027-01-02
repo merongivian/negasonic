@@ -29,18 +29,20 @@ module Negasonic
       def self.change(note, &)
         case note
         when Array, Alternate, Maybe then note.map { |one| change(one, &) }
-        when Code::WrittenNote then change_written(note, &)
         when Share then yield note
-        else Key.pitch(note)&.then(&) || note
+        else
+          pitch = Key.pitch(Code::WrittenNote.plain(note))
+          pitch ? yield(with_pitch(note, pitch)) : note
         end
       end
 
       # It knows its place in the code, and its key.
-      def self.change_written(note)
-        pitch = Key.pitch(Code::WrittenNote.plain(note))
-        pitch ? yield(Code::WrittenNote.new(pitch, note.code, note.key)) : note
+      def self.with_pitch(note, pitch)
+        return note if Code::WrittenNote.plain(note).is_a?(Numeric)
+
+        Code::WrittenNote.new(pitch, Code::WrittenNote.code(note), Key::NONE)
       end
-      private_class_method :change_written
+      private_class_method :with_pitch
 
       # In a block after a play they are Shares, which can have many notes.
       def self.up(note, places, key)

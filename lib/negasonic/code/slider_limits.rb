@@ -10,7 +10,7 @@ module Negasonic
 
       # The lowest and the highest one. If nothing says them, there is room for twice its value.
       def for(value)
-        limits = strict || usual || (value.is_a?(Float) ? 0.0..1.0 : 1..16)
+        limits = strict || usual(value) || (value.is_a?(Float) ? 0.0..1.0 : 1..16)
         [limits.min, value].min..(value > limits.max ? value * 2 : limits.max)
       end
 
@@ -68,11 +68,11 @@ module Negasonic
       end
 
       # Enough for most songs, but it can go further.
-      def usual
+      def usual(value)
         return { sustain: 0.0..2.0, seed: 1..100 }[option] if option
 
         case call
-        when :play, *Places::TAKE_NOTES then 24..96
+        when :play, *Places::TAKE_NOTES then (24..96 if value >= 24) # a lower one is a position in a scale
         when :+, :- then -24..24
         end
       end

@@ -69,15 +69,14 @@ module Negasonic
         cycle.rehearse
       end
 
-      # Notes that share the time of one: play :c4, :e4. The options count before those of the cycle and the synth.
+      # Notes that share the time of one: play :c4, :e4. Its options count before those of the cycle: see Scope.
       # What follows it can change them: play(:c4, :e4).every(cycle: 4) { it.reverse }. See Chain.
+      # With a scale, its numbers are positions: play 1, 2, 3, scale: [:c4, :major]
       # Its block is another way to write them, one in each line: play(:c4, :e4) { every(cycle: 4) { it.reverse } }
-      def play(*notes, sustain: nil, attack: nil, release: nil, &block)
+      def play(*notes, **, &block)
         check_finished
-        envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
-        sustain = @scope.sustain if sustain.nil?
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
-        scoped(envelope: envelope, sustain: sustain) do
+        scoped(**@scope.for_play(**)) do
           line = (notes in [Phrase => phrase]) ? line_of(phrase) : line_with(notes, calls)
           chain_after(line, add_play(line), block)
         end
@@ -101,11 +100,12 @@ module Negasonic
 
       def first_scope
         synth = Sunvox::SYNTHS.fetch(:analog_generator).with
-        Scope.new(nil, synth, nil, {}, nil, nil, [], nil, [], [], nil, 0, 0, [])
+        Scope.new(nil, synth, nil, {}, nil, nil, [], nil, [], [], nil, 0, 0, [], nil)
       end
 
       def line_with(notes, calls)
-        @scope.cycle.line(device_for(@scope.envelope), notes, calls, **@scope.to_h.slice(:sustain, :envelope))
+        @scope.cycle.line(device_for(@scope.envelope), @scope.notes_for(notes), calls,
+                          **@scope.to_h.slice(:sustain, :envelope))
       end
 
       def scoped(**changes)

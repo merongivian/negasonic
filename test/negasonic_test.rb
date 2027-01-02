@@ -21,8 +21,8 @@ class NegasonicTest < Minitest::Test
     assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :ChangedPhrase, :Changes, :Choose, " \
                  ":Cycle, :CycleOptions, :Devices, :Dice, :EachPlay, :Effects, :Every, :EveryNotes, :Expand, " \
                  ":Joined, :Key, :Late, :Layout, :ListChanges, :Maybe, :OnRhythm, :OneNote, :Palindrome, :Patterns, " \
-                 ":Peek, :Phrase, :PhrasePlay, :Phrases, :PlayLine, :Plays, :Repeat, :Rhythm, :Scales, :Scope, " \
-                 ":Seeds, :Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, " \
+                 ":Peek, :Phrase, :PhrasePlay, :Phrases, :PlayLine, :Plays, :Positions, :Repeat, :Rhythm, :Scales, " \
+                 ":Scope, :Seeds, :Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, " \
                  ":UnfinishedChange]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end

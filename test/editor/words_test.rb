@@ -59,8 +59,9 @@ class WordsTest < Minitest::Test
   end
 
   def test_the_options_of_a_play
-    assert_equal(%i[sustain attack release], WORDS[:play_options].map { |option| option[:name] })
-    WORDS[:play_options].each { |option| run!("synth(:fm) { play 60, #{option[:name]}: 1 }") }
+    assert_equal(%i[sustain attack release scale], WORDS[:play_options].map { |option| option[:name] })
+    %i[sustain attack release].each { |name| run!("synth(:fm) { play 60, #{name}: 1 }") }
+    run!("play 1, scale: [:c4, :major]")
   end
 
   def test_scales_and_chords_work_in_a_song

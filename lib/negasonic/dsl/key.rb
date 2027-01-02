@@ -42,12 +42,18 @@ module Negasonic
       def self.move(key, pitch, places)
         raise SongError, "up and down need a whole number, such as up(2)" unless places.is_a?(Integer)
 
-        key ? key.move(pitch, places) : raise(SongError, MISSING)
+        key&.known? ? key.move(pitch, places) : raise(SongError, MISSING)
       end
 
       def initialize(pitches)
         @pitches = pitches.map { |pitch| Sunvox::Synth.tuned(pitch) % 12 }.uniq.sort
       end
+
+      # For the number of a note that had a name, which is never a position. See Positions.
+      NONE = new([])
+
+      # Notes that have a name, or are from a chord, aren't from a scale. See NONE.
+      def known? = @pitches.any?
 
       # The same scale from another note.
       def +(other) = Key.new(@pitches.map { |pitch| pitch + other })

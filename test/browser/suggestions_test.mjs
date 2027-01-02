@@ -249,7 +249,7 @@ cases("palindrome goes after a play, or in its block", [
 
 cases("the options of a play", [
   ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["synth(:fm) { play [:c4, :e4], rel|", ["release"]],
-  ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["synth(:drums) { play :kick, re|", []], ["synth(:drums) { play :kick, su|", ["sustain"]],
+  ["play su|", []], ["play :c4, |", []], ["play 1, sc|", ["scale", "scale"]], ["play 1, scale: [:c, :minor_p|", ["minor_pentatonic"]], ["scale(:c4, :major) do\n  pla|", ["play"]], ["synth(:drums) { play 1, sc|", ["scale"]], ["synth(:drums) { play :kick, re|", []], ["synth(:drums) { play :kick, su|", ["sustain"]],
 ]);
 
 cases("the names of a value", [

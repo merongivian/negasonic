@@ -29,8 +29,8 @@ function callAt(code) {
       const itsBrackets = mark === "(" && here.call && before.word === here.call;
       outer.push(itsBrackets ? here.around : here);
       if (itsBrackets) here = { ...here, inBrackets: true };
-      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, inBrackets: true };
       else if (mark === "[" && before.key === "scale") here = { ...nothing(), call: "scale option", inBrackets: true }; // up(1, scale: [:c, :major])
+      else if (mark === "[" && TAKES_NOTES.includes(here.call)) here = { ...here, commas: 0, inBrackets: true };
       else if (before.key === "fx" && here.call === "synth") here = { ...nothing(), call: mark === "[" ? "fx list" : "fx settings", inBrackets: true };
       else if (mark === "{" && before.key && TAKES_EFFECTS.includes(here.call)) here = { ...nothing(), call: "effect", names: [before.key], inBrackets: true };
       else here = nothing();

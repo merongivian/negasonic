@@ -129,6 +129,13 @@ fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
   end
 end
 
+# POSITIONS. In a scale block, numbers are places in the scale. up moves along it, and plus by semitones.
+synth :fm, volume: 40 do
+  scale :a3, :minor do
+    every(cycle: 4) { play(1, 3, [5, 8], -1).up(2) }
+  end
+end
+
 # Outside synth, the analog synth plays. scale is a list of notes: here, a run back to the start.
 # The * takes the notes out of the list, so that all 16 are equal.
 cycle(sustain: 0.6) do

@@ -57,7 +57,7 @@ class PeekTest < Minitest::Test
 
   def test_around_cycles_and_synths
     assert_equal [[0, 37], [1, 37]], notes("peek(at: 1, of: 2) { cycle { play 60, 64 } }", cycles: 2)
-    assert_equal [[0, 37], [3, 41]], notes("peek(of: 2) { cycle(expand: 2) { play 60, 64 } }", cycles: 4)
+    assert_equal [[0, 37], [2, 41]], notes("peek(of: 2) { cycle { expand(2) { play 60, 64 } } }", cycles: 4)
     assert_equal 1, notes("peek(at: 1, of: 2) { synth(:fm) { play 60, 64 } }").size
   end
 

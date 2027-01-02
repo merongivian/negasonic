@@ -6,15 +6,14 @@ module Negasonic
     # holds make notes longer. `chance` is how often each note plays.
     class Layout
       # `once` leaves out what is the same as something before it and lasts the same.
-      def initialize(length, chance, once: false)
-        @length = length
+      def initialize(chance, once: false)
         @chance = chance
         @seen = Set.new if once
       end
 
       # The block says whether a step plays. A hold that doesn't is a rest.
       def place(slots)
-        steps = spread(slots, 0, @length)
+        steps = spread(slots, 0, 1r)
         steps = steps.map { |step| step.hold? && !yield(step) ? step.with(note: nil) : step } if block_given?
         hold(steps)
       end
@@ -66,7 +65,7 @@ module Negasonic
         when Stack then spread_stack(step, start, length)
         when Alternate then spread_each(step.choices) { |choice| spread([choice], start, length) }
         when Maybe then spread_maybe(step, start, length)
-        else [spread_note(step.at(start, length), start)]
+        else [spread_note(step.at(start, length).within_part, start)]
         end
       end
 

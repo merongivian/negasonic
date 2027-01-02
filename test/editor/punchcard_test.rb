@@ -24,9 +24,8 @@ class PunchcardTest < Minitest::Test
   # Each bar comes more than once, always the same.
   def sent_boxes(messages) = messages.select { |message| message[:do] == "bar" }.uniq.flat_map { |bar| bar[:notes] }
 
-  def drawn(notes, synth: :fm, **options)
-    settings = { punchcard: true, **options }.map { |name, value| "#{name}: #{value}" }.join(", ")
-    boxes("synth(:#{synth}) { cycle(#{settings}) { play #{notes} } }", bars: options.fetch(:expand, 1))
+  def drawn(notes, synth: :fm, bars: 1)
+    boxes("synth(:#{synth}) { cycle(:punchcard) { play(#{notes}) } }", bars: bars)
       .map { |box| box.first(3) }
   end
 
@@ -59,7 +58,7 @@ class PunchcardTest < Minitest::Test
 
   def test_the_notes_with_their_real_length
     assert_equal [[0, 0.25, "kick"], [0.5, 0.125, "hat"]], drawn("[:kick], [:hat, :rest]", synth: :drums)
-    assert_equal [[0, 1.5, "c4"], [1.5, 0.5, "e4"]], drawn(":c4, :h, :h, :e4", expand: 2, sustain: 1)
+    assert_equal [[0, 1.5, "c4"], [1.5, 0.5, "e4"]], drawn("[:c4, :h, :h, :e4], sustain: 1).expand(2", bars: 2)
   end
 
   def test_the_names_of_the_notes
@@ -84,12 +83,12 @@ class PunchcardTest < Minitest::Test
   end
 
   def test_cycles_with_decimals
-    assert_equal [[0, true], [0.75, true], [1.5, true], [2.25, true]], turns("expand: 1.5", "60, 64", 3)
+    assert_equal [[0, true], [0.75, true], [1.5, true], [2.25, true]], turns("sustain: 1", "60, 64).expand(1.5", 3)
     assert_equal [[0, true], [1, false], [2.5, true], [3.5, false]], turns("every: 2.5", "60", 5)
   end
 
   def turns(option, notes, bars)
-    boxes("cycle(:punchcard, #{option}) { play #{notes} }", bars: bars).map { |box| box.values_at(0, 3) }
+    boxes("cycle(:punchcard, #{option}) { play(#{notes}) }", bars: bars).map { |box| box.values_at(0, 3) }
   end
 
   # It shows a bar back and a bar ahead.

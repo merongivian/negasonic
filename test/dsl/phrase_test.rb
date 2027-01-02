@@ -21,7 +21,7 @@ class PhraseTest < Minitest::Test
 
     assert_same_notes plays, "play riff"
     assert_same_notes "play :a4\n#{plays}\nplay :f4", "play :a4\nplay riff\nplay :f4"
-    assert_same_notes "cycle(expand: 2) { #{plays} }", "cycle(expand: 2) { play riff }"
+    assert_same_notes "cycle { expand(2) { #{plays} } }", "cycle { expand(2) { play riff } }"
     assert_same_notes "every(cycle: 2) { #{plays} }", "every(cycle: 2) { play riff }"
     assert_same_notes "play :g4\n#{plays}\n#{plays}", "play :g4\nplay riff\nplay riff"
   end

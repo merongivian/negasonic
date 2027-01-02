@@ -38,12 +38,9 @@ fx :eq, compressor: { volume: 333 } do
     # steps: a pattern of 3 that doesn't fit in the cycle. The next cycle carries on where it stopped.
     cycle(maybe: 0.5) { play steps(:hat, :rest, :rest, of: 16) }
 
-    # expand: stretches the cycle, here over 4 bars. The toms lead into the next four.
+    # expand: makes its notes last longer, here 4 bars. The toms lead into the next four.
     # maybe can also be for one note: the second tom plays half of the times.
-    cycle(expand: 4) do
-      3.times { play :rest }
-      play :rest, :rest, :rest, [:tom, maybe(:tom)]
-    end
+    cycle { play(:rest, :rest, :rest, [:rest, :rest, :rest, [:tom, maybe(:tom)]]).expand(4) }
   end
 end
 
@@ -58,10 +55,12 @@ end
 fx filter: { freq: 700, resonance: 100 }, distortion: { power: 20 } do
   synth :analog, waveform: :saw do
     # sustain: how much of its share each note sounds for. punchcard: shows the notes under the cycle.
-    cycle(expand: 4, sustain: 0.7, punchcard: true) do
-      # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
-      [33, 29, 36, 31].each do |root|
-        4.times { play root, root + 12 }
+    cycle(sustain: 0.7, punchcard: true) do
+      expand(4) do
+        # It's all Ruby, so lists and loops work. Notes can be MIDI numbers, and 12 more is an octave up.
+        [33, 29, 36, 31].each do |root|
+          4.times { play root, root + 12 }
+        end
       end
     end
   end
@@ -81,7 +80,7 @@ fx amplifier: { stereo_width: 200 },
    lfo: { freq: 20, type: :panning, amplitude: 60 },
    flanger: { wet: 50 } do
   synth :generator, attack: 40, release: 60, volume: 30 do
-    cycle(expand: 4, sustain: 0.9) { chords.each { |notes| play stack(*notes) } }
+    cycle(sustain: 0.9) { expand(4) { chords.each { |notes| play stack(*notes) } } }
   end
 end
 
@@ -89,10 +88,12 @@ end
 fx delay: { wet: 90, delay_unit: :ms, delay_multiplier: 3, delay_l: 100, delay_r: 200 },
    filter_pro: { freq: 4000 } do
   synth :fmx, volume: 45 do
-    cycle(expand: 4, sustain: 0.4) do
-      chords.each do |notes|
-        up = [*notes, notes.first + 12]
-        2.times { play up, up.reverse }
+    cycle(sustain: 0.4) do
+      expand(4) do
+        chords.each do |notes|
+          up = [*notes, notes.first + 12]
+          2.times { play up, up.reverse }
+        end
       end
     end
   end
@@ -101,8 +102,10 @@ end
 # CHOIR. For one effect, its name is enough. chord_degree builds a chord on a step of a scale.
 fx :vocal_filter do
   synth :spectra_voice, volume: 280 do
-    cycle(expand: 4, sustain: 0.9) do
-      %w[I VI III VII].each { |step| play chord_degree(step, :a3, :minor, 3)[1] }
+    cycle(sustain: 0.9) do
+      expand(4) do
+        %w[I VI III VII].each { |step| play chord_degree(step, :a3, :minor, 3)[1] }
+      end
     end
   end
 end
@@ -113,18 +116,22 @@ fx echo: { wet: 60, delay: 154 }, # one beat, in 256ths of a second
    vibrato: { amplitude: 3, freq: 200 },
    wave_shaper: { mix: 40, output_volume: 205 } do
   synth :fm, m_volume: 70, c_release: 120 do
-    cycle(expand: 4, every: 2, sustain: 0.9) do
-      play :a4, :r, :c5, :r, :e5, :r, :d5, :c5
-      play :c5, :r, :a4, :h, :h, :r, :c5, :d5
-      play :e5, :r, :d5, :r, :c5, :r, :g4, :r
-      play :d5, :r, :b4, :r, :g4, :h, :h, :r
+    cycle(sustain: 0.9) do
+      expand(4).every(cycle: 2) do
+        play :a4, :r, :c5, :r, :e5, :r, :d5, :c5
+        play :c5, :r, :a4, :h, :h, :r, :c5, :d5
+        play :e5, :r, :d5, :r, :c5, :r, :g4, :r
+        play :d5, :r, :b4, :r, :g4, :h, :h, :r
+      end
     end
   end
 end
 
 # Outside synth, the analog synth plays. scale is a list of notes: here, a run back to the start.
 # The * takes the notes out of the list, so that all 16 are equal.
-cycle(expand: 8, sustain: 0.6) do
-  7.times { play :rest }
-  play(*scale(:g3, :mixolydian, num_octaves: 2), :rest)
+cycle(sustain: 0.6) do
+  expand(8) do
+    7.times { play :rest }
+    play(*scale(:g3, :mixolydian, num_octaves: 2), :rest)
+  end
 end

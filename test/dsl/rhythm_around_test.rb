@@ -33,7 +33,8 @@ class RhythmAroundTest < Minitest::Test
     assert_same "synth(:drums) { play [:kick].rhythm(\"x.xx\") }\n" \
                 "synth(:fm) { play [60, 62].rhythm(\"x.xx\") }",
                 'rhythm("x.xx") { synth(:drums) { play :kick }; synth(:fm) { play 60, 62 } }'
-    assert_same 'cycle(expand: 2) { play [60, 62].rhythm("x.x") }', 'rhythm("x.x") { cycle(expand: 2) { play 60, 62 } }'
+    assert_same 'cycle { expand(2) { play [60, 62].rhythm("x.x") } }',
+                'rhythm("x.x") { cycle { expand(2) { play 60, 62 } } }'
   end
 
   # The block of the play changes the melody first.

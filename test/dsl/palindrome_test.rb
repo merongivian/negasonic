@@ -52,7 +52,7 @@ class PalindromeTest < Minitest::Test
   def test_after_conditions
     assert_same "alternate { play :c4, :e4, :e4, :c4\nplay :c4, :e4 }", "play(:c4, :e4).every(cycle: 2).palindrome"
     assert_same "play :c4, [:e4, :e4]", "play(:c4, :e4).peek(at: 2, of: 2).palindrome"
-    assert_same "cycle(expand: 2) { play :c4, :e4, :e4, :c4 }", "cycle(expand: 2) { play(:c4, :e4).palindrome }"
+    assert_same "cycle { expand(2) { play :c4, :e4, :e4, :c4 } }", "cycle { expand(2) { play(:c4, :e4).palindrome } }"
   end
 
   def test_not_around_plays

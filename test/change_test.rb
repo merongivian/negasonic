@@ -76,7 +76,7 @@ class ChangeTest < Minitest::Test
   end
 
   def test_a_long_cycle_keeps_its_place
-    long = "bpm 120\ncycle(expand: 4) { play 60; play 62; play 64; play 65 }"
+    long = "bpm 120\ncycle { expand(4) { play 60; play 62; play 64; play 65 } }"
     change(long, long.sub("65", "67"), 4.5)
 
     assert_equal [[6.0, 44]], played(engine.tick(@start + 5.6))

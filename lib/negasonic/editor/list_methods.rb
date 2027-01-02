@@ -16,6 +16,7 @@ module Negasonic
         rotate: "starts from the second",
         palindrome: "forwards, and then backwards",
         late: "starting later, by a part of their time: late(0.125)",
+        expand: "slower, over several cycles: expand(2)",
         take: "the first ones: take(3)",
         drop: "without the first ones: drop(3)",
         first: "the first one",

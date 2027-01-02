@@ -34,6 +34,7 @@ module Negasonic
       def shuffle(...) = change_plays(:shuffle, ...)
       def rotate(...) = change_plays(:rotate, ...)
       def late(...) = change_plays(:late, ...)
+      def expand(...) = change_plays(:expand, ...)
       def synth(...) = change_plays(:synth, ...)
       def fx(...) = change_plays(:fx, ...)
 

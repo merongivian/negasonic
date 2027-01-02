@@ -9,7 +9,7 @@ module Negasonic
       NEEDS_PLAY = "goes after a play, and the play needs parentheses: play(:c4, :e4)"
       private_constant :NEEDS_PLAY
 
-      [*Change::CONDITIONS, :stack].each do |name|
+      [*Change::CONDITIONS, :stack, :expand].each do |name|
         define_method(name) do |*arguments, **options, &block|
           ListChanges.change(self, Change.new(name, caller_locations, arguments, options, block))
         end

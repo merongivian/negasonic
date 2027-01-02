@@ -121,10 +121,10 @@ module Negasonic
       messages
     end
 
-    # Tells the editor which long cycles start over.
+    # Tells the editor which long patterns start over.
     def starts
-      @song.cycles.select(&:call).group_by { |cycle| cycle.start_in(@number) }.except(nil).map do |start, cycles|
-        { do: "start", at: @next_start + (start * @song.cycle_length), written: written(cycles.map(&:call)) }
+      @song.cycles.flat_map { |cycle| cycle.starts(@number) }.group_by(&:first).map do |start, patterns|
+        { do: "start", at: @next_start + (start * @song.cycle_length), written: written(patterns.map(&:last)) }
       end
     end
 

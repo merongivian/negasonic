@@ -22,7 +22,7 @@ class WrittenNoteTest < Minitest::Test
       [[:fm, 80, :echo, 9], [:analog, 90, :reverb, 7]].each do |synth, volume, effect, wet|
         fx(effect, wet: wet) do
           synth(synth, volume: volume) do
-            cycle(every: [1].first, expand: [2].first, sustain: 0.5) { [2].first.times { play 60 } }
+            cycle(every: [1].first, sustain: 0.5) { expand([2].first) { [2].first.times { play 60 } } }
           end
         end
       end

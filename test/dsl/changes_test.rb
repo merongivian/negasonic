@@ -160,7 +160,7 @@ class ChangesTest < Minitest::Test
     assert_equal [[0, 41], [0, 44], [0.5, 37]],
                  notes("stack do\n#{changing}\nplay 67\nend").sort
     assert_equal [[0, 41], [1, 37], [2, 37], [3, 41]],
-                 notes("cycle(expand: 2) { #{changing} }", cycles: 4)
+                 notes("cycle { expand(2) { #{changing} } }", cycles: 4)
   end
 
   def test_the_editor_underlines_each_note_where_it_is_written

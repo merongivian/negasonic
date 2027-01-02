@@ -41,7 +41,7 @@ class AlternateTest < Minitest::Test
   def test_it_moves_on_when_the_cycle_plays_and_not_with_every_bar
     assert_equal [[0, 37], [2, 41], [4, 37]], notes("cycle(every: 2) { play alternate(60, 64) }", cycles: 5)
     assert_equal [[0, 37], [1, 39], [2, 41], [3, 39]],
-                 notes("cycle(expand: 2) { play alternate(60, 64); play 62 }", cycles: 4)
+                 notes("cycle { expand(2) { play alternate(60, 64); play 62 } }", cycles: 4)
   end
 
   def test_drums_and_scales

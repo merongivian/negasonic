@@ -29,8 +29,8 @@ class ChangesAroundTest < Minitest::Test
 
   def test_with_patterns_synths_and_cycles
     assert_same "alternate { play 72; play 74 }", "plus(12) { alternate { play 60; play 62 } }"
-    assert_same "synth(:fm) { play 72 }\ncycle(expand: 2) { play 74 }",
-                "plus(12) { synth(:fm) { play 60 }; cycle(expand: 2) { play 62 } }"
+    assert_same "synth(:fm) { play 72 }\ncycle { expand(2) { play 74 } }",
+                "plus(12) { synth(:fm) { play 60 }; cycle { expand(2) { play 62 } } }"
     assert_same "every(cycle: 2) { play 72 }", "every(cycle: 2) { plus(12) { play 60 } }"
     assert_same "play(60).every(cycle: 2) { it + 1 }.plus(12)", "plus(12) { play(60).every(cycle: 2) { it + 1 } }"
   end

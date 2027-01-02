@@ -3,9 +3,9 @@
 module Negasonic
   module DSL
     # How a cycle plays: cycle(every: 2, maybe: 0.5) { ... }
-    CycleOptions = Data.define(:expand, :every, :sustain, :maybe, :humanize, :punchcard) do
+    CycleOptions = Data.define(:every, :sustain, :maybe, :humanize, :punchcard) do
       def initialize(**given)
-        super(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
+        super(every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
       end
     end
 
@@ -33,7 +33,7 @@ module Negasonic
       def initialize(dice, call: nil, around: [], **)
         @call = call
         @options = CycleOptions.new(**)
-        @turns = Turns.new(@options.expand, @options.every)
+        @turns = Turns.new(@options.every)
         @slots = []
         @pattern = around.reverse.reduce(@slots) { |inside, change| change.call(inside) }
         @dice = dice
@@ -62,7 +62,7 @@ module Negasonic
 
       # Every note that it could play, with all the choices of an alternate or a choose. The same one with the same
       # length comes only once.
-      def possible_steps = Layout.new(@turns.length, chance, once: true).place(@slots).select(&:sounds?)
+      def possible_steps = Layout.new(chance, once: true).place(@slots).select(&:sounds?)
 
       # Works out the first bar, so that options that can't work fail now and not while playing.
       def rehearse = empty? || messages(0, 0, 1)
@@ -85,16 +85,30 @@ module Negasonic
          *steps_in(number, @turns.skipped).select(&:sounds?).map { |step| box(step, false) }]
       end
 
-      # How far into bar `number` it starts over, or nil if it doesn't. If it does in every bar, that says nothing.
+      # What starts over in bar `number`: how far into it, and the song's call. What does in every bar says nothing.
+      def starts(number)
+        starts = expands.map { |expand| [expand.start_in(number), expand.call] }
+        starts << [start_in(number), call] if call
+        starts.select(&:first)
+      end
+
+      private
+
       # Inside an every, it starts over when it plays.
       def start_in(number)
+        return if @pattern.is_a?(Expand)
         return @turns.start_in(number) if @pattern.equal?(@slots)
 
         turn = @turns.starting_in(number).find { |one| steps_of(one, 0).any? { |step| step.plays?(@dice, one) } }
         (turn * @turns.every) - number if turn
       end
 
-      private
+      # Its lines, or the block around them, that last several bars. With an every, they wait for it.
+      def expands
+        return [] unless @turns.every == 1
+
+        [@pattern].flatten.map { |line| line.is_a?(Share) ? line.note : line }.grep(Expand)
+      end
 
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
@@ -129,7 +143,7 @@ module Negasonic
         steps.map { |step| step.with(turn: turn, position: start + step.position) }
       end
 
-      def place(slots, &) = Layout.new(@turns.length, chance).place(slots, &)
+      def place(slots, &) = Layout.new(chance).place(slots, &)
 
       def box(step, plays)
         { track: track, note: step.note, name: step.synth.note_name(step.note), at: step.position.to_f,

@@ -160,7 +160,7 @@ class SongTextTest < Minitest::Test
   def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; 1.times { play 60 }"))
 
   def test_a_long_cycle_on_several_lines
-    assert_equal ["cycle(\n  expand: 2\n) do", "end"], starts("cycle(\n  expand: 2\n) do\n  play :c4\nend")
+    assert_equal ["cycle(\n  every: 2\n) do", "end"], starts("cycle(\n  every: 2\n) do\n  play :c4\nend")
   end
 
   def test_only_the_cycle_that_is_long
@@ -169,7 +169,7 @@ class SongTextTest < Minitest::Test
   end
 
   def test_a_block_from_somewhere_else
-    assert_equal ["cycle(expand: 2, &riff)"], starts("riff = -> { play 60 }\ncycle(expand: 2, &riff)")
+    assert_equal ["cycle(every: 2, &riff)"], starts("riff = -> { play 60 }\ncycle(every: 2, &riff)")
   end
 
   private

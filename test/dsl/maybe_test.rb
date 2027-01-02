@@ -60,7 +60,7 @@ class MaybeTest < Minitest::Test
   end
 
   def test_a_list_over_several_bars_is_still_one_group
-    pairs = bars("cycle(expand: 2) { play maybe([60, 64]) }").flatten.each_slice(2)
+    pairs = bars("cycle { expand(2) { play maybe([60, 64]) } }").flatten.each_slice(2)
 
     assert_equal [[37, 41]], pairs.to_a.uniq
   end

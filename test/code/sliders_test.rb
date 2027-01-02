@@ -58,8 +58,8 @@ class SlidersTest < Minitest::Test
                   "play every(60, cycle: slider(4))" => [1, 16, 1],
                   "play [60, 64].shuffle(seed: slider(5))" => [1, 100, 1],
                   "x = slider(0.3)\nplay 60, sustain: x" => [0, 1, 0.01],
-                  "cycle(expand: slider(1.5)) { play 60 }" => [0, 3, 0.01],
-                  "cycle(expand: slider(2)) { play 60 }" => [1, 16, 1]
+                  "play(60).expand(slider(1.5))" => [0, 3, 0.01],
+                  "expand(slider(2)) { play 60 }" => [1, 16, 1]
   end
 
   def test_limits_of_its_own

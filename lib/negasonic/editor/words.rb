@@ -23,6 +23,7 @@ module Negasonic
         shuffle: "everything in it in a random order, or each play: shuffle(:each)",
         rotate: "moves its first notes to the end: rotate(1), or in each play: rotate(1, :each)",
         late: "starts later, by a part of its time: late(0.125)",
+        expand: "slower, over several cycles: expand(2). expand(0.5) is twice as fast",
         palindrome: "its notes forwards, and then backwards",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
@@ -42,7 +43,6 @@ module Negasonic
       ENVELOPE = { attack: "how slowly a note comes in", release: "how long it rings after its end" }.freeze
 
       CYCLE_OPTIONS = {
-        expand: "how many bars it lasts: 2, 1.5, 0.5",
         every: "3 plays one time in 3, 1.5 waits half of its time",
         sustain: "how much of its time a note sounds: 1 is until the next, and 2 goes on under it",
         maybe: "the chance that a note plays, 0 to 1. true is half",

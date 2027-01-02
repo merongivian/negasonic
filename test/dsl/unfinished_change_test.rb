@@ -26,7 +26,7 @@ class UnfinishedChangeTest < Minitest::Test
   end
 
   def test_around_cycles_and_synths
-    inside = "synth(:fm) { play 60, 64 }\ncycle(expand: 2) { play 67 }"
+    inside = "synth(:fm) { play 60, 64 }\ncycle { expand(2) { play 67 } }"
     songs = ["every(cycle: 2).sometimes(chance: 1) {\n#{inside}\n}",
              "every(cycle: 2) { sometimes(chance: 1) {\n#{inside}\n} }"]
 

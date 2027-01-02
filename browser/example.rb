@@ -22,9 +22,11 @@ end
 # The last effect comes first: the synth goes to the filter, then the echo, then the reverb.
 fx reverb: { wet: 50 }, echo: { wet: 70 }, filter: { freq: 1800, resonance: 500 } do
   synth :fm, m_volume: 90, volume: 60 do
-    cycle(expand: 2, sustain: 0.3, humanize: true) do
-      play scale(:e4, :minor_pentatonic)
-      play scale(:e4, :minor_pentatonic).reverse
+    cycle(sustain: 0.3, humanize: true) do
+      expand(2) do
+        play scale(:e4, :minor_pentatonic)
+        play scale(:e4, :minor_pentatonic).reverse
+      end
     end
   end
 end

@@ -22,15 +22,15 @@ class EngineTest < Minitest::Test
   end
 
   def test_long_cycles_start_over
-    assert_equal [0, 4], bars_that_start("fx(:eq) { cycle(expand: 4) { play 60 } }")
+    assert_equal [0, 4], bars_that_start("fx(:eq) { cycle { expand(4) { play 60 } } }")
     assert_equal [0, 2, 4, 6], bars_that_start("cycle(every: 2) { play 60 }")
-    assert_equal [0, 4], bars_that_start("cycle(expand: 2, every: 2) { play 60 }")
-    assert_equal [0, 3, 4, 6], bars_that_start("cycle(expand: 4) { play 60 }; cycle(every: 3) { play 60 }", 7)
+    assert_equal [0, 2, 4, 6], bars_that_start("cycle { expand(2) { every(cycle: 2) { play 60 } } }")
+    assert_equal [0, 3, 4, 6], bars_that_start("cycle { expand(4) { play 60 } }; cycle(every: 3) { play 60 }", 7)
   end
 
   def test_what_plays_every_bar_does_not_start_over
     ["2.times { play 60 }", "fx(:eq) { synth(:fm) { play 60 } }", "cycle(sustain: 1) { play 60 }",
-     "cycle(expand: 1, every: 1) { play 60 }", "cycle(every: 2) { synth(:fm) { play 60 } }"]
+     "cycle(every: 1) { expand(1) { play 60 } }", "cycle(every: 2) { synth(:fm) { play 60 } }"]
       .each { |code| assert_empty bars_that_start(code), code }
   end
 

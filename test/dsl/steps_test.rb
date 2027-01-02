@@ -31,8 +31,8 @@ class StepsTest < Minitest::Test
     assert_equal [[25, 30, 25, 30]], bars("synth(:drums) { play steps(:kick, 30) }", 1)
   end
 
-  def test_it_is_the_same_as_an_expanded_cycle
-    assert_equal notes("cycle(expand: 3) { 4.times { play 60, 64, 67 } }", cycles: 6),
+  def test_it_is_the_same_as_an_expand
+    assert_equal notes("cycle { expand(3) { 4.times { play 60, 64, 67 } } }", cycles: 6),
                  notes("play steps(:c4, :e4, :g4)", cycles: 6)
   end
 

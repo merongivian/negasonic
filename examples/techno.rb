@@ -15,9 +15,11 @@ fx echo: { wet: 40, delay: 118 }, # one beat, in 256ths of a second
    filter: { freq: 1000, resonance: 500 },
    distortion: { power: 40, volume: 141 } do
   synth :analog, waveform: :saw do
-    cycle(expand: 2, sustain: 0.6) do
-      play :a1, :rest, :a1, :a2, :rest, :a1, :rest, :g1, :a1, :rest, :a2, :rest, :c2, :rest, :a1, :rest
-      play :a1, :rest, :a1, :a2, :rest, :a1, :rest, :g1, :a1, :rest, :e2, :rest, :g2, :e2, :c2, :rest
+    cycle(sustain: 0.6) do
+      expand(2) do
+        play :a1, :rest, :a1, :a2, :rest, :a1, :rest, :g1, :a1, :rest, :a2, :rest, :c2, :rest, :a1, :rest
+        play :a1, :rest, :a1, :a2, :rest, :a1, :rest, :g1, :a1, :rest, :e2, :rest, :g2, :e2, :c2, :rest
+      end
     end
   end
 end

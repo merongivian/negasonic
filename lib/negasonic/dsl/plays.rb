@@ -5,9 +5,6 @@ module Negasonic
     # What can follow a play, after a dot or in its block, and when it runs: again in each turn of its cycle. See Chain,
     # Changed and Changes.
     module Plays
-      TOO_LATE = "The block of this play has ended. Its changes go in that block too"
-      private_constant :TOO_LATE
-
       # Works out the changes of each play now, so that their mistakes show before the song plays.
       def finish
         check_finished
@@ -51,35 +48,18 @@ module Negasonic
         lines.freeze
       end
 
-      # The `line` of a play is the last one of `lines`, until something changes it.
+      # What follows a play. See PlayLine.
       def chain_after(line, lines, block)
-        changes = []
-        start = starter(line, lines, changes)
-        start.call if @scope.changes.any?
+        place = PlayLine.new(line, lines, @scope) { |*changed| changed_line(*changed) }
         chain = Chain.new do |change|
-          start.call
-          changes << change
+          change.name == :expand ? expand_line(place, *change.arguments, change.call) : place.change(change)
           chain
         end
         chains << chain
         block ? in_block(chain, block) : chain
       end
 
-      # Puts the notes with their changes in the place of the line. The changes can come later, in another scope.
-      def starter(line, lines, changes)
-        place = lines.size - 1
-        scope = @scope
-        changed = nil
-        proc do
-          raise SongError, TOO_LATE if lines.frozen?
-
-          changed ||= changed_line(line, changes, scope).tap { |made| lines[place] = in_place_of(line, made) }
-          changed.forget
-        end
-      end
-
-      # A phrase keeps its time.
-      def in_place_of(line, changed) = line.is_a?(Share) ? line.with(note: changed) : changed
+      def expand_line(place, times, call) = place.replace { |line| expanded(times, [line], call) }
 
       # The block of a play is one change, which can have others in its lines.
       def in_block(chain, block) = chain.add(Change.new(:then, caller_locations, [], {}, block_of_lines(block)))
@@ -89,8 +69,16 @@ module Negasonic
 
       # The notes of a play with changes, or with some around it.
       def changed_line(line, changes, scope)
-        kind, all = line.is_a?(Share) ? [ChangedPhrase, line.note] : [Changed, Share.each_of(line, self)]
-        kind.new(all, &changing(changes, scope))
+        change = changing(changes, scope)
+        case line
+        when Expand then Joined.new([line], self, &change)
+        when Share then changed_phrase(line.note, &change)
+        else Changed.new(Share.each_of(line, self), &change)
+        end
+      end
+
+      def changed_phrase(plays, &)
+        plays.is_a?(Expand) ? Joined.new([plays], self, &) : ChangedPhrase.new(plays, &)
       end
 
       # Does the changes on some notes, for a Changed. Each run has the same random numbers, and what was

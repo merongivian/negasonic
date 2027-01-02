@@ -60,7 +60,7 @@ module Negasonic
 
       def self.cut_in(note, share, time)
         case note
-        when Step then [note.with(length: note.length * share.size / time), note.with(note: nil)]
+        when Step then [note.with(length: note.length * share.size / time), note.with(note: nil, calls: [])]
         when Array then cut(join(notes_in(share.with(note: note))), time)
         else [0, 1].map { |half| note.map { |one| cut_in(one, share, time)[half] } }
         end

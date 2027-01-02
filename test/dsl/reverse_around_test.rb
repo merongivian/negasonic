@@ -24,7 +24,7 @@ class ReverseAroundTest < Minitest::Test
   def test_it_keeps_its_time
     assert_same "play :a3\nplay [:g4, :e4]\nplay :c4\nplay :b3",
                 "play :a3\nreverse do\nplay :c4\nplay :e4, :g4\nend\nplay :b3"
-    assert_same "cycle(expand: 2) { play :g4, :e4, :c4 }", "cycle(expand: 2) { reverse { play :c4, :e4, :g4 } }"
+    assert_same "cycle { expand(2) { play :g4, :e4, :c4 } }", "cycle { expand(2) { reverse { play :c4, :e4, :g4 } } }"
   end
 
   def test_what_is_inside_lists_too
@@ -78,8 +78,8 @@ class ReverseAroundTest < Minitest::Test
   end
 
   def test_cycles_and_synths_inside
-    assert_same "cycle(expand: 2) { play :g4, :e4, :c4 }\ncycle { play :b4, :a4 }",
-                "reverse do\ncycle(expand: 2) { play :c4, :e4, :g4 }\ncycle { play :a4; play :b4 }\nend"
+    assert_same "cycle { play(:c4, :e4, :g4).expand(2).reverse }\ncycle { play :b4, :a4 }",
+                "reverse do\ncycle { expand(2) { play :c4, :e4, :g4 } }\ncycle { play :a4; play :b4 }\nend"
     assert_same "synth(:fm) { every(cycle: 2) { play :e4, :c4 } }",
                 "reverse { synth(:fm) { every(cycle: 2) { play :c4, :e4 } } }"
     assert_same "every(cycle: 2) { synth(:fm) { play :e4, :c4 } }",

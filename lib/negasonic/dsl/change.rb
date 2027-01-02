@@ -8,7 +8,7 @@ module Negasonic
       # These say when or where, so they need to know what to do: a block, or the next change after the dot.
       CONDITIONS = %i[every sometimes maybe peek steps].freeze
       # The song does these, and the others are what Ruby's lists can do.
-      BY_THE_SONG = [*CONDITIONS, :rhythm, :stack].freeze
+      BY_THE_SONG = [*CONDITIONS, :rhythm, :stack, :expand].freeze
       NEEDS_BLOCK = "every, sometimes, maybe, peek and steps need to know what to change, such as " \
                     ".every(cycle: 4) { it.reverse }"
       private_constant :NEEDS_BLOCK
@@ -28,6 +28,9 @@ module Negasonic
 
       # Whether it chooses some of the notes, and not all of them or none.
       def chooses? = %i[peek steps].include?(@name) || (@name == :every && @options[:notes])
+
+      # Whether the plays that it's around change as one list. A reverse, for example, puts the last play first.
+      def joins? = chooses? || %i[reverse shuffle rotate late expand].include?(@name)
 
       # Whether it is for each play on its own, as in reverse(:each) { play :c4, :e4 }
       def each? = @options.fetch(:each) { @arguments.include?(:each) }

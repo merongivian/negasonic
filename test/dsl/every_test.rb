@@ -56,7 +56,7 @@ class EveryTest < Minitest::Test
       assert_equal notes("cycle(every: 3) { #{inside} }", cycles: 9),
                    notes("every(cycle: 3) { cycle { #{inside} } }", cycles: 9)
     end
-    assert_equal [0, 4], bars("every(cycle: 2) { cycle(expand: 2) { play 60 } }", 8)
+    assert_equal [0, 4], bars("every(cycle: 2) { cycle { expand(2) { play 60 } } }", 8)
   end
 
   def test_around_several_things
@@ -107,7 +107,7 @@ class EveryTest < Minitest::Test
   def test_a_cycle_inside_lights_up_when_it_starts_over
     assert_equal [0, 3], lit("every(cycle: 3) { cycle { play 60 } }", "start", 6)
     assert_equal [1, 3], lit("every(cycle: 2, at: 2) { cycle { play 60 } }", "start", 4)
-    assert_equal [0, 1.5], lit("every(cycle: 3) { cycle(expand: 0.5) { play 60 } }", "start", 3)
+    assert_equal [0], lit("every(cycle: 3) { cycle { expand(0.5) { play 60 } } }", "start", 3)
     assert_empty lit("sometimes(chance: 0) { cycle { play 60 } }", "start", 3)
   end
 

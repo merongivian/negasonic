@@ -9,13 +9,13 @@ module Negasonic
       include Nodes
 
       NO_BLOCK = %i[plus minus up down reverse rotate shuffle palindrome late sample first last take drop compact
-                    flatten synth fx].freeze
+                    flatten synth fx expand].freeze
       CHOICES = %i[alternate alt choose stack maybe].freeze
       TAKE_CHANGES = [*DSL::Change::BY_THE_SONG, :then, :play].freeze
       # These give back a new list, and leave the one that they get as it was.
       NEW_LISTS = [*NO_BLOCK, *TAKE_CHANGES, :repeat, :map, :select, :reject, :*, :+, :-].freeze
       # These can also go around plays.
-      AROUND = %i[plus minus up down repeat reverse shuffle rotate late synth fx].freeze
+      AROUND = %i[plus minus up down repeat reverse shuffle rotate late synth fx expand].freeze
       PLAYS = %i[play cycle synth].freeze
       VALUES = %i[INTEGER FLOAT SYM STR].freeze
       ONLY_LAST = "Only the last line of this block counts. Put them in one, such as it.reverse.plus(12)"

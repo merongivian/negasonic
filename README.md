@@ -395,6 +395,15 @@ shuffle(seed: 3) do
 end
 ```
 
+And `rotate(1)` moves the first note to the end, so they start from the second one:
+
+```ruby
+rotate(1) do                  # e4 g4 b4 c4
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
 Each `cycle` in these blocks changes on its own, because they sound at the same time.
 
 With `:each`, every play in the block changes on its own, and a phrase counts as one play:
@@ -412,7 +421,7 @@ end
 ```
 
 It goes before the options, as in `up(1, :each, scale: [:c, :major])`, and works in `plus`, `minus`, `up`, `down`,
-`repeat`, `reverse`, `shuffle`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
+`repeat`, `reverse`, `shuffle`, `rotate`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
 
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.

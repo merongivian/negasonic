@@ -7,9 +7,9 @@ const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTE
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
-const EACH_PLAY = ["plus", "minus", "up", "down", "repeat", "reverse", "shuffle"]; // as in reverse(:each) { play :c4, :e4 }
+const EACH_PLAY = ["plus", "minus", "up", "down", "repeat", "reverse", "shuffle", "rotate"]; // as in reverse(:each) { play :c4, :e4 }
 const CALLS = ["synth", "fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree", ...EACH_PLAY];
-const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "reverse", "shuffle", "synth", "fx"];
+const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "reverse", "shuffle", "rotate", "synth", "fx"];
 const TAKES_EFFECTS = ["fx", "fx list", "fx settings"]; // the last two are synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `fx :reverb, wet: 50, ` is

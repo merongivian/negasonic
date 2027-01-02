@@ -32,6 +32,7 @@ module Negasonic
       def repeat(...) = change_plays(:repeat, ...)
       def reverse(...) = change_plays(:reverse, ...)
       def shuffle(...) = change_plays(:shuffle, ...)
+      def rotate(...) = change_plays(:rotate, ...)
       def synth(...) = change_plays(:synth, ...)
       def fx(...) = change_plays(:fx, ...)
 

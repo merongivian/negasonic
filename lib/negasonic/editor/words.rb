@@ -21,6 +21,7 @@ module Negasonic
         repeat: "each note several times: repeat(2)",
         reverse: "everything in it backwards, or each play: reverse(:each)",
         shuffle: "everything in it in a random order, or each play: shuffle(:each)",
+        rotate: "moves its first notes to the end: rotate(1), or in each play: rotate(1, :each)",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
         sometimes: "plays everything in it, or nothing",

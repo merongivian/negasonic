@@ -83,7 +83,7 @@ class LostChangesTest < Minitest::Test
   end
 
   def test_a_change_without_its_notes
-    { "take(1)" => "take", "rotate(2)" => "rotate" }.each do |change, name|
+    { "take(1)" => "take", "drop(1)" => "drop" }.each do |change, name|
       message = "#{name} needs notes before it, such as it.#{name} in a block, or play(:c4, :e4).#{name}"
 
       assert_mistakes ".every(cycle: 2) { #{change} }" => message, " { #{change} }" => message

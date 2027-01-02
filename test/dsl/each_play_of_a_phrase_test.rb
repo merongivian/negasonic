@@ -10,7 +10,8 @@ class EachPlayOfAPhraseTest < Minitest::Test
   CHANGES = { "plus(12)" => "plus(12, :each)", "minus(5)" => "minus(5, each: true)", "repeat(2)" => "repeat(2, :each)",
               "up(1, scale: [:c, :major])" => "up(1, :each, scale: [:c, :major])",
               "down(1, scale: [:c, :major])" => "down(1, :each, scale: [:c, :major])", "reverse" => "reverse(:each)",
-              "shuffle(seed: 3)" => "shuffle(:each, seed: 3)", "synth(:fm)" => "synth(:fm, :each)",
+              "shuffle(seed: 3)" => "shuffle(:each, seed: 3)", "rotate" => "rotate(:each)",
+              "rotate(2)" => "rotate(2, :each)", "synth(:fm)" => "synth(:fm, :each)",
               "fx(:reverb)" => "fx(:reverb, :each)" }.freeze
   CONDITIONS = ["", "every(cycle: 2).", "peek(at: 2, of: 2).", "every(notes: 3).", "steps(of: 3).",
                 "every(cycle: 2).peek(of: 2)."].freeze

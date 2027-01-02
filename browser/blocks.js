@@ -1,7 +1,7 @@
 // Follows the blocks of a song's code, from what opens them to their `end` or }. It works in unfinished code too.
 // A word after a dot doesn't count, except the ones that follow each other in a play: every(cycle: 4).peek(of: 3)
 // And the ones with options, if they have brackets: shuffle(seed: 30)
-export const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.(?!(?:every|sometimes|maybe|peek|steps|rhythm|synth|fx)\b|(?:shuffle|sample|plus|minus|up|down|repeat|reverse)\()\w+|\brand\b(?!\()|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
+export const TOKEN = /(?<skip>#.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d[\w.]*|\.(?!(?:every|sometimes|maybe|peek|steps|rhythm|synth|fx)\b|(?:shuffle|sample|plus|minus|up|down|repeat|reverse|rotate)\()\w+|\brand\b(?!\()|::)|:(?<symbol>\w+)|(?<key>\w+):(?!:)|(?<word>\w+)|(?<line>\n)|(?<mark>[()[\]{},;])/g;
 const NEEDS_END = ["if", "unless", "while", "until", "for", "case", "def", "begin", "class", "module"];
 
 // The two words that open and close a block, if the cursor touches one: `do` and `end`, or `if` and `end`.

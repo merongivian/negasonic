@@ -4,12 +4,13 @@ module Negasonic
   module DSL
     # The changes of this language that a list of notes can have, around plays: plus(12) { play :c4, :e4 }
     # Each play in the block gets the change, after its own ones. In the block of a play they are one of its lines.
-    # What needs all the notes together gets them as one list: a reverse, a shuffle, or a change after a peek. With
-    # :each it gets one for each play. What else Ruby's lists do by themselves only goes after the notes.
+    # What needs all the notes together gets them as one list: a reverse, a shuffle, a rotate, or a change after a
+    # peek. With :each it gets one for each play. What else Ruby's lists do by themselves only goes after the notes.
     module AroundPlays
       EXAMPLES = { plus: "plus(12)", minus: "minus(12)", up: "up(1)", down: "down(1)", repeat: "repeat(2)",
-                   synth: "synth(:fm)", fx: "fx(:reverb)", reverse: "reverse", shuffle: "shuffle" }.freeze
-      ORDERS = %i[reverse shuffle].freeze
+                   synth: "synth(:fm)", fx: "fx(:reverb)", reverse: "reverse", shuffle: "shuffle",
+                   rotate: "rotate(1)" }.freeze
+      ORDERS = %i[reverse shuffle rotate].freeze
       MOST = 3 # inside each other, because more could stop Ruby in the browser
       TOO_MANY = "Only 3 blocks that change all their notes as one list can be inside each other, such as " \
                  "reverse { play :c4 } or peek(of: 2).plus(12) { play :c4, :e4 }"
@@ -22,6 +23,7 @@ module Negasonic
       def repeat(*, **, &) = around_plays(:repeat, caller_locations, [*], **, &)
       def reverse(*, **, &) = around_plays(:reverse, caller_locations, [*], **, &)
       def shuffle(*, **, &) = around_plays(:shuffle, caller_locations, [*], **, &)
+      def rotate(*, **, &) = around_plays(:rotate, caller_locations, [*], **, &)
 
       # Gives the plays in the block the change, and what was before its dot: every(cycle: 2).plus(12) { play :c4 }
       def change_plays(change, before = [], &block)

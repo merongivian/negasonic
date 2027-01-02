@@ -15,7 +15,7 @@ module Negasonic
       # These give back a new list, and leave the one that they get as it was.
       NEW_LISTS = [*NO_BLOCK, *TAKE_CHANGES, :repeat, :map, :select, :reject, :*, :+, :-].freeze
       # These can also go around plays.
-      AROUND = %i[plus minus up down repeat reverse shuffle synth fx].freeze
+      AROUND = %i[plus minus up down repeat reverse shuffle rotate synth fx].freeze
       PLAYS = %i[play cycle synth].freeze
       VALUES = %i[INTEGER FLOAT SYM STR].freeze
       ONLY_LAST = "Only the last line of this block counts. Put them in one, such as it.reverse.plus(12)"

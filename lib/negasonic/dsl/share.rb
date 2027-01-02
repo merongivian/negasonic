@@ -18,6 +18,12 @@ module Negasonic
 
       def self.sum(shares) = shares.sum(&:size)
 
+      # How many parts of the time something in a list has. A phrase has one for each of its plays.
+      def self.size_of(one) = one.is_a?(Share) ? one.size : 1
+
+      # The same for some lines of the song.
+      def self.time_of(lines) = lines.sum { |line| size_of(line) }
+
       def self.list?(made) = made.is_a?(Array) && made.all?(Share)
 
       # What an alternate, choose or stack gets, as lists.

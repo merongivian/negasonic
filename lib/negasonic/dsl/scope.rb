@@ -8,8 +8,9 @@ module Negasonic
     # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one. `followed` are the
     # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes. `changes` are
     # those around it, such as a rhythm or a plus, with the inner ones first. `sustain` is that of a phrase.
-    # `phrases` is how many of them it's in.
+    # `phrases` is how many of them it's in, and `joined` how many blocks whose notes change as one list.
+    # `each` makes one list of each play, for the blocks with :each, with the inner ones first.
     Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed, :changes,
-                        :sustain, :phrases)
+                        :sustain, :phrases, :joined, :each)
   end
 end

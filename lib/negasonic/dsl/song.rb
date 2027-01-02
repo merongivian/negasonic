@@ -79,7 +79,7 @@ module Negasonic
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
         scoped(envelope: envelope, sustain: sustain) do
           line = (notes in [Phrase => phrase]) ? line_of(phrase) : line_with(notes, calls)
-          chain_after(line, add(line), block)
+          chain_after(line, add_play(line), block)
         end
       end
 
@@ -101,7 +101,7 @@ module Negasonic
 
       def first_scope
         synth = Sunvox::SYNTHS.fetch(:analog_generator).with
-        Scope.new(nil, synth, nil, {}, nil, nil, [], nil, [], [], nil, 0)
+        Scope.new(nil, synth, nil, {}, nil, nil, [], nil, [], [], nil, 0, 0, [])
       end
 
       def line_with(notes, calls)

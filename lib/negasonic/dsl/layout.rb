@@ -51,7 +51,7 @@ module Negasonic
 
       # The notes of a play with changes have sizes of their own. So does a phrase, which can be between other plays.
       def spread_shares(steps, start, length)
-        sizes = steps.map { |step| step.is_a?(Share) ? step.size : 1 }
+        sizes = steps.map { |step| Share.size_of(step) }
         part = length / sizes.sum
         spread_each(steps.zip(sizes)) do |(step, size)|
           spread_one(step.is_a?(Share) ? step.note : step, start, part * size).tap { start += part * size }

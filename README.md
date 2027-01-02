@@ -361,6 +361,49 @@ end
 
 With `every(cycle: 2) { play :c4 }` it's the play that has its turn, so it's silent in the next cycle.
 
+`peek`, `steps` and `every(notes: 3)` choose some of the notes. They choose from all the plays in the block, as if it was
+one long play where each note in a list counts:
+
+```ruby
+peek(at: 2, of: 2).plus(12) do   # c4 e4, and the second half higher: g5 b5
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
+`reverse` around plays also takes all their notes as one list, and it goes backwards. The plays do their own changes first:
+
+```ruby
+reverse do                    # b4 g4 e4 c4
+  play :c4, :e4
+  play :g4, :b4
+end
+
+peek(at: 2, of: 2).reverse do # c4 e4, and the second half backwards: b4 g4
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
+Each `cycle` in the block goes backwards on its own, because they sound at the same time.
+
+With `:each`, every play in the block changes on its own, and a phrase counts as one play:
+
+```ruby
+reverse(:each) do                        # e4 c4, b4 g4
+  play :c4, :e4
+  play :g4, :b4
+end
+
+peek(at: 2, of: 2).plus(12, :each) do    # c4 e5, g4 b5
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
+It goes before the options, as in `up(1, :each, scale: [:c, :major])`, and works in `plus`, `minus`, `up`, `down`,
+`repeat` and `reverse`, and in `synth` and `fx` after a condition. `each: true` is the same, and normally it's `false`.
+
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.
 

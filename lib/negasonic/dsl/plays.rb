@@ -12,6 +12,7 @@ module Negasonic
       def finish
         check_finished
         chains.each(&:check_finished)
+        joins.each(&:forget) # a play with a name can have changed after its cycle
         cycles.each(&:calls)
       end
 
@@ -27,10 +28,20 @@ module Negasonic
       # What can still change, because a song can give a play a name.
       def chains = @chains ||= []
 
+      # The blocks whose notes change as one list.
+      def joins = @joins ||= []
+
       # Adds a line to the block that the song is in: a part of its cycle, or one more of the notes of a pattern.
       def add(line)
         check_outside
         (@scope.lines || @scope.cycle.slots) << line
+      end
+
+      # The same for a play, which has a list of its own if a block around it has :each. Its changes go there.
+      def add_play(line)
+        return add(line) if @scope.each.empty?
+
+        [line].tap { |own| add(@scope.each.reduce(own) { |lines, join| [joined(lines, join)] }.first) }
       end
 
       # The lines that a block adds. `change` is for the cycles in it. Without one, it can't have any.
@@ -62,7 +73,7 @@ module Negasonic
         proc do
           raise SongError, TOO_LATE if lines.frozen?
 
-          changed ||= changing(line, changes, scope).tap { |made| lines[place] = in_place_of(line, made) }
+          changed ||= changed_line(line, changes, scope).tap { |made| lines[place] = in_place_of(line, made) }
           changed.forget
         end
       end
@@ -76,12 +87,17 @@ module Negasonic
       # New ones for each thing that needs them.
       def dice = Dice.new(@scope&.frozen)
 
-      # The notes of a play with changes, or with some around it. Each run has the same random numbers, and what was
-      # around it. `strict` is for when all the changes have to fit.
-      def changing(line, changes, scope)
-        seed = rand(2**64)
+      # The notes of a play with changes, or with some around it.
+      def changed_line(line, changes, scope)
         kind, all = line.is_a?(Share) ? [ChangedPhrase, line.note] : [Changed, Share.each_of(line, self)]
-        kind.new(all) do |notes, turn, strict: false, &version|
+        kind.new(all, &changing(changes, scope))
+      end
+
+      # Does the changes on some notes, for a Changed. Each run has the same random numbers, and what was
+      # around it. `strict` is for when all the changes have to fit.
+      def changing(changes, scope)
+        seed = rand(2**64)
+        proc do |notes, turn, strict: false, &version|
           scoped(**scope.to_h) do
             @strict = strict
             seeded(seed) { in_turn(turn, version) { made_by([*changes, *scope.changes], notes) } }

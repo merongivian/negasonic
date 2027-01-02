@@ -9,9 +9,9 @@ class ConditionsAroundTest < Minitest::Test
 
   SCALE = "scale(:c4, :major).first(4)"
   CHANGES = ["plus(12)", "minus(5)", "up(1)", "down(2)", "repeat(2)", "up(1, scale: [:c, :minor])"].freeze
-  CONDITIONS = ["every(cycle: 2)", "every(cycle: 3, at: [1, 3])", "every(notes: 3, at: 2)", "peek(of: 2)",
-                "peek(at: 2, of: 2)", "steps(of: 3)", "every(cycle: 2).peek(at: 1, of: 2)",
-                "every(cycle: 2)\n.every(notes: 2)", "rhythm(3, of: 4)"].freeze
+  CONDITIONS = ["every(cycle: 2)", "every(cycle: 3, at: [1, 3])", "rhythm(3, of: 4)"].freeze
+  CHOICES = ["every(notes: 3, at: 2)", "peek(of: 2)", "peek(at: 2, of: 2)", "steps(of: 3)", "peek(at: 2..3, of: 4)",
+             "every(cycle: 2).peek(at: 1, of: 2)", "every(cycle: 2)\n.every(notes: 2)"].freeze
 
   def assert_same(wanted, code, cycles: 6)
     assert_equal notes(wanted, cycles: cycles), notes(code, cycles: cycles), code
@@ -22,6 +22,29 @@ class ConditionsAroundTest < Minitest::Test
       assert_same "play(#{SCALE}).#{condition}.#{change}\nplay(#{SCALE}).reverse.#{condition}.#{change}\nplay 50",
                   "#{condition}.#{change} do\nplay #{SCALE}\nplay(#{SCALE}).reverse\nend\nplay 50"
     end
+  end
+
+  # These choose some of the notes: those of all the plays, as one list.
+  def test_choices_are_from_all_the_plays
+    CHOICES.product([*CHANGES, "synth(:fm)", "fx(:reverb)"]).each do |choice, change|
+      assert_same "play([*#{SCALE}, *#{SCALE}.reverse]).#{choice}.#{change}",
+                  "#{choice}.#{change} do\nplay #{SCALE}\nplay(#{SCALE}).reverse\nend"
+    end
+  end
+
+  def test_plays_keep_their_time_in_a_choice
+    assert_same "play 50\nplay 60, 62\nplay 76", "play 50\npeek(at: 2, of: 2).plus(12) { play 60, 62\nplay 64 }"
+  end
+
+  def test_each_cycle_has_a_choice_of_its_own
+    assert_equal notes("cycle { play 60, 74 }\ncycle { play 64\nplay 77 }").sort,
+                 notes("peek(at: 2, of: 2).plus(12) { cycle { play 60, 62 }\ncycle { play 64\nplay 65 } }").sort
+  end
+
+  def test_a_choice_lights_up
+    places = run!("peek(at: 2, of: 2).plus(12) do\nplay 60\nplay 62\nend")[:places]
+
+    assert_includes places, [[0, 0], [0, 18]]
   end
 
   def test_with_others_around
@@ -74,8 +97,8 @@ class ConditionsAroundTest < Minitest::Test
                                          "play(:c4, :e4).every(cycle: 4) { |notes| notes.reverse }",
     "play(60) { every(cycle: 2).plus(12) { play 64 } }" =>
         "A play, a cycle or a synth can't go inside another play. Write it on its own line, outside of this one",
-    "every(cycle: 2).reverse { play 60 }" =>
-        "reverse goes after a play, and the play needs parentheses: play(:c4, :e4).reverse"
+    "every(cycle: 2).shuffle { play 60 }" =>
+        "shuffle goes after a play, and the play needs parentheses: play(:c4, :e4).shuffle"
   }.freeze
 
   def test_mistakes

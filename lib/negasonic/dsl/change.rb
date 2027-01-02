@@ -11,7 +11,8 @@ module Negasonic
       BY_THE_SONG = [*CONDITIONS, :rhythm, :stack].freeze
       NEEDS_BLOCK = "every, sometimes, maybe, peek and steps need to know what to change, such as " \
                     ".every(cycle: 4) { it.reverse }"
-      private_constant :NEEDS_BLOCK
+      ONLY_ONE = "each goes around plays, such as reverse(:each) { play :c4, :e4 }. Here there is only one"
+      private_constant :NEEDS_BLOCK, :ONLY_ONE
 
       attr_reader :name, :arguments, :options, :block, :dice
 
@@ -25,6 +26,15 @@ module Negasonic
       end
 
       def waiting? = @block.nil? && CONDITIONS.include?(@name)
+
+      # Whether it chooses some of the notes, and not all of them or none.
+      def chooses? = %i[peek steps].include?(@name) || (@name == :every && @options[:notes])
+
+      # Whether it is for each play on its own, as in reverse(:each) { play :c4, :e4 }
+      def each? = @options.fetch(:each) { @arguments.include?(:each) }
+
+      # The same one, without saying so.
+      def for_notes = Change.new(@name, @locations, @arguments - [:each], @options.except(:each), @block)
 
       # The same one, with another as its block, which in a maybe gets one note.
       def around(other)
@@ -53,6 +63,7 @@ module Negasonic
       private
 
       def changed(notes)
+        raise SongError, ONLY_ONE if each?
         return notes.first.song.apply(self, notes) if BY_THE_SONG.include?(@name)
 
         notes.public_send(@name, *@arguments, **@options, &@block)

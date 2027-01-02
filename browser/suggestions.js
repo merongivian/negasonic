@@ -7,8 +7,9 @@ const CHANGES = ["every", "sometimes", "maybe", "peek", "steps", "rhythm"], AFTE
 const TYPING = /(?<![\w.])(?<colon>:?)(?<start>[a-z_]\w*|)$/i;
 const AROUND_NOTES = ["alternate", "alt", "choose", "stack", "steps", "maybe", "every", "sometimes", "peek"], TAKES_NOTES = ["play", ...AROUND_NOTES];
 const ONLY_OPTIONS = ["freeze", "shuffle", "sample", "rand", "up", "down", "repeat", "rhythm"]; // for which nothing else is suggested
-const CALLS = ["synth", "fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree"];
-const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "synth", "fx"];
+const EACH_PLAY = ["plus", "minus", "up", "down", "repeat", "reverse"]; // as in reverse(:each) { play :c4, :e4 }
+const CALLS = ["synth", "fx", "cycle", ...ONLY_OPTIONS, ...TAKES_NOTES, "scale", "chord", "chord_degree", ...EACH_PLAY];
+const AROUND_PLAYS = ["plus", "minus", "up", "down", "repeat", "reverse", "synth", "fx"];
 const TAKES_EFFECTS = ["fx", "fx list", "fx settings"]; // the last two are synth's fx: [ ] and fx: { }
 
 // The call that the cursor is in, with its names and options so far: `fx :reverb, wet: 50, ` is
@@ -20,7 +21,8 @@ function callAt(code) {
     const { symbol, key, word, mark, line } = token;
     if (symbol) here.names.push(symbol);
     if (key) { here.keys.push(key); here.key = key; }
-    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets, around: here, afterDot: code[index - 1] === "." };
+    const afterDot = code[index - 1] === ".";
+    if (CALLS.includes(word)) here = { ...nothing(), call: word, inBrackets: here.inBrackets, around: here, afterDot, index };
     if (mark === ",") { here.commas++; here.key = null; }
     if (mark === ";" || word === "do" || (line && before.mark !== "," && !here.inBrackets)) here = nothing();
     if (mark && "([{".includes(mark)) {
@@ -78,6 +80,7 @@ function afterColon(here, start, words, code) {
     return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
   }
   if (VALUES[call]) return valuesOf(here, start, words);
+  if (EACH_PLAY.includes(call)) return aroundPlays(here, code) ? named(["each"]) : [];
   if (AROUND_NOTES.includes(call)) return playable(start, words, code);
   return call === "play" && (start || isDrums(synthAt(code))) ? playable(start, words, code) : [];
 }
@@ -147,6 +150,12 @@ function startOf(code) {
 function afterDot(object, start, words) {
   if (/^\d/.test(object)) return start ? [{ name: "times", text: "times", about: "repeats a block" }] : [];
   return start || /[)\]]/.test(object) ? plain(words.list_methods) : [];
+}
+
+// Whether a change is around plays, and not after one or in its block.
+function aroundPlays({ index, afterDot }, code) {
+  const { start, inPlay } = startOf(joined(code.slice(0, index)).replace(/\.$/, ""));
+  return !inPlay && (!afterDot || CHANGES.includes(start));
 }
 
 // What to suggest after `code`, the code before the cursor. The chosen one's text goes from `from` to the cursor.

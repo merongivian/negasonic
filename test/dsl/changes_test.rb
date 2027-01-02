@@ -425,7 +425,7 @@ class ChangesTest < Minitest::Test
     { "play 60, 62" => "every", "play :c4, 60.5" => "every", "play [60, 62]" => "every",
       "play alternate(60, 62)" => "every", "play scale(:c4, :major)" => "every",
       "play :c4, :e4" => "reverse", "play 60, sustain: 1" => "plus",
-      "play maybe(60)" => "every", "every(cycle: 2)" => "reverse" }.each do |play, name|
+      "play maybe(60)" => "every", "every(cycle: 2)" => "rotate" }.each do |play, name|
       result = error_from("#{play}\n.#{name}(12)")
 
       assert_equal ["#{name} goes after a play, and the play needs parentheses: play(:c4, :e4).#{name}", 2],

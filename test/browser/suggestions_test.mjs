@@ -92,7 +92,7 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
-const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "maybe", "every", "sometimes", "synth", "fx", "peek"];
+const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "reverse", "maybe", "every", "sometimes", "synth", "fx", "peek"];
 cases("one after the other, around lines", [
   ["every(cycle: 4).pe|", ["peek"]], ["every(cycle: 4).|", CHANGES], ["rhythm(\"x..x\").|", CHANGES], ["every(cycle: 4).rhythm(3, of: 8).ma|", ["maybe"]],
   ["sometimes.ev|", ["every"]], ["cycle do\n  every(cycle: 4)\n    .pe|", ["peek"]],
@@ -232,6 +232,13 @@ test("what gets replaced, and with what", () => {
   assert.equal(at("syn|").items[0].text, "synth");
 });
 
+cases("a change around plays can be for each of them", [
+  ["reverse(:|", ["each"]], ["reverse :e|", ["each"]], ["plus(12, :e|", ["each"]], ["up(1, :|", ["each"]],
+  ["every(cycle: 2).peek(of: 2).plus(12, :|", ["each"]], ["every(cycle: 2)\n  .reverse(:|", ["each"]],
+  ["play(:c4).plus(12, :|", []], ["play(:c4)\n  .reverse(:|", []], ["play(:c4).every(cycle: 2).plus(12, :|", []], ["play :c4 do\n  reverse :e|", []],
+  ["play notes.reverse, :fs4|", []], ["play notes.reverse, :fs|", ["fs4", "fs3", "fs5", "fs2", "fs6", "fs1", "fs7", "fs8"]], ["plus(sl|", ["slider"]],
+]);
+
 cases("the options of a play", [
   ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["synth(:fm) { play [:c4, :e4], rel|", ["release"]],
   ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["synth(:drums) { play :kick, re|", []], ["synth(:drums) { play :kick, su|", ["sustain"]],
@@ -260,7 +267,7 @@ cases("another synth for the notes of a play", [
 ]);
 
 cases("changes around plays, and their scale", [
-  ["plu|", ["plus"]], ["rep|", ["repeat"]], ["play :c4, plu|", []], ["play choose(:c4, plu|", []],
+  ["plu|", ["plus"]], ["rep|", ["repeat"]], ["rev|", ["reverse"]], ["play :c4, plu|", []], ["play choose(:c4, plu|", []],
   ["up(1, scale: [:d|", ["ds", "db"]], ["play(:c4).up(1, scale: [:c, :minor_p|", ["minor_pentatonic"]], ["plus(12) { pla|", ["play"]],
   ["play :c4 do\n  plus(12).re|", ["reverse", "repeat"]], ["play :c4 do\n  rep|", ["repeat"]], ["plus(12) do|", []], ["dow|", ["down"]],
 ]);
@@ -275,5 +282,5 @@ cases("changes in the block of a play, and after its name", [
   ["play :c4 do\n  every(cycle: 2).re|", ["reverse", "repeat"]], ["play(:c4).every(cycle: 2) do\n  peek(of: 2).pl|", ["plus"]],
   ["play :c4,\n  :e4 do\n  every(cycle: 2) { it.up(1) }\n  sometimes.ro|", ["rotate"]], ["play :c4 do\n  every cycle: 2 do\n    maybe.pl|", ["plus"]],
   ["low = play(:c4)\nlow.ev|", ["every"]], ["low = play(:c4)\nlow.pl|", ["plus"]],
-  ["play :c4\nevery(cycle: 2).re|", ["repeat"]], ["play(:c4) { it.reverse }\nevery(cycle: 2).rot|", []], ["every(cycle: 2) { sometimes.pl|", ["plus"]], ["low = [:c4]\nlow.ev|", []],
+  ["play :c4\nevery(cycle: 2).re|", ["repeat", "reverse"]], ["play(:c4) { it.reverse }\nevery(cycle: 2).rot|", []], ["every(cycle: 2) { sometimes.pl|", ["plus"]], ["low = [:c4]\nlow.ev|", []],
 ]);

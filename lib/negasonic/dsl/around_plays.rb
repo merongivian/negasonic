@@ -4,31 +4,74 @@ module Negasonic
   module DSL
     # The changes of this language that a list of notes can have, around plays: plus(12) { play :c4, :e4 }
     # Each play in the block gets the change, after its own ones. In the block of a play they are one of its lines.
-    # What Ruby's lists do by themselves, such as reverse, only goes after the notes.
+    # What needs all the notes together gets them as one list: a reverse, or a change after a peek. With :each it gets
+    # one for each play. What else Ruby's lists do by themselves only goes after the notes.
     module AroundPlays
       EXAMPLES = { plus: "plus(12)", minus: "minus(12)", up: "up(1)", down: "down(1)", repeat: "repeat(2)",
-                   synth: "synth(:fm)", fx: "fx(:reverb)" }.freeze
-      private_constant :EXAMPLES
+                   synth: "synth(:fm)", fx: "fx(:reverb)", reverse: "reverse" }.freeze
+      MOST = 3 # inside each other, because more could stop Ruby in the browser
+      TOO_MANY = "Only 3 blocks that change all their notes as one list can be inside each other, such as " \
+                 "reverse { play :c4 } or peek(of: 2).plus(12) { play :c4, :e4 }"
+      private_constant :EXAMPLES, :MOST, :TOO_MANY
 
-      def plus(semitones, &) = around_plays(:plus, caller_locations, [semitones], &)
-      def minus(semitones, &) = around_plays(:minus, caller_locations, [semitones], &)
-      def up(places, **, &) = around_plays(:up, caller_locations, [places], **, &)
-      def down(places, **, &) = around_plays(:down, caller_locations, [places], **, &)
-      def repeat(times, &) = around_plays(:repeat, caller_locations, [times], &)
+      def plus(*, **, &) = around_plays(:plus, caller_locations, [*], **, &)
+      def minus(*, **, &) = around_plays(:minus, caller_locations, [*], **, &)
+      def up(*, **, &) = around_plays(:up, caller_locations, [*], **, &)
+      def down(*, **, &) = around_plays(:down, caller_locations, [*], **, &)
+      def repeat(*, **, &) = around_plays(:repeat, caller_locations, [*], **, &)
+      def reverse(*, **, &) = around_plays(:reverse, caller_locations, [*], **, &)
 
-      # Gives each play in the block the change, and what was before its dot, as if they came after the play:
-      # every(cycle: 2).plus(12) { play :c4 }
+      # Gives the plays in the block the change, and what was before its dot: every(cycle: 2).plus(12) { play :c4 }
       def change_plays(change, before = [], &block)
         raise SongError, needs_plays(change.name) unless block
 
         check_whole([], block)
-        steps = []
-        chain = Chain.new { |step| steps << step }
-        [*before, change].each { |one| chain.add(for_all_plays(one)) }
-        scoped(changes: [*steps, *@scope.changes], &block)
+        steps = steps_of([*before, for_notes(change.for_notes)])
+        unless change.name == :reverse || before.any?(&:chooses?)
+          return scoped(changes: [*steps, *@scope.changes], &block)
+        end
+
+        together(steps, change.each?, &block)
       end
 
       private
+
+      # A list goes backwards in Ruby without the notes that are in its chords.
+      def for_notes(change)
+        return change unless change.name == :reverse
+
+        Change.new(:then, caller_locations, change.arguments, change.options, Joined.method(:backwards).to_proc)
+      end
+
+      # As complete changes, each with the conditions before its dot.
+      def steps_of(changes)
+        steps = []
+        chain = Chain.new { |step| steps << step }
+        changes.each { |one| chain.add(for_all_plays(one)) }
+        steps
+      end
+
+      # Changes the notes of the block as one list, or those of each play in it. The changes around them are for their
+      # plays, which already have them.
+      def together(steps, each, &)
+        raise SongError, TOO_MANY if @scope.joined == MOST
+
+        join = join_with(steps)
+        scoped(joined: @scope.joined + 1) do
+          next scoped(each: [join, *@scope.each], &) if each
+
+          lines = collect(join, &)
+          add(joined(lines, join)) if lines.any?
+        end
+      end
+
+      # Makes one list of some lines, with these changes. A cycle gets its lines later.
+      def join_with(steps)
+        ->(lines) { joins.push(Joined.new(lines, self, &changing(steps, @scope.with(changes: [])))).last }
+      end
+
+      # The lines keep their time.
+      def joined(lines, join) = Share.new(join.call(lines), Share.time_of(lines), self)
 
       def around_plays(name, locations, arguments, **options, &block)
         return line_of_a_play(name, locations, arguments, options, block) if line?

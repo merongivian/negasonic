@@ -50,7 +50,7 @@ module Negasonic
         end
       end
 
-      def calls = @slots.flatten.flat_map(&:calls)
+      def calls = [@slots, @pattern].flatten.flat_map(&:calls)
 
       def empty? = @slots.empty?
 

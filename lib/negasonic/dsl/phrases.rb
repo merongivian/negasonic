@@ -32,7 +32,7 @@ module Negasonic
         raise SongError, TOO_MANY if @scope.phrases == MOST
 
         plays = seeded(@scope.frozen ? rand(2**64) : phrase.seed) do
-          scoped(changes: [], phrases: @scope.phrases + 1) { collect(&phrase.block) }
+          scoped(changes: [], each: [], phrases: @scope.phrases + 1) { collect(&phrase.block) }
         end
         plays.empty? ? raise(SongError, NO_PLAYS) : plays
       end

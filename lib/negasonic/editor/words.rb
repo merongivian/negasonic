@@ -19,6 +19,7 @@ module Negasonic
         up: "higher in the scale: up(1)",
         down: "lower in the scale: down(1)",
         repeat: "each note several times: repeat(2)",
+        reverse: "everything in it backwards, or each play: reverse(:each)",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
         sometimes: "plays everything in it, or nothing",

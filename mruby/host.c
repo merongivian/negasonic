@@ -9,10 +9,13 @@
 extern const uint8_t negasonic_code[];
 static mrb_state *mrb;
 
+void init_tree(mrb_state *mrb);
+
 EMSCRIPTEN_KEEPALIVE int start(void)
 {
   mrb = mrb_open();
   if (!mrb) return 1;
+  init_tree(mrb);
   mrb_load_irep(mrb, negasonic_code);
   if (mrb->exc) { mrb_print_error(mrb); return 2; }
   return 0;

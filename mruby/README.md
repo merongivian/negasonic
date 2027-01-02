@@ -1,12 +1,13 @@
 # Negasonic in mruby, a trial
 
-It plays 979 of 1013 test songs exactly as CRuby does, with the same messages for SunVox. Of the others, 23 are
-mistakes with other words, 8 are mistakes of sliders, and 3 sound different and aren't understood yet.
+It gives the same as CRuby in 996 of 1013 test songs: the messages for SunVox, the highlighted code, the sliders, the
+punchcard and the mistakes. 11 others are mistakes with slightly other words, and 6 only highlight other pieces.
 
-- `compat.rb`: what Negasonic uses of Ruby and mruby doesn't have.
-- `after.rb`: replaces what reads a song's text, so there is no highlighting, no sliders, and no "did you mean".
-  Nothing stops an endless loop either.
+- `compat.rb`: what Negasonic uses of Ruby and mruby doesn't have. It also makes Ruby's own syntax tree from Prism's.
+- `tree.c`: gives a song's syntax tree, from the Prism inside mruby, and which call of the song each `play` comes from.
+- `after.rb`: the few parts of Negasonic that work in another way.
+- `hash_in_list.patch`: in mruby 4.1.1, `[a: 1]` is `[]`. `build.sh` applies it.
 - `host.c`, `config.rb`, `build.sh`: make the WebAssembly file, with mruby 4.1.1 and Emscripten 4.0.14.
 
-The comparison used the same simple random numbers in both, because mruby's own are others than Ruby's, and only
-take small seeds.
+Missing: nothing stops an endless loop, there is no "did you mean", and mruby's random numbers are others than Ruby's,
+with only small seeds. The comparison used the same simple random numbers in both.

@@ -1,20 +1,26 @@
 # What Negasonic uses of Ruby and mruby doesn't have. Loaded before it.
 module Kernel
-  # Read only when it's needed, because there are many, and few are asked.
+  # `call` is which call of its block it is, and `blocks` are those around it. See tree.c.
   class Location
-    def initialize(text)
-      @text = text
+    def initialize(line, name, call, blocks)
+      @line = line
+      @name = name
+      @call = call
+      @blocks = blocks
     end
 
-    def path = @text.start_with?("song:") ? "song" : ""
-    def lineno = @text.split(":")[1].to_i
-    def base_label = @text.split(":", 3)[2].to_s.sub("in ", "").split(/[#.]/).last.to_s
+    attr_reader :call, :blocks
+
+    def path = @line ? "song" : ""
+    def lineno = @line
+    def base_label = @name.to_s
+    def to_s = @line ? "song:#{@line}:in '#{@name}'" : "in '#{@name}'"
   end
 
   def caller_locations(start = 1, length = nil)
-    places = caller(start + 1) || []
+    places = SongSyntax.stack.drop(start + 1)
     places = places.first(length) if length
-    places.map { |text| Location.new(text) }
+    places.map { |line, name, call, blocks| Location.new(line, name, call, blocks) }
   end
 end
 
@@ -73,7 +79,7 @@ module Enumerable
 end
 
 class Exception
-  def detailed_message(**) = "#{message} (#{self.class})"
+  def detailed_message(**) = is_a?(SyntaxError) ? message : "#{message} (#{self.class})"
 end
 
 class SimpleDelegator < BasicObject
@@ -82,6 +88,10 @@ class SimpleDelegator < BasicObject
   end
 
   def __getobj__ = @delegate_sd_obj
+  def ==(other) = other.equal?(self) || @delegate_sd_obj == other
+  def eql?(other) = other.equal?(self) || other.eql?(@delegate_sd_obj)
+  def !=(other) = !(self == other)
+  def ! = !@delegate_sd_obj
   def method_missing(name, *, **, &) = @delegate_sd_obj.__send__(name, *, **, &)
   def respond_to_missing?(name, all = false) = @delegate_sd_obj.respond_to?(name, all)
 end
@@ -153,5 +163,188 @@ module Enumerable
     made = nil
     each { |one| made = block.call(made, one) }
     made
+  end
+end
+
+module RubyVM
+  module InstructionSequence
+    def self.compile(code) = AbstractSyntaxTree.parse(code)
+  end
+end
+
+# Ruby's own syntax tree, made from Prism's. Only with what Negasonic reads in it.
+module RubyVM
+  module AbstractSyntaxTree
+    class Node
+      attr_reader :type, :children, :node_id, :first_lineno, :first_column, :last_lineno, :last_column, :call_id
+
+      def initialize(type, place, children, call_id = nil)
+        @type = type
+        @first_lineno, @first_column, @last_lineno, @last_column = place
+        @children = children
+        @call_id = call_id
+        @node_id = __id__
+      end
+    end
+
+    def self.parse(code)
+      tree, mistakes = SongSyntax.parse(code)
+      raise SyntaxError, in_words(mistakes, code.lines) if mistakes.any?
+
+      Reader.new.read(tree)
+    end
+
+    # Like Ruby: each line of code, with an arrow and the reason under it.
+    def self.in_words(mistakes, lines)
+      shown = mistakes.sort_by { |line, column, *| [line, column] }.map do |line, column, size, reason|
+        before = "> #{line} | "
+        "#{before}#{lines[line - 1].to_s.chomp}\n#{" " * (before.size - 2)}| #{" " * column}^#{"~" * [size - 1, 0].max} #{reason}"
+      end
+      shown.join("\n")
+    end
+
+    # A call's number is its name, how many of that name come before it in its block, and the blocks around it.
+    class Reader
+      VALUES = { symbol: :SYM, string: :STR, integer: :INTEGER, float: :FLOAT, local: :DVAR }.freeze
+
+      def initialize
+        @blocks = []
+        @inside = [0]
+        @counts = [Hash.new(0)]
+      end
+
+      def read(node)
+        return unless node
+
+        kind, line, column, last_line, last_column, value, parts = node
+        place = [line, column, last_line, last_column]
+        return Node.new(VALUES[kind], place, [value]) if VALUES.key?(kind)
+
+        case kind
+        when :call, :parens, :operator, :dot then read_call(kind, place, value, parts)
+        when :arguments then read_list(place, parts, parts.any? { |one| one.first == :splat } ? :ARGSCAT : :LIST)
+        when :array then read_list(place, parts, :LIST)
+        when :hash then Node.new(:HASH, place, [parts.empty? ? nil : Node.new(:LIST, place, [*read_pairs(parts), nil])])
+        when :if, :unless then Node.new(kind == :if ? :IF : :UNLESS, place, parts.map { |one| read(one) })
+        when :range then Node.new(value ? :DOT3 : :DOT2, place, parts.map { |one| read(one) })
+        when :inside then read(parts.first)
+        when :statements then parts.size == 1 ? read(parts.first) : Node.new(:BLOCK, place, parts.map { |one| read(one) })
+        when :block then Node.new(:SCOPE, place, [value || [], value && read(parts.first) || value, read(parts.last)])
+        when :scope then inside_block { Node.new(:SCOPE, place, [nil, nil, *parts.map { |one| read(one) }]) }
+        else Node.new(:OTHER, place, (parts || []).map { |one| read(one) })
+        end
+      end
+
+      private
+
+      def read_list(place, parts, kind)
+        Node.new(parts.empty? ? :ZLIST : kind, place, [*parts.map { |one| read(one) }, nil])
+      end
+
+      def read_pairs(parts)
+        parts.flat_map { |one| one.first == :assoc ? one.last.map { |part| read(part) } : [nil, read(one)] }
+      end
+
+      def read_call(kind, place, name, (receiver, arguments, block))
+        receiver = read(receiver)
+        arguments = read(arguments)
+        with_block = block && block.first == :block
+        other = read(block) if block && !with_block
+        body = inside_block { read(block) } if with_block
+        call = Node.new(type_of(kind, name, arguments || block), place,
+                        [*receiver, name, *(arguments || other || [nil])], number(name))
+        body ? Node.new(:ITER, [*place.first(2), body.last_lineno, body.last_column], [call, body]) : call
+      end
+
+      def type_of(kind, name, more)
+        case kind
+        when :dot then :CALL
+        when :operator then name == :[] ? :CALL : :OPCALL
+        when :parens then :FCALL
+        else more ? :FCALL : :VCALL
+        end
+      end
+
+      def number(name)
+        count = @counts.last[name]
+        @counts.last[name] += 1
+        [name, count, @blocks.reverse]
+      end
+
+      def inside_block
+        @blocks.push(@inside.last)
+        @inside[-1] += 1
+        @inside.push(0)
+        @counts.push(Hash.new(0))
+        yield
+      ensure
+        @blocks.pop
+        @inside.pop
+        @counts.pop
+      end
+    end
+  end
+end
+
+# The other number can be one that only works like a number, such as a WrittenNote. Ruby asks it how.
+module AsksTheOther
+  %i[+ - * / %].each do |name|
+    define_method(name) do |other|
+      next super(other) unless SimpleDelegator === other
+
+      mine, its = other.coerce(self)
+      mine.__send__(name, its)
+    end
+  end
+
+  %i[== < > <= >= <=>].each do |name|
+    define_method(name) { |other| super(SimpleDelegator === other ? other.__getobj__ : other) }
+  end
+end
+Integer.prepend(AsksTheOther)
+Float.prepend(AsksTheOther)
+
+class String
+  def force_encoding(*) = self
+end
+
+class Data
+  def hash = [self.class, to_h.to_a].hash
+end
+
+class Range
+  def cover?(other)
+    return include?(other) unless other.is_a?(Range)
+
+    include?(other.begin) && (include?(other.end) || (other.exclude_end? && other.end == self.end))
+  end
+
+  alias minmax_of_each minmax
+  def minmax(&) = block_given? || exclude_end? ? minmax_of_each(&) : [min, self.end]
+end
+
+module Kernel
+  alias raise_plain raise
+  def raise(*mistake, **options)
+    return raise_plain(*mistake, **options) if mistake.size < 3
+
+    kind, message, backtrace = mistake
+    raise_plain(kind.new(message).tap { |error| error.set_backtrace(backtrace) })
+  end
+end
+
+# mruby's own one doesn't know the receiver.
+class NameError
+  attr_accessor :receiver
+end
+
+class Object
+  def method_missing(name, *)
+    who = case self
+          when nil, true, false then inspect
+          when Module then "#{self.class.name.downcase} #{self}"
+          else "an instance of #{self.class}"
+          end
+    raise NoMethodError.new("undefined method '#{name}' for #{who}", name).tap { |error| error.receiver = self }
   end
 end

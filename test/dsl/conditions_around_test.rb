@@ -97,8 +97,8 @@ class ConditionsAroundTest < Minitest::Test
                                          "play(:c4, :e4).every(cycle: 4) { |notes| notes.reverse }",
     "play(60) { every(cycle: 2).plus(12) { play 64 } }" =>
         "A play, a cycle or a synth can't go inside another play. Write it on its own line, outside of this one",
-    "every(cycle: 2).shuffle { play 60 }" =>
-        "shuffle goes after a play, and the play needs parentheses: play(:c4, :e4).shuffle"
+    "every(cycle: 2).rotate { play 60 }" =>
+        "rotate goes after a play, and the play needs parentheses: play(:c4, :e4).rotate"
   }.freeze
 
   def test_mistakes

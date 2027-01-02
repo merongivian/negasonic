@@ -92,7 +92,7 @@ cases("alternate takes what play does", [
   ["play alt|", ["alternate"]], ["synth(:drums) { play alt(:kick, :sn|", ["snare"]],
 ]);
 
-const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "reverse", "maybe", "every", "sometimes", "synth", "fx", "peek"];
+const CHANGES = ["steps", "rhythm", "plus", "minus", "up", "down", "repeat", "reverse", "shuffle", "maybe", "every", "sometimes", "synth", "fx", "peek"];
 cases("one after the other, around lines", [
   ["every(cycle: 4).pe|", ["peek"]], ["every(cycle: 4).|", CHANGES], ["rhythm(\"x..x\").|", CHANGES], ["every(cycle: 4).rhythm(3, of: 8).ma|", ["maybe"]],
   ["sometimes.ev|", ["every"]], ["cycle do\n  every(cycle: 4)\n    .pe|", ["peek"]],
@@ -235,6 +235,7 @@ test("what gets replaced, and with what", () => {
 cases("a change around plays can be for each of them", [
   ["reverse(:|", ["each"]], ["reverse :e|", ["each"]], ["plus(12, :e|", ["each"]], ["up(1, :|", ["each"]],
   ["every(cycle: 2).peek(of: 2).plus(12, :|", ["each"]], ["every(cycle: 2)\n  .reverse(:|", ["each"]],
+  ["shuffle(:|", ["each"]], ["shuffle(:each, se|", ["seed"]], ["every(cycle: 2).shuffle(:|", ["each"]], ["play(:c4).shuffle(:|", []], ["shuf|", ["shuffle"]], ["play :c4, shuf|", []],
   ["peek(of: 2).synth(:fm, :ea|", ["each"]], ["peek(of: 2).fx(:reverb, :ea|", ["each"]], ["play(:c4).synth(:fm, :ea|", []], ["play(:c4).fx(:reverb, :ea|", []],
   ["play(:c4).plus(12, :|", []], ["play(:c4)\n  .reverse(:|", []], ["play(:c4).every(cycle: 2).plus(12, :|", []], ["play :c4 do\n  reverse :e|", []],
   ["play notes.reverse, :fs4|", []], ["play notes.reverse, :fs|", ["fs4", "fs3", "fs5", "fs2", "fs6", "fs1", "fs7", "fs8"]], ["plus(sl|", ["slider"]],

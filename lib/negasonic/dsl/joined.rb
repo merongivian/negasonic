@@ -5,12 +5,12 @@ module Negasonic
     # Some lines, or those of a cycle, that change as one list of notes: reverse { play :c4, :e4; play :g4 }
     # What is in lists and phrases is in it too.
     class Joined < ChangedPhrase
-      # The notes of a stack play together, so each of its voices goes backwards.
-      def self.backwards(notes)
-        notes.reverse.map do |share|
+      # The notes in the order of a reverse or a shuffle. Those of a stack play together, so each of its voices has it.
+      def self.order(notes, name, *, **)
+        notes.public_send(name, *, **).map do |share|
           next share unless share.note.is_a?(Stack)
 
-          share.with(note: Stack.new(share.note.choices.map { |voice| backwards(voice) }))
+          share.with(note: Stack.new(share.note.choices.map { |voice| order(voice, name, *, **) }))
         end
       end
 

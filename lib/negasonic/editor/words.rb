@@ -20,6 +20,7 @@ module Negasonic
         down: "lower in the scale: down(1)",
         repeat: "each note several times: repeat(2)",
         reverse: "everything in it backwards, or each play: reverse(:each)",
+        shuffle: "everything in it in a random order, or each play: shuffle(:each)",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
         sometimes: "plays everything in it, or nothing",
@@ -35,10 +36,7 @@ module Negasonic
         chord_degree: "a chord on a step of a scale"
       }.freeze
 
-      ENVELOPE = {
-        attack: "how slowly a note comes in",
-        release: "how long it rings after its end"
-      }.freeze
+      ENVELOPE = { attack: "how slowly a note comes in", release: "how long it rings after its end" }.freeze
 
       CYCLE_OPTIONS = {
         expand: "how many bars it lasts: 2, 1.5, 0.5",

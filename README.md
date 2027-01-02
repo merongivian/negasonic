@@ -385,7 +385,17 @@ peek(at: 2, of: 2).reverse do # c4 e4, and the second half backwards: b4 g4
 end
 ```
 
-Each `cycle` in the block goes backwards on its own, because they sound at the same time.
+`shuffle` is the same, with all the notes in another order, at random. It stays until the song reloads, or always with a
+seed:
+
+```ruby
+shuffle(seed: 3) do
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
+Each `cycle` in these blocks changes on its own, because they sound at the same time.
 
 With `:each`, every play in the block changes on its own, and a phrase counts as one play:
 
@@ -402,7 +412,7 @@ end
 ```
 
 It goes before the options, as in `up(1, :each, scale: [:c, :major])`, and works in `plus`, `minus`, `up`, `down`,
-`repeat`, `reverse`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
+`repeat`, `reverse`, `shuffle`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
 
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.

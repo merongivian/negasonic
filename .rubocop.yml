@@ -11,6 +11,7 @@ AllCops:
     - ".claude/hooks/*.rb"
   Exclude:
     - "lib/negasonic/dsl/notes/**/*" # copied from Sonic Pi, through the original Negasonic
+    - "mruby/**/*" # for another Ruby, which lacks some of what RuboCop asks for
     - "vendor/**/*"
 
 Style/StringLiterals:

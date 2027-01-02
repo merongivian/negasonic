@@ -6,9 +6,7 @@ module Negasonic
     # wet. `call` is the song's call around it, `names` are the ones that the call was given, and `options` those that
     # lead to the number, such as [:fx, :reverb, :wet]. `numbers` are the options next to it that have one.
     SliderLimits = Data.define(:synth, :call, :names, :options, :numbers) do
-      def initialize(synth: :analog, call: nil, names: [], options: [], numbers: {})
-        super(synth: synth, call: call, names: names, options: options, numbers: numbers)
-      end
+      def initialize(**given) = super(synth: :analog, call: nil, names: [], options: [], numbers: {}, **given)
 
       # The lowest and the highest one. If nothing says them, there is room for twice its value.
       def for(value)

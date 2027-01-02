@@ -4,8 +4,8 @@ module Negasonic
   module DSL
     # How a cycle plays: cycle(every: 2, maybe: 0.5) { ... }
     CycleOptions = Data.define(:expand, :every, :sustain, :maybe, :humanize, :punchcard) do
-      def initialize(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false)
-        super(expand: expand, every: every, sustain: sustain, maybe: maybe, humanize: humanize, punchcard: punchcard)
+      def initialize(**given)
+        super(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
       end
     end
 

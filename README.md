@@ -2,8 +2,8 @@
 
 Live code music in your browser with Ruby.
 
-You write a song, press Cmd+Enter, and change it while it plays. Real CRuby, compiled to WebAssembly, works out
-the notes, and [SunVox](https://warmplace.ru/soft/sunvox/) makes the sound. Everything runs inside the page.
+You write a song, press Cmd+Enter, and change it while it plays. Ruby works out the notes, as
+[mruby](https://mruby.org) compiled to WebAssembly, and [SunVox](https://warmplace.ru/soft/sunvox/) makes the sound. Everything runs inside the page.
 
 ```ruby
 bpm 110
@@ -39,11 +39,12 @@ A `cycle` with `expand` or `every` turns purple each time it starts over, with t
 
 ## Running it
 
-Any web server that serves this folder will do. For example:
+First build `browser/ruby.wasm`: see [mruby/README.md](mruby/README.md). Then any web server that serves this folder will do.
+For example:
 
     $ python3 -m http.server 8000 --bind 127.0.0.1
 
-Then open http://localhost:8000/browser/. The page downloads Ruby, so it needs internet.
+Then open http://localhost:8000/browser/. The page downloads its editor, so it needs internet.
 
 | Press | To |
 | --- | --- |
@@ -689,7 +690,10 @@ and effects are different now, and `synth` and `fx` replace `with_instrument`, s
 
 This runs the tests and RuboCop. It needs Node.js for the audio tests.
 
+The page runs `browser/ruby.wasm`, which has mruby and everything in `lib/`. GitHub builds it after each push to master, and
+then publishes the page. To try a change on your computer, build it there: see [mruby/README.md](mruby/README.md).
+
 ## License
 
-[MIT](LICENSE.txt). The scales and chords come from [Sonic Pi](https://sonic-pi.net), and SunVox has
-[its own licenses](ext/license).
+[MIT](LICENSE.txt). The scales and chords come from [Sonic Pi](https://sonic-pi.net), SunVox has
+[its own licenses](ext/license), and [mruby](https://github.com/mruby/mruby/blob/master/LICENSE) is MIT too.

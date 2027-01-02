@@ -6,7 +6,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
@@ -15,3 +15,40 @@ jobs:
       run: |
         bundle install
         bundle exec rake
+
+  # Builds the page's Ruby, which isn't in the repository.
+  page:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: 4.1.0
+    - name: Get Emscripten and mruby
+      run: |
+        git clone --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+        "$RUNNER_TEMP/emsdk/emsdk" install 4.0.14
+        "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.14
+        git clone --depth 1 --branch 4.1.1 https://github.com/mruby/mruby "$RUNNER_TEMP/mruby"
+    - name: Build it, and play the example songs with it
+      run: |
+        . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+        MRUBY="$RUNNER_TEMP/mruby" sh mruby/build.sh browser/ruby.mjs
+        node mruby/check.mjs
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: .
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [build, page]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+    - id: deploy
+      uses: actions/deploy-pages@v4

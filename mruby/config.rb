@@ -7,7 +7,7 @@ GEMS = lambda do |conf|
   conf.cc.defines << "MRB_INT64" << "MRB_UTF8_STRING" << "MRB_CALL_LEVEL_MAX=4096" << "MRB_USE_DEBUG_HOOK"
 end
 
-MRuby::Build.new("host", "build-host") do |conf|
+MRuby::Build.new("host") do |conf|
   conf.toolchain
   GEMS.call(conf)
   conf.gem core: "mruby-bin-mruby"

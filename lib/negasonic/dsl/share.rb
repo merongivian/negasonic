@@ -107,6 +107,16 @@ module Negasonic
 
       def -(other) = self + (other.is_a?(Numeric) ? -other : other)
 
+      # A play of a phrase, or a list, is one note here. These change the notes in it. A note alone has none of them.
+      %i[reverse rotate shuffle take drop].each do |name|
+        define_method(name) do |*arguments, **options|
+          return super(*arguments, **options) unless note.is_a?(Array)
+
+          notes = (note in [Array => list]) ? list : note
+          with(note: notes.public_send(name, *arguments, **options).tap { |made| Share.check_any(made) })
+        end
+      end
+
       def <=>(_other) = raise(SongError, NO_ORDER)
 
       # The same along a scale. The notes that `scale` made know theirs.

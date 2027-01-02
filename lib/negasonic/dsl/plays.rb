@@ -58,13 +58,17 @@ module Negasonic
       def starter(line, lines, changes)
         place = lines.size - 1
         scope = @scope
+        changed = nil
         proc do
           raise SongError, TOO_LATE if lines.frozen?
 
-          lines[place] = changing(line, changes, scope) if lines[place].equal?(line)
-          lines[place].forget
+          changed ||= changing(line, changes, scope).tap { |made| lines[place] = in_place_of(line, made) }
+          changed.forget
         end
       end
+
+      # A phrase keeps its time.
+      def in_place_of(line, changed) = line.is_a?(Share) ? line.with(note: changed) : changed
 
       # The block of a play is one change, which can have others in its lines.
       def in_block(chain, block) = chain.add(Change.new(:then, caller_locations, [], {}, block_of_lines(block)))
@@ -75,9 +79,9 @@ module Negasonic
       # The notes of a play with changes, or with some around it. Each run has the same random numbers, and what was
       # around it. `strict` is for when all the changes have to fit.
       def changing(line, changes, scope)
-        notes = Share.each_of(line, self)
         seed = rand(2**64)
-        Changed.new(notes) do |turn, strict: false, &version|
+        kind, all = line.is_a?(Share) ? [ChangedPhrase, line.note] : [Changed, Share.each_of(line, self)]
+        kind.new(all) do |notes, turn, strict: false, &version|
           scoped(**scope.to_h) do
             @strict = strict
             seeded(seed) { in_turn(turn, version) { made_by([*changes, *scope.changes], notes) } }

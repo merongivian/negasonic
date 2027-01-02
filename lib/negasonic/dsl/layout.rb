@@ -34,19 +34,27 @@ module Negasonic
       # Gives every step of a list an equal part of the time. A list inside it splits its part again, and
       # choices that weren't made share the same part.
       def spread(steps, start, length)
-        return spread_shares(steps, start, length) if steps.first.is_a?(Share)
+        return spread_shares(steps, start, length) if steps.any?(Share)
 
-        steps.each_with_index.flat_map do |step, index|
-          part = length / steps.size
-          spread_one(step, start + (part * index), part)
-        end
+        part = length / [steps.size, 1].max
+        spread_each(steps) { |step, index| spread_one(step, start + (part * index), part) }
       end
 
-      # The notes of a play with changes. Each part has its own size.
-      def spread_shares(shares, start, length)
-        part = length / Share.sum(shares)
-        shares.flat_map do |share|
-          spread_one(share.note, start, part * share.size).tap { start += part * share.size }
+      # The steps that the block gives for each one. It isn't a flat_map, because there can be lists inside lists, and
+      # in the browser Ruby has little stack for methods with a block.
+      def spread_each(list)
+        steps = []
+        index = -1
+        list.each { |one| steps.concat(yield(one, index += 1)) }
+        steps
+      end
+
+      # The notes of a play with changes have sizes of their own. So does a phrase, which can be between other plays.
+      def spread_shares(steps, start, length)
+        sizes = steps.map { |step| step.is_a?(Share) ? step.size : 1 }
+        part = length / sizes.sum
+        spread_each(steps.zip(sizes)) do |(step, size)|
+          spread_one(step.is_a?(Share) ? step.note : step, start, part * size).tap { start += part * size }
         end
       end
 
@@ -56,9 +64,9 @@ module Negasonic
         case step
         when Array then spread(step, start, length)
         when Stack then spread_stack(step, start, length)
-        when Alternate then step.choices.flat_map { |choice| spread_one(choice, start, length) }
+        when Alternate then spread_each(step.choices) { |choice| spread([choice], start, length) }
         when Maybe then spread_maybe(step, start, length)
-        else spread_note(step.at(start, length), start)
+        else [spread_note(step.at(start, length), start)]
         end
       end
 
@@ -78,7 +86,7 @@ module Negasonic
 
       # Each note of a stack has the whole time, and holds of its own.
       def spread_stack(stack, start, length)
-        stack.choices.each_with_index.flat_map do |note, number|
+        spread_each(stack.choices) do |note, number|
           hold(spread([note], start, length)).map { |step| step.in_layer(number) }
         end
       end

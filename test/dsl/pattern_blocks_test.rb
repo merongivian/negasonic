@@ -75,9 +75,10 @@ class PatternBlocksTest < Minitest::Test
     %w[alternate choose stack steps maybe].product(["cycle", "synth(:fm)"]) do |pattern, inside|
       result = error_from("#{pattern} do\nplay 60\n#{inside} { play 60 }\nend")
 
-      assert_equal "A cycle or synth can't go inside alternate, choose, stack, steps or maybe, because it has a " \
-                   "time of its own. Put it before or after them. Or write its notes in one line, with a list for " \
-                   "those that share a part: play :c4, [:e4, :g4]", result[:error]
+      assert_equal "A cycle or synth can't go inside alternate, choose, stack, steps, maybe or a phrase, because it " \
+                   "has a time of its own. Put it before or after them, or around the play of a phrase: " \
+                   "synth(:fm) { play riff }. Or write its notes in one line, with a list for those that share a " \
+                   "part: play :c4, [:e4, :g4]", result[:error]
       assert_equal 3, result[:line]
     end
   end

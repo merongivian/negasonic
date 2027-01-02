@@ -165,7 +165,7 @@ class SongTextTest < Minitest::Test
 
   def test_only_the_cycle_that_is_long
     assert_equal ["cycle(every: 2) {", "}"], starts("cycle { play 60 }; cycle(every: 2) { play 60 }")
-    assert_equal ["cycle(every: 2) {", "}"], starts("cycle { cycle(every: 2) { fx(:eq) { play 60 } } }")
+    assert_equal ["cycle(every: 2) {", "}"], starts("cycle(every: 2) { fx(:eq) { play 60 } }")
   end
 
   def test_a_block_from_somewhere_else

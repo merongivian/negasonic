@@ -8,6 +8,7 @@ module Negasonic
       METHODS = {
         play: "notes, sharing the time",
         cycle: "a bar that repeats",
+        phrase: "plays with a name, to change them together: riff = phrase { play :c4, :e4 }",
         alternate: "notes that take turns, one each time",
         choose: "one of its notes, at random each time",
         stack: "its notes at the same time",

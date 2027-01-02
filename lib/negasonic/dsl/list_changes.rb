@@ -42,7 +42,7 @@ module Negasonic
 
         message = case error.receiver
                   when Song then needs_notes(error.name)
-                  when Symbol, Numeric, Alternate, Maybe, UnfinishedChange then needs_play(error.name)
+                  when Symbol, Numeric, Alternate, Maybe, UnfinishedChange, Phrase then needs_play(error.name)
                   else return error
                   end
         SongError.new(message).tap { |better| better.set_backtrace(error.backtrace) }

@@ -9,6 +9,7 @@ module Negasonic
       include Scales
       include Patterns
       include Plays
+      include Phrases
       include AroundPlays
       include Devices
       include Effects
@@ -17,6 +18,9 @@ module Negasonic
 
       BEATS_PER_CYCLE = 4
       TEMPOS = 20..400
+      CYCLE_INSIDE = "A cycle can't go inside another one, because they sound at the same time. Put it after the " \
+                     "other one's end"
+      private_constant :CYCLE_INSIDE
 
       def initialize
         @tempo = 120
@@ -27,7 +31,7 @@ module Negasonic
         @changed = {}
         @reached = Set.new
         @punchcards = []
-        @scope = Scope.new(nil, Sunvox::SYNTHS.fetch(:analog_generator).with, nil, {}, nil, nil, [], nil, [], [])
+        @scope = first_scope
         @scope = @scope.with(cycle: add_cycle)
       end
 
@@ -56,6 +60,7 @@ module Negasonic
       # A bar that repeats. See CycleOptions. Its attack and release are for the notes in it.
       def cycle(*switches, attack: nil, release: nil, **, &block)
         raise SongError, "cycle needs a block, like cycle { play :c4 }" unless block
+        raise SongError, CYCLE_INSIDE if @scope.cycle.call
 
         cycle = add_cycle(call: Code::SongText.calls(:cycle, caller_locations).first, **turned_on(switches), **)
         add_punchcard(cycle, cycle.call)
@@ -70,10 +75,12 @@ module Negasonic
       def play(*notes, sustain: nil, attack: nil, release: nil, &block)
         check_finished
         envelope = @scope.envelope.merge({ attack: attack, release: release }.compact)
+        sustain = @scope.sustain if sustain.nil?
         calls = Code::SongText.calls(:play, caller_locations) + @scope.followed
-        line = @scope.cycle.line(device_for(envelope), notes, calls, sustain: sustain)
-        lines = add(line)
-        scoped(envelope: envelope) { chain_after(line, lines, block) }
+        scoped(envelope: envelope, sustain: sustain) do
+          line = (notes in [Phrase => phrase]) ? line_of(phrase) : line_with(notes, calls)
+          chain_after(line, add(line), block)
+        end
       end
 
       def cycles = @cycles.reject(&:empty?)
@@ -92,6 +99,15 @@ module Negasonic
 
       private
 
+      def first_scope
+        synth = Sunvox::SYNTHS.fetch(:analog_generator).with
+        Scope.new(nil, synth, nil, {}, nil, nil, [], nil, [], [], nil, 0)
+      end
+
+      def line_with(notes, calls)
+        @scope.cycle.line(device_for(@scope.envelope), notes, calls, sustain: @scope.sustain)
+      end
+
       def scoped(**changes)
         outer = @scope
         @scope = outer.with(**changes)
@@ -103,9 +119,10 @@ module Negasonic
       def add_cycle(**)
         check_outside
         unless @scope.around
-          raise SongError, "A cycle or synth can't go inside alternate, choose, stack, steps or maybe, because " \
-                           "it has a time of its own. Put it before or after them. Or write its notes in one line, " \
-                           "with a list for those that share a part: play :c4, [:e4, :g4]"
+          raise SongError, "A cycle or synth can't go inside alternate, choose, stack, steps, maybe or a phrase, " \
+                           "because it has a time of its own. Put it before or after them, or around the play of " \
+                           "a phrase: synth(:fm) { play riff }. Or write its notes in one line, with a list for " \
+                           "those that share a part: play :c4, [:e4, :g4]"
         end
 
         Cycle.new(dice, around: @scope.around, **).tap { |cycle| @cycles << cycle }

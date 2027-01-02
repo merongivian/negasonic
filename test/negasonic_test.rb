@@ -18,11 +18,11 @@ class NegasonicTest < Minitest::Test
 
   # And the pieces it is made of, such as the steps of a cycle.
   def test_the_dsl_contains_only_what_songs_use
-    assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :Changes, :Choose, :Cycle, " \
+    assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :ChangedPhrase, :Changes, :Choose, :Cycle, " \
                  ":CycleOptions, :Devices, :Dice, :Effects, :Every, :EveryNotes, :Key, :Layout, :ListChanges, " \
-                 ":Maybe, :OnRhythm, :OneNote, :Patterns, :Peek, :Plays, :Repeat, :Rhythm, :Scales, :Scope, " \
-                 ":Seeds, :Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, :Turns, " \
-                 ":UnfinishedChange]",
+                 ":Maybe, :OnRhythm, :OneNote, :Patterns, :Peek, :Phrase, :Phrases, :Plays, :Repeat, :Rhythm, " \
+                 ":Scales, :Scope, :Seeds, :Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, " \
+                 ":Transpose, :Turns, :UnfinishedChange]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 

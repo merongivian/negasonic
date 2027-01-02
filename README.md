@@ -364,6 +364,51 @@ With `every(cycle: 2) { play :c4 }` it's the play that has its turn, so it's sil
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.
 
+#### Changing several plays together
+
+A `phrase` is some plays with a name. It makes no sound until you play it, and then it's like writing its plays there, so each
+one keeps its time:
+
+```ruby
+riff = phrase do
+  play :g4, :b4, :d5
+  play :a4
+  play :e4, :g4
+end
+
+play :c4, :e4
+play riff do
+  every(cycle: 4) { it.reverse }                   # e4 g4, a4, g4 b4 d5
+  sometimes(chance: 0.3).peek(at: 1, of: 3).plus(12)
+end
+play :d5
+```
+
+Its changes are those of any `play`, but here `it` is the list of its plays. Each one moves as if it was a note, after doing its
+own changes. You can also work with the list:
+
+```ruby
+play riff do |plays|
+  first, *others = plays
+  [first.reverse, *others.map { |one| one.plus(12) }]   # d5 b4 g4, a5, e5 g5
+end
+```
+
+`reverse`, `rotate`, `shuffle`, `take` and `drop` also work on one of the plays, and change the notes in it.
+
+A phrase can be played many times, with other changes, in another `cycle` or with another `synth` around its `play`. Its
+`shuffle` gives the same melody in all of them. It goes alone in its `play`, and it can have patterns with a block, such as
+`alternate`, and up to 3 phrases inside each other, but no cycles or synths. For a slow part and a fast one at the same time, play a phrase in each
+of two cycles:
+
+```ruby
+low = phrase { play :c3, :e3; play :g3, :b3 }
+high = phrase { play :c5; play :e5 }
+
+cycle(expand: 2) { play(low) { it.reverse } }
+cycle { play high }
+```
+
 In a block, `alternate`, `choose` and `stack` take the whole list in brackets, changed in different ways. In `maybe`, each
 note plays or is silent:
 
@@ -436,7 +481,7 @@ play scale(:d4, semitones: [0, 1.5, 3, 5, 7, 8, 10]) # your own: how far each no
 ### Cycles
 
 A cycle is one bar that repeats. Every `play` in it takes an equal share of the time. Cycles play at the same time
-as each other.
+as each other, so one can't go inside another.
 
 ```ruby
 cycle { play :c4, :e4 }

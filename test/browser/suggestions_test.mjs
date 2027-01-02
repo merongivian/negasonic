@@ -265,6 +265,12 @@ cases("changes around plays, and their scale", [
   ["play :c4 do\n  plus(12).re|", ["reverse", "repeat"]], ["play :c4 do\n  rep|", ["repeat"]], ["plus(12) do|", []], ["dow|", ["down"]],
 ]);
 
+cases("a phrase, and the changes after it", [
+  ["phr|", ["phrase"]], ["riff = phr|", ["phrase"]], ["riff = phrase { pl|", ["play", "plus"]], ["riff = phrase do\n  play :sn|", []],
+  ["riff = phrase { play :c4 }\nplay(riff).re|", ["reverse", "repeat"]], ["riff = phrase { play :c4 }\nplay riff do\n  rep|", ["repeat"]],
+  ["riff = phrase { play :c4 }\nplay riff do\n  every(cycle: 2).rev|", ["reverse"]], ["play riff, su|", ["sustain"]],
+]);
+
 cases("changes in the block of a play, and after its name", [
   ["play :c4 do\n  every(cycle: 2).re|", ["reverse", "repeat"]], ["play(:c4).every(cycle: 2) do\n  peek(of: 2).pl|", ["plus"]],
   ["play :c4,\n  :e4 do\n  every(cycle: 2) { it.up(1) }\n  sometimes.ro|", ["rotate"]], ["play :c4 do\n  every cycle: 2 do\n    maybe.pl|", ["plus"]],

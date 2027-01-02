@@ -7,7 +7,9 @@ module Negasonic
     # it's in, such as an alternate. `around` are the patterns around its cycles, such as an every, or nil where
     # a cycle can't go. `frozen` is how many cycles a freeze around it lasts, or nil without one. `followed` are the
     # calls of the patterns around it with another one after a dot, as in every(cycle: 4).sometimes. `changes` are
-    # those around it, such as a rhythm or a plus, with the inner ones first.
-    Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed, :changes)
+    # those around it, such as a rhythm or a plus, with the inner ones first. `sustain` is that of a phrase.
+    # `phrases` is how many of them it's in.
+    Scope = Data.define(:effect, :synth, :cycle, :envelope, :punchcard, :lines, :around, :frozen, :followed, :changes,
+                        :sustain, :phrases)
   end
 end

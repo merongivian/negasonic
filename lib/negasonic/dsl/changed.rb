@@ -12,8 +12,8 @@ module Negasonic
       # Several bars ask for the same turns, and steps for the same one many times.
       REMEMBERED = 8
 
-      # `change` runs the song's changes for a turn. It takes a block that says which version of a pattern falls, from
-      # the pattern, its dice, and the turn if it counts its own.
+      # `change` runs the song's changes on the notes for a turn. It takes a block that says which version of a pattern
+      # falls, from the pattern, its dice, and the turn if it counts its own.
       def initialize(notes, &change)
         @notes = notes
         @change = change
@@ -31,36 +31,42 @@ module Negasonic
 
       # Forgets what it worked out, for when a play with a name gets another change after its cycle.
       def forget
-        @choices = nil
+        @choices = @calls = nil
         @picked.clear
       end
 
       # The examples can leave out some of the notes.
-      def calls = @notes.flat_map(&:calls) + super
+      def calls = @calls ||= @notes.flat_map(&:calls) + super
 
       private
 
       # The examples can miss a mistake that only some patterns together make. It can't stop the music.
       def changed_in(turn)
-        @change.call(turn) { |pattern, dice, own = turn| pattern.version(own, dice.roll(turn).rand) }
+        notes = notes_in(turn)
+        @change.call(notes, turn) { |pattern, dice, own = turn| pattern.version(own, dice.roll(turn).rand) }
       rescue StandardError
-        @notes
+        notes
       end
+
+      # What the changes get in a turn, and in an example. See ChangedPhrase.
+      def notes_in(_turn) = @notes
+      def notes_of_example(_number) = @notes
+      def fewest = 1
 
       # In the first one, all the patterns change the notes. Without any condition, all the changes have to fit.
       def examples
         @asked = 0
-        @change.call(0, strict: true) { |pattern, _| pattern.versions - 1 }
+        @change.call(notes_of_example(0), 0, strict: true) { |pattern, _| pattern.versions - 1 }
         made = each_version
         EXAMPLES.times do |seed|
           random = Random.new(seed)
-          made << example(0) { |versions| random.rand(versions) } if @asked < ENOUGH
+          made << example(0, seed) { |versions| random.rand(versions) } if @asked < ENOUGH
         end
         made
       end
 
       def each_version
-        most = 1
+        most = fewest
         made = []
         while made.size < most && (made.size < 2 || @asked < ENOUGH)
           made << example(made.size) do |versions|
@@ -71,8 +77,8 @@ module Negasonic
         made
       end
 
-      def example(turn)
-        @change.call(turn) do |pattern, _|
+      def example(turn, number = turn)
+        @change.call(notes_of_example(number), turn) do |pattern, _|
           @asked += 1
           yield(pattern.versions)
         end

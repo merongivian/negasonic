@@ -37,8 +37,8 @@ cases("options", [
   ["synth :analog, wave|", ["waveform"]],
   ["synth :analog,\n  wave|", ["waveform"]],
   ["synth :analog, reso|", ["f_resonance"]], // from the middle of a name
-  ["cycle(ev|", ["every"]],
-  ["cycle(every: 2, |) do", ["sustain", "maybe", "humanize", "punchcard", "attack", "release"]],
+  ["cycle(su|", ["sustain"]],
+  ["cycle(attack: 2, |) do", ["sustain", "maybe", "humanize", "punchcard", "release"]],
 ]);
 
 const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
@@ -67,7 +67,7 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("fx reverb: { |"), reverb);
   assert.deepEqual(names("fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
   assert.deepEqual(names("fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
-  assert.deepEqual(names("cycle(|"), ["every", "sustain", "maybe", "humanize", "punchcard", "attack", "release"]);
+  assert.deepEqual(names("cycle(|"), ["sustain", "maybe", "humanize", "punchcard", "attack", "release"]);
 });
 
 test("alternate suggests its notes right away, like chord", () => {
@@ -78,7 +78,7 @@ test("alternate suggests its notes right away, like chord", () => {
 });
 
 cases("settings that a name alone turns on", [
-  ["cycle(:|", ["maybe", "humanize", "punchcard"]], ["cycle(:punchcard, :|", ["maybe", "humanize"]], ["cycle(:punchcard, ev|", ["every"]],
+  ["cycle(:|", ["maybe", "humanize", "punchcard"]], ["cycle(:punchcard, :|", ["maybe", "humanize"]], ["cycle(:punchcard, su|", ["sustain"]],
   ["synth(:kicker, :no|", ["no_click"]], ["synth(:drums, :p|", ["punchcard"]], ["synth(:fm, pun|", ["punchcard"]], ["synth(:kicker, :no_click, wave|", ["waveform"]],
   ["fx(:reverb, :fr|", ["freeze"]], ["fx(:reverb, :freeze, we|", ["wet"]], ["fx(:delay, :reverb, :fr|", ["freeze"]],
   ["synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["fx(:wave_shaper, :dc|", ["dc_blocker"]],
@@ -219,7 +219,7 @@ test("knows if a word needs finishing, because then Enter finishes it", () => {
 });
 
 test("an option isn't finished until it has its colon", () => {
-  for (const [code, text] of [["synth :fm, fx|", "fx: "], ["fx :reverb, wet|", "wet: "], ["cycle(every|", "every: "], ["fx reverb|", "reverb: {  }"]]) {
+  for (const [code, text] of [["synth :fm, fx|", "fx: "], ["fx :reverb, wet|", "wet: "], ["cycle(sustain|", "sustain: "], ["fx reverb|", "reverb: {  }"]]) {
     assert.deepEqual([at(code).items[0].text, at(code).started], [text, true], code);
   }
 });
@@ -256,7 +256,7 @@ cases("the names of a value", [
   ["synth(:kicker, waveform: |", ["triangle", "square", "sin"]], ["synth(:kicker, waveform: :s|", ["square", "sin"]], ["synth :kicker, waveform: sq|", ["square"]],
   ["fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["fx reverb: { freeze: |", ["true", "false"]], ["synth(:fm, fx: { filter: { type: :n|", ["notch"]],
   ["synth(:kicker, waveform: :sin |", []], ["fx :reverb, wet: |", []], ["fx :reverb, freeze: true|", []],
-  ["cycle(humanize: |", ["true", "false"]], ["cycle(every: 2, humanize: t|", ["true"]], ["cycle(every: |", []],
+  ["cycle(humanize: |", ["true", "false"]], ["cycle(sustain: 1, humanize: t|", ["true"]], ["cycle(sustain: |", []],
   ["cycle(punchcard: |", ["true", "false"]],
 ]);
 

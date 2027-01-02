@@ -288,6 +288,15 @@ module RubyVM
   end
 end
 
+# mruby rounds a fraction before it divides by it, gives a decimal for what is left, and can't divide by a number with
+# many digits.
+class Integer
+  alias left_by %
+  def %(other) = other.is_a?(Rational) ? to_r % other : left_by(other)
+  def div(other) = (self / other).floor
+  def divmod(other) = [div(other), self % other]
+end
+
 # The other number can be one that only works like a number, such as a WrittenNote. Ruby asks it how.
 module AsksTheOther
   %i[+ - * / %].each do |name|
@@ -312,11 +321,6 @@ end
 
 class Data
   def hash = [self.class, to_h.to_a].hash
-end
-
-# mruby rounds a fraction before it divides by it, and can't divide by a number with many digits.
-class Integer
-  def div(other) = (self / other).floor
 end
 
 class Range

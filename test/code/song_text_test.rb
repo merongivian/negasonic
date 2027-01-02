@@ -99,9 +99,9 @@ class SongTextTest < Minitest::Test
   end
 
   def test_the_cycle_and_the_synth
-    code = "synth(:drums,\n  volume: 90) do\n  cycle(every: 2) { play :kick }\nend"
-    assert_equal [%w[play :kick]], written(code)
-    assert_equal ["cycle(every: 2) {", "}"], starts(code)
+    code = "synth(:drums,\n  volume: 90) do\n  every(cycle: 2) { cycle { play :kick } }\nend"
+    assert_equal [["play", ":kick", "every(cycle: 2)"]], written(code)
+    assert_equal ["cycle {", "}"], starts(code)
   end
 
   def test_the_effects_around_a_note
@@ -160,16 +160,18 @@ class SongTextTest < Minitest::Test
   def test_the_ends_of_blocks_after_an_emoji = assert_equal([["{ 0", "} 0"]], ends("a = '😀'; 1.times { play 60 }"))
 
   def test_a_long_cycle_on_several_lines
-    assert_equal ["cycle(\n  every: 2\n) do", "end"], starts("cycle(\n  every: 2\n) do\n  play :c4\nend")
+    assert_equal ["cycle(\n  sustain: 1\n) do", "end"],
+                 starts("every(cycle: 2) {\ncycle(\n  sustain: 1\n) do\n  play :c4\nend\n}")
   end
 
   def test_only_the_cycle_that_is_long
-    assert_equal ["cycle(every: 2) {", "}"], starts("cycle { play 60 }; cycle(every: 2) { play 60 }")
-    assert_equal ["cycle(every: 2) {", "}"], starts("cycle(every: 2) { fx(:eq) { play 60 } }")
+    assert_equal ["cycle(:sustain) {", "}"],
+                 starts("cycle { play 60 }; every(cycle: 2) { cycle(:sustain) { play 60 } }")
+    assert_equal ["cycle {", "}"], starts("every(cycle: 2) { cycle { fx(:eq) { play 60 } } }")
   end
 
   def test_a_block_from_somewhere_else
-    assert_equal ["cycle(every: 2, &riff)"], starts("riff = -> { play 60 }\ncycle(every: 2, &riff)")
+    assert_equal ["cycle(&riff)"], starts("riff = -> { play 60 }\nevery(cycle: 2) { cycle(&riff) }")
   end
 
   private

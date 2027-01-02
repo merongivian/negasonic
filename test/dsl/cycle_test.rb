@@ -62,25 +62,6 @@ class CycleTest < Minitest::Test
   def test_holding_nothing_is_silent = assert_equal([[0.5, 37]], notes("play :hold, :rest, 60, :rest"))
   def test_cycles_play_together = assert_equal([[0, 37], [0, 41]], notes("cycle { play 60 }; cycle { play 64 }"))
 
-  def test_every_with_decimals_waits_a_part_of_a_cycle
-    assert_equal([[0, 37], [0.5, 41], [1.5, 37], [2, 41], [3, 37], [3.5, 41]],
-                 notes("cycle(every: 1.5) { play 60, 64 }", cycles: 4))
-  end
-
-  def test_every_below_one_starts_before_the_last_one_ends
-    assert_equal([[0, 37], [0.5, 41], [0.5, 37], [1, 41], [1, 37], [1.5, 41], [1.5, 37]].sort,
-                 notes("cycle(every: 0.5) { play 60, 64 }", cycles: 2).sort)
-  end
-
-  # For the editor, which underlines the cycle.
-  def test_a_long_cycle_says_when_it_starts_over
-    first = run!("bpm 120\ncycle(every: 1.5) { play 60 }")[:startsAt]
-    messages = [0, 2, 4, 6].flat_map { |later| engine.tick(first + later - 0.4) }
-    assert_equal([0, 3, 6], messages.filter_map { |m| (m[:at] - first).round(4) if m[:do] == "start" })
-  end
-
-  def test_every_skips_cycles = assert_equal([[0, 37], [3, 37]], notes("cycle(every: 3) { play 60 }", cycles: 4))
-
   def test_sustain_is_a_share_of_the_slot
     note = note_messages("cycle(sustain: 0.25) { play 60; play 64 }").first
     assert_in_delta 0.25, note[:off] - note[:at], 1e-6
@@ -128,12 +109,6 @@ class CycleTest < Minitest::Test
 
   def loudnesses(humanize)
     note_messages("cycle(humanize: #{humanize}) { 50.times { play 60 } }").map { |message| message[:vel] }.uniq
-  end
-
-  def test_an_option_that_cannot_work_is_a_mistake
-    result = error_from("play 60\ncycle(every: 0) { play 60 }")
-
-    assert_equal ["divided by 0 (ZeroDivisionError)", 2], result.values_at(:error, :line)
   end
 
   def test_an_option_of_the_wrong_kind_keeps_the_old_song

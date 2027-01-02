@@ -9,7 +9,7 @@ module Negasonic
     class SongText
       include Nodes
 
-      # A call made by the song, such as `cycle(every: 2)`. `id` is Ruby's number for it. For a `play`,
+      # A call made by the song, such as `cycle(sustain: 1)`. `id` is Ruby's number for it. For a `play`,
       # `argument` says which of its notes.
       Call = Data.define(:line, :name, :id, :argument)
 

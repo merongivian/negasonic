@@ -72,8 +72,6 @@ class PunchcardTest < Minitest::Test
     assert_equal [[0.0, 0.25, "c4", true], [0.5, 0.25, "e4", false]],
                  boxes("cycle(:punchcard) { play 60, maybe(64, chance: 0) }")
     assert_equal [true, false, false, true],
-                 boxes("cycle(:punchcard, every: 3) { play 60 }", bars: 4).map(&:last)
-    assert_equal [true, false, false, true],
                  boxes("every(cycle: 3) { cycle(:punchcard) { play 60 } }", bars: 4).map(&:last)
   end
 
@@ -82,13 +80,9 @@ class PunchcardTest < Minitest::Test
                  boxes("cycle(:punchcard) { play stack(60, 64), 67 }")
   end
 
-  def test_cycles_with_decimals
-    assert_equal [[0, true], [0.75, true], [1.5, true], [2.25, true]], turns("sustain: 1", "60, 64).expand(1.5", 3)
-    assert_equal [[0, true], [1, false], [2.5, true], [3.5, false]], turns("every: 2.5", "60", 5)
-  end
-
-  def turns(option, notes, bars)
-    boxes("cycle(:punchcard, #{option}) { play(#{notes}) }", bars: bars).map { |box| box.values_at(0, 3) }
+  def test_an_expand_with_decimals
+    drawn = boxes("cycle(:punchcard) { play(60, 64).expand(1.5) }", bars: 3)
+    assert_equal([[0, true], [0.75, true], [1.5, true], [2.25, true]], drawn.map { |box| box.values_at(0, 3) })
   end
 
   # It shows a bar back and a bar ahead.
@@ -155,7 +149,8 @@ class PunchcardTest < Minitest::Test
   end
 
   def test_one_card_for_all_the_cycles_of_a_synth
-    code = "synth(:drums, :punchcard) { play :kick; cycle { play :rest, :hat }; cycle(every: 2) { play :snare } }"
+    code = "synth(:drums, :punchcard) do\nplay :kick\ncycle { play :rest, :hat }\n" \
+           "every(cycle: 2) { cycle { play :snare } }\nend"
 
     assert_equal 1, cards(code).size
     assert_equal [[0.0, "kick", true], [0.5, "hat", true], [0.0, "snare", true],

@@ -51,9 +51,9 @@ class EveryTest < Minitest::Test
     assert_equal [0, 1, 2, 4, 5], bars("play alternate(60, every(64, cycle: 2))", 6)
   end
 
-  def test_around_a_cycle_it_is_like_the_option_every
+  def test_a_cycle_inside_goes_on_when_it_plays
     ["play alternate(60, 64), 67", "play 60; play 64, 67"].each do |inside|
-      assert_equal notes("cycle(every: 3) { #{inside} }", cycles: 9),
+      assert_equal notes(inside, cycles: 3).map { |at, note| [((at.floor * 3) + (at % 1)).round(4), note] },
                    notes("every(cycle: 3) { cycle { #{inside} } }", cycles: 9)
     end
     assert_equal [0, 4], bars("every(cycle: 2) { cycle { expand(2) { play 60 } } }", 8)

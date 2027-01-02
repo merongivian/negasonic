@@ -7,7 +7,7 @@ class TurnedOnTest < Minitest::Test
   include SongHelpers
 
   def test_a_cycle
-    assert_same_song "cycle(punchcard: true, every: 2) { play 60 }", "cycle(:punchcard, every: 2) { play 60 }"
+    assert_same_song "cycle(punchcard: true, sustain: 1) { play 60 }", "cycle(:punchcard, sustain: 1) { play 60 }"
     assert_same_song "cycle(sustain: true, punchcard: true) { play 60 }", "cycle(:sustain, :punchcard) { play 60 }"
   end
 
@@ -42,8 +42,6 @@ class TurnedOnTest < Minitest::Test
   def test_a_setting_that_is_not_on_or_off
     assert_equal error_from("synth(:generator, waveform: true) { play 60 }")[:error],
                  error_from("synth(:generator, :waveform) { play 60 }")[:error]
-    assert_equal error_from("cycle(every: true) { play 60 }")[:error],
-                 error_from("cycle(:every) { play 60 }")[:error]
   end
 
   private

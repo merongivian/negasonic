@@ -23,15 +23,17 @@ fx :eq, compressor: { volume: 333 } do
       8.times { play :rest, :hat }
     end
 
-    # every: plays only one bar in 2. alternate: its notes take turns, one each time that the cycle plays.
-    cycle(every: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] }
+    # every: plays only one bar in 2. alternate: its notes take turns, one each time that it plays.
+    cycle { every(cycle: 2) { play :rest, :rest, :rest, [:rest, alternate(:open_hat, :snare)] } }
 
     # choose: one of its notes at random. In a block, each line is one of them: here, two hats or nothing.
-    cycle(every: 2) do
-      play :rest
-      choose do
-        play :rest, :hat, :hat
+    cycle do
+      every cycle: 2 do
         play :rest
+        choose do
+          play :rest, :hat, :hat
+          play :rest
+        end
       end
     end
 
@@ -47,7 +49,7 @@ end
 # A synth's settings go after its name. `volume` is in percent.
 fx :dc_blocker, pitch_shifter: { pitch: -60 } do # half an octave down
   synth :kicker, volume: 150 do
-    cycle(every: 4) { play :a1, :rest, :rest, :rest }
+    every(cycle: 4) { play :a1, :rest, :rest, :rest }
   end
 end
 

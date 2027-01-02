@@ -43,7 +43,6 @@ module Negasonic
       ENVELOPE = { attack: "how slowly a note comes in", release: "how long it rings after its end" }.freeze
 
       CYCLE_OPTIONS = {
-        every: "3 plays one time in 3, 1.5 waits half of its time",
         sustain: "how much of its time a note sounds: 1 is until the next, and 2 goes on under it",
         maybe: "the chance that a note plays, 0 to 1. true is half",
         humanize: "true for a little uneven",

@@ -2,10 +2,10 @@
 
 module Negasonic
   module DSL
-    # How a cycle plays: cycle(every: 2, maybe: 0.5) { ... }
-    CycleOptions = Data.define(:every, :sustain, :maybe, :humanize, :punchcard) do
+    # How a cycle plays: cycle(sustain: 1, maybe: 0.5) { ... }
+    CycleOptions = Data.define(:sustain, :maybe, :humanize, :punchcard) do
       def initialize(**given)
-        super(every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
+        super(sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
       end
     end
 
@@ -33,7 +33,6 @@ module Negasonic
       def initialize(dice, call: nil, around: [], **)
         @call = call
         @options = CycleOptions.new(**)
-        @turns = Turns.new(@options.every)
         @slots = []
         @pattern = around.reverse.reduce(@slots) { |inside, change| change.call(inside) }
         @dice = dice
@@ -70,45 +69,36 @@ module Negasonic
       # The notes to play during cycle `number`, which starts at `start` and lasts `length` seconds. The rests and
       # holds are there too, as "rest", because the editor underlines them.
       def messages(number, start, length)
-        steps_in(number).select { |step| step.plays?(@dice, step.turn) }
-                        .map { |step| message(step, number, start, length) }
+        steps_in(number).select { |step| step.plays?(@dice, number) }.map { |step| message(step, start, length) }
       end
 
       # What its notes in cycle `number` sound with.
       def devices(number)
-        steps_in(number).select { |step| step.sounds? && step.plays?(@dice, step.turn) }.map(&:synth).uniq
+        steps_in(number).select { |step| step.sounds? && step.plays?(@dice, number) }.map(&:synth).uniq
       end
 
       # The notes of cycle `number` as the punchcard shows them, in bars. The ones that don't play are there too.
       def boxes(number)
-        [*steps_in(number).select(&:sounds?).map { |step| box(step, step.plays?(@dice, step.turn)) },
-         *steps_in(number, @turns.skipped).select(&:sounds?).map { |step| box(step, false) }]
+        steps_in(number).select(&:sounds?).map { |step| box(step, number) }
       end
 
-      # What starts over in bar `number`: how far into it, and the song's call. What does in every bar says nothing.
+      # What starts over in cycle `number`: how far into it, and the song's call. What does in every one says nothing.
       def starts(number)
-        starts = expands.map { |expand| [expand.start_in(number), expand.call] }
-        starts << [start_in(number), call] if call
-        starts.select(&:first)
+        starts = expands.map { |expand| [expand.start_in(number), expand.call] }.select(&:first)
+        starts_over?(number) ? [*starts, [0r, call]] : starts
       end
 
       private
 
-      # Inside an every, it starts over when it plays.
-      def start_in(number)
-        return if @pattern.is_a?(Expand)
-        return @turns.start_in(number) if @pattern.equal?(@slots)
+      # Inside an every, it does when it plays.
+      def starts_over?(number)
+        return false if call.nil? || @pattern.equal?(@slots) || @pattern.is_a?(Expand)
 
-        turn = @turns.starting_in(number).find { |one| steps_of(one, 0).any? { |step| step.plays?(@dice, one) } }
-        (turn * @turns.every) - number if turn
+        steps_in(number).any? { |step| step.plays?(@dice, number) }
       end
 
-      # Its lines, or the block around them, that last several bars. With an every, they wait for it.
-      def expands
-        return [] unless @turns.every == 1
-
-        [@pattern].flatten.map { |line| line.is_a?(Share) ? line.note : line }.grep(Expand)
-      end
+      # Its lines, or the block around them, that last several cycles.
+      def expands = [@pattern].flatten.map { |line| line.is_a?(Share) ? line.note : line }.grep(Expand)
 
       # The step for a note, or a list of steps for a list of notes.
       def steps_for(step, written, calls)
@@ -130,34 +120,24 @@ module Negasonic
         HOLDS.include?(note) ? :hold : synth.sunvox_note(note)
       end
 
-      # What starts in cycle `number`, from every turn that reaches into it. `delays` are how long after its turn.
-      def steps_in(number, delays = [0])
-        steps = delays.flat_map { |delay| @turns.in(number, delay).flat_map { |turn| steps_of(turn, delay) } }
-        steps.select { |step| step.position.floor == number }
+      # The steps of cycle `number`, where they are in it.
+      def steps_in(number)
+        Layout.new(chance).place([Alternate.pick(@pattern, number)]) { |step| step.plays?(@dice, number) }
       end
 
-      # The steps of a turn, where they are in the song.
-      def steps_of(turn, delay)
-        start = (turn * @turns.every) + delay
-        steps = place([Alternate.pick(@pattern, turn)]) { |step| step.plays?(@dice, turn) }
-        steps.map { |step| step.with(turn: turn, position: start + step.position) }
+      def box(step, number)
+        { track: track, note: step.note, name: step.synth.note_name(step.note), at: (number + step.position).to_f,
+          length: step.length.to_f, plays: step.plays?(@dice, number) }
       end
 
-      def place(slots, &) = Layout.new(chance).place(slots, &)
-
-      def box(step, plays)
-        { track: track, note: step.note, name: step.synth.note_name(step.note), at: step.position.to_f,
-          length: step.length.to_f, plays: plays }
-      end
-
-      def message(step, number, start, length)
+      def message(step, start, length)
         { do: step.sounds? ? "note" : "rest", track: track, note: step.note, vel: velocity,
-          **times(step, number, start + human_delay, length), synth: step.synth, calls: step.calls }
+          **times(step, start + human_delay, length), synth: step.synth, calls: step.calls }
       end
 
-      # When a step of cycle `number` starts and ends, in seconds.
-      def times(step, number, start, length)
-        at = start + ((step.position - number) * length).to_f
+      # When a step starts and ends, in seconds.
+      def times(step, start, length)
+        at = start + (step.position * length).to_f
         { at: at, off: at + (step.length * length).to_f }
       end
 

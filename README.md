@@ -402,7 +402,7 @@ end
 ```
 
 It goes before the options, as in `up(1, :each, scale: [:c, :major])`, and works in `plus`, `minus`, `up`, `down`,
-`repeat` and `reverse`, and in `synth` and `fx` after a condition. `each: true` is the same, and normally it's `false`.
+`repeat`, `reverse`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
 
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.

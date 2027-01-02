@@ -134,8 +134,8 @@ module Negasonic
       def down(places, scale: nil) = up(Transpose.opposite(places), scale: scale)
 
       # The same with another synth, or through more effects. See Devices.
-      def synth(...) = change { |step| step.sounds? ? step.played_by(song.change_synth(step.synth, ...)) : step }
-      def fx(...) = change { |step| step.sounds? ? step.played_by(song.change_effects(step.synth, ...)) : step }
+      def synth(...) = change_sound { |step| song.change_synth(step.synth, step.envelope, ...) }
+      def fx(...) = change_sound { |step| song.change_effects(step.synth, ...) }
 
       # Whether any of its notes isn't a rest or a hold.
       def sounds? = [].tap { |found| change { |step| step.tap { found << step.sounds? } } }.any?
@@ -155,6 +155,8 @@ module Negasonic
       def calls = [note].flatten.flat_map(&:calls)
 
       private
+
+      def change_sound = change { |step| step.sounds? ? step.played_by(yield(step)) : step }
 
       def change_in(notes, &)
         case notes

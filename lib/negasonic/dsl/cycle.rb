@@ -39,12 +39,13 @@ module Negasonic
 
       # The steps for the notes of a `play`. They share a slot, and a list inside shares its own part of it.
       # `calls` are the song's calls that led to it. `sustain` is the cycle's, unless the `play` has its own.
-      def line(synth, notes, calls, sustain: nil)
+      # `envelope` is their attack and release.
+      def line(synth, notes, calls, sustain:, envelope:)
         raise SongError, "play needs at least one note" if notes.flatten.empty?
 
         play, *around = calls
         sustain = @options.sustain if sustain.nil?
-        step = Step.new(synth, 1 * share(sustain))
+        step = Step.new(synth, 1 * share(sustain), envelope)
         notes.each_with_index.map do |note, number|
           steps_for(step, note, [play.with(argument: number), *around])
         end

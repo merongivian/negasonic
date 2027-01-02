@@ -5,7 +5,8 @@ module Negasonic
     # A note in the pattern of a Cycle, the synth that plays it, and the song's code that led to it. Position and
     # length are measured in cycles, not seconds. Until its position is known, the length is a share of its time.
     # `turn` counts the times that its cycle has played. `ends` is where its time ends, even if it sounds for less.
-    # `key` is that of a note from a scale.
+    # `key` is that of a note from a scale. `envelope` is the attack and release it was written with, for when it
+    # changes to another synth.
     # A step never changes: `with` makes another one.
     class Step
       FROM_DRUMS = "A drum can't change to another synth, because it's a sound and not a note"
@@ -13,11 +14,12 @@ module Negasonic
                  "Write them on their own: synth(:drums) { play :kick }"
       private_constant :FROM_DRUMS, :TO_DRUMS
 
-      attr_reader :synth, :length, :position, :note, :key, :calls, :turn, :ends
+      attr_reader :synth, :length, :position, :note, :key, :calls, :turn, :ends, :envelope
 
-      def initialize(synth, length)
+      def initialize(synth, length, envelope = {})
         @synth = synth
         @length = length
+        @envelope = envelope
         @position = 0
         @chances = []
       end

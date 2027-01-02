@@ -17,10 +17,11 @@ module Negasonic
         Studio::Rack.choose(@devices, used.flat_map { |device| [*device.around, device] })
       end
 
-      # Another synth in the place of `device`, with the settings that `synth` takes. The effects stay after its own.
-      def change_synth(device, *names, fx: [], **settings)
-        once(device, names, fx, settings) do
-          synth = synth_called(*names, **settings).with(@scope.envelope)
+      # Another synth in the place of `device`, with the settings that `synth` takes, and the attack and release of the
+      # note in `envelope`. The effects stay after its own.
+      def change_synth(device, envelope, *names, fx: [], **settings)
+        once(device, envelope, names, fx, settings) do
+          synth = synth_called(*names, **settings).with(envelope)
           shared(synth.into(effects_inside(device.inside, effects_in(fx))))
         end
       end
@@ -42,7 +43,7 @@ module Negasonic
       end
 
       # The same change gives the same device, in all the turns.
-      def once(*change, &) = remember(@changed, [@scope.effect, @scope.envelope, *change], &)
+      def once(*change, &) = remember(@changed, [@scope.effect, *change], &)
 
       def shared(device) = remember(@shared, [device.sound, device.inside]) { device }
 

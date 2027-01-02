@@ -73,11 +73,11 @@ const onOrOff = (options, { names }, words) => (options ?? []).filter(({ name, v
 const effectsIn = ({ names }, words) => names.filter(name => words.effects.includes(name));
 
 function afterColon(here, start, words, code) {
-  const { call, commas } = here;
+  const { call, commas } = here, each = here.afterDot && commas && aroundPlays(here, code) ? named(["each"]) : [];
   if (call === "cycle") return onOrOff(words.cycle_options, here, words);
-  if (call === "synth") return commas === 0 ? named(synthsFor(here, words, code)) : onOrOff(words.synth_options[here.names[0]], here, words);
+  if (call === "synth") return commas === 0 ? named(synthsFor(here, words, code)) : [...onOrOff(words.synth_options[here.names[0]], here, words), ...each];
   if (call === "fx" || (call === "fx list" && !here.keys.length)) {
-    return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words)];
+    return [...named(words.effects), ...onOrOff(words.effect_options[effectsIn(here, words).at(-1)], here, words), ...each];
   }
   if (VALUES[call]) return valuesOf(here, start, words);
   if (EACH_PLAY.includes(call)) return aroundPlays(here, code) ? named(["each"]) : [];

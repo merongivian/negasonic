@@ -49,7 +49,7 @@ module Negasonic
           return around_plays(:synth, caller_locations, [name, *switches], volume: volume, fx: fx, **settings)
         end
 
-        settings = { **turned_on(switches), **settings }
+        settings = { **turned_on(switches), **settings }.except(:each) # all its plays have the synth
         cycle = add_cycle(punchcard: settings.delete(:punchcard))
         punchcard = add_punchcard(cycle, Code::SongText.calls(:synth, caller_locations).first)
         synth = Sunvox::SYNTHS.fetch(name).with(settings, volume: volume)
@@ -105,7 +105,7 @@ module Negasonic
       end
 
       def line_with(notes, calls)
-        @scope.cycle.line(device_for(@scope.envelope), notes, calls, sustain: @scope.sustain)
+        @scope.cycle.line(device_for(@scope.envelope), notes, calls, **@scope.to_h.slice(:sustain, :envelope))
       end
 
       def scoped(**changes)

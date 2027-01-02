@@ -155,6 +155,19 @@ class FxAfterPlayTest < Minitest::Test
     assert_equal [%w[FM Reverb]], fm.map { |path| path.map { |device| device[:type] } }.uniq
   end
 
+  # Before, some left in the message before the one that added them, so they stayed in SunVox.
+  def test_only_what_is_loaded_leaves
+    song = "play(*[:c4] * 64) { it.each_with_index.map { |note, i| note.synth(:fm, volume: i) } }\n" \
+           "cycle { play(:c4, :r, :r, :r).every(cycle: 2).synth(:kicker) }"
+    loaded = []
+    play(song, 30).last.each do |message|
+      loaded << message[:id] if message[:do] == "add"
+      assert loaded.delete(message[:id]), "nothing to release" if message[:do] == "release"
+    end
+
+    assert_includes 64..66, loaded.size # the kicker needs one more while all the others sound
+  end
+
   MISTAKES = {
     "play(:c4).fx(:ecko)" => /\Akey not found: :ecko/, "play(:c4).fx(:reverb, wett: 3)" => /wett/,
     "play(:c4).fx" => /\Afx needs the name of an effect, such as fx\(:reverb\)/,

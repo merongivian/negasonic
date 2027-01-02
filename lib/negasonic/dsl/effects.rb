@@ -10,7 +10,7 @@ module Negasonic
       def fx(*names, **settings, &block)
         return around_plays(:fx, caller_locations, names, **settings) unless block
 
-        scoped(effect: add_effects(effects_from(names, settings)), &block)
+        scoped(effect: add_effects(effects_from(names - [:each], settings.except(:each))), &block)
       end
 
       private

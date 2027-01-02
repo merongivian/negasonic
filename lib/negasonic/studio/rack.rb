@@ -44,7 +44,7 @@ module Negasonic
 
       # What the last notes needed, once.
       def changes(time)
-        leaving = unused_longest([@ids.size - MOST, 0].max)
+        leaving = unused_longest([@ids.size - MOST, 0].max, time)
         [*release(leaving.map { |device| unload(device) }, time), *@late].tap { @late = [] }
       end
 
@@ -94,8 +94,11 @@ module Negasonic
         @ids.delete(device)
       end
 
-      # An effect leaves after what goes into it.
-      def unused_longest(count) = @ids.keys.min_by(count) { |device| [@used[device], -device.around.size] }
+      # Those that still sound stay, also if they are a few more than MOST. An effect leaves after what goes into it.
+      def unused_longest(count, time)
+        silent = @ids.keys.reject { |device| @used[device] > time }
+        silent.min_by(count) { |device| [@used[device], -device.around.size] }
+      end
 
       def ids_for(devices)
         ids = {}.compare_by_identity

@@ -77,14 +77,27 @@ class EachPlayTest < Minitest::Test
     assert_equal first, again
   end
 
-  def test_a_play_keeps_its_attack
-    added = lambda do |code|
-      @engine = nil
-      (run!(code)[:messages] + engine.tick(2.0)).select { |message| message[:do] == "add" }
-    end
+  def added(code)
+    @engine = nil
+    (run!(code)[:messages] + engine.tick(2.0)).select { |message| message[:do] == "add" }
+  end
 
-    assert_equal added["play(:c4, attack: 0.5).peek(of: 1).synth(:fm)"],
-                 added["peek(of: 1).synth(:fm, :each) { play :c4, attack: 0.5 }"]
+  def test_a_play_keeps_its_attack
+    assert_equal added("play(:c4, attack: 200).peek(of: 1).synth(:fm)"),
+                 added("peek(of: 1).synth(:fm, :each) { play :c4, attack: 200 }")
+  end
+
+  # There it changes nothing, as in plus(12, :each), because all the notes have the synth or the effect.
+  def test_synth_and_fx_without_a_condition
+    { "synth(:fm)" => ["synth(:fm, :each)", "synth(:fm, each: true)", "synth(:fm, each: false)"],
+      "synth(:fm, :punchcard, volume: 50)" => ["synth(:fm, :punchcard, :each, volume: 50)"],
+      "fx(:reverb, wet: 50)" => ["fx(:reverb, :each, wet: 50)", "fx(:reverb, wet: 50, each: true)"],
+      "fx(:reverb, :echo)" => ["fx(:reverb, :echo, :each)"] }.each do |wanted, same|
+      same.each do |code|
+        assert_same "#{wanted} { play :c4, :e4 }", "#{code} { play :c4, :e4 }"
+        assert_equal added("#{wanted} { play :c4, :e4 }"), added("#{code} { play :c4, :e4 }"), code
+      end
+    end
   end
 
   def test_only_around_plays

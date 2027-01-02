@@ -25,6 +25,13 @@ module Negasonic
       def shuffle(*, **, &) = around_plays(:shuffle, caller_locations, [*], **, &)
       def rotate(*, **, &) = around_plays(:rotate, caller_locations, [*], **, &)
 
+      # This one only goes after a play, or in its block.
+      def palindrome(*, **, &)
+        raise SongError, Palindrome::AROUND unless line?
+
+        around_plays(:palindrome, caller_locations, [*], **, &)
+      end
+
       # Gives the plays in the block the change, and what was before its dot: every(cycle: 2).plus(12) { play :c4 }
       def change_plays(change, before = [], &block)
         raise SongError, needs_plays(change.name) unless block

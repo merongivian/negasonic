@@ -310,6 +310,7 @@ These work after a `play`, in the blocks, and on any list, such as `play scale(:
 | --- | --- |
 | `.reverse` | Plays them backwards |
 | `.rotate` | Moves the first one to the end. `rotate(2)` moves two |
+| `.palindrome` | Plays them forwards and then backwards, in the same time: `c4 e4 e4 c4`. After a phrase, the plays and their notes |
 | `.shuffle` | Another order, at random. It stays until the song reloads |
 | `.take(2)`, `.drop(2)` | Only the first two, or all but those |
 | `* 2` | Plays all of them twice |
@@ -470,6 +471,9 @@ play(low).reverse(:each)                         # e3 c3, b3 g3
 play(low).peek(at: 2, of: 2).plus(12, :each)     # c3 e4, g3 b4
 play(low) { it.reverse(:each) }                  # the same as the first one
 ```
+
+`play(low).palindrome` goes forwards and then all of it backwards, in the same cycle: `c3 e3 g3 b3 b3 g3 e3 c3`. Put it in a
+`cycle(expand: 2)` to have it in two.
 
 A phrase can be played many times, with other changes, in another `cycle` or with another `synth` around its `play`. Its
 `shuffle` gives the same melody in all of them. It goes alone in its `play`, and it can have patterns with a block, such as

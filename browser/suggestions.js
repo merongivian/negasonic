@@ -88,7 +88,7 @@ function afterColon(here, start, words, code) {
 function withoutColon(here, start, words, code) {
   const { call, names, keys, commas } = here;
   const free = list => (list ?? []).filter(({ name }) => !keys.includes(name) && !names.includes(name)).map(option);
-  const inNotes = () => plain(words.methods).filter(({ name }) => !AROUND_PLAYS.includes(name));
+  const inNotes = () => plain(words.methods).filter(({ name }) => ![...AROUND_PLAYS, "palindrome"].includes(name));
   // SunVox's drums have no attack and release.
   if (call === "play" && commas > 0 && start.length > 1) return [...free(words.play_options).filter(({ name }) => name === "sustain" || !isDrums(synthAt(code))), ...inNotes()];
   if (AROUND_NOTES.includes(call) && !start) return playable(start, words, code);
@@ -111,7 +111,8 @@ function withoutColon(here, start, words, code) {
     if (!start || ["scales", "chords"].includes(VALUES[call][commas])) return valuesOf(here, start, words);
   }
   if (start.length < 2) return [];
-  return TAKES_NOTES.includes(call) ? inNotes() : plain(words.methods);
+  if (TAKES_NOTES.includes(call)) return inNotes();
+  return plain(words.methods).filter(({ name }) => name !== "palindrome" || startOf(code).inPlay); // it can't go around plays
 }
 
 // What a setting can be, if its values have names: :saw for a waveform, or true and false.

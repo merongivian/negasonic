@@ -36,6 +36,8 @@ module Negasonic
       def synth(...) = change_plays(:synth, ...)
       def fx(...) = change_plays(:fx, ...)
 
+      def palindrome(...) = @song.palindrome(...)
+
       def finish(song_block)
         @missing = false
         @finish.call(song_block)

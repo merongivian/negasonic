@@ -242,6 +242,11 @@ cases("a change around plays can be for each of them", [
   ["riff = phrase { play :c4 }\nplay(riff).reverse(:|", ["each"]], ["riff = phrase { play :c4 }\nplay riff do\n  every(cycle: 2).plus(12, :e|", ["each"]], ["riff = phrase { play :c4 }\nplay(:c4).reverse(:|", []],
 ]);
 
+cases("palindrome goes after a play, or in its block", [
+  ["play(:c4).pal|", ["palindrome"]], ["play(:c4) { it.pal|", ["palindrome"]], ["play :c4 do\n  pal|", ["palindrome"]], ["play [:c4].pal|", ["palindrome"]],
+  ["play(:c4).every(cycle: 2).pal|", ["palindrome"]], ["pal|", []], ["play :c4\npal|", []], ["every(cycle: 2).pal|", []], ["play :c4, pal|", []],
+]);
+
 cases("the options of a play", [
   ["play :c4, su|", ["sustain"]], ["play :c4, sustain: 1, re|", ["release"]], ["play :c4, attack: 2, at|", []], ["synth(:fm) { play [:c4, :e4], rel|", ["release"]],
   ["play su|", []], ["play :c4, |", []], ["play :c4, sc|", ["scale"]], ["synth(:drums) { play :kick, re|", []], ["synth(:drums) { play :kick, su|", ["sustain"]],

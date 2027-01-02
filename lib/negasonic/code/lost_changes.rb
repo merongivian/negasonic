@@ -8,8 +8,8 @@ module Negasonic
     class LostChanges
       include Nodes
 
-      NO_BLOCK = %i[plus minus up down reverse rotate shuffle sample first last take drop compact flatten synth
-                    fx].freeze
+      NO_BLOCK = %i[plus minus up down reverse rotate shuffle palindrome sample first last take drop compact
+                    flatten synth fx].freeze
       CHOICES = %i[alternate alt choose stack maybe].freeze
       TAKE_CHANGES = [*DSL::Change::BY_THE_SONG, :then, :play].freeze
       # These give back a new list, and leave the one that they get as it was.

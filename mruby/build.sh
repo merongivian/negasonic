@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 here=$(pwd)
 made=$(mktemp -d)
-{ cat mruby/compat.rb
+{ cat mruby/compat.rb mruby/random.rb
   sed -n 's/^require_relative "\(.*\)"$/\1/p' lib/negasonic.rb | while read -r file; do
     grep -v '^require ' "lib/$file.rb"
   done
@@ -20,5 +20,5 @@ compiler="$MRUBY/mrbgems/mruby-compiler"
 emcc -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -DMRB_INT64 -DMRB_UTF8_STRING -DMRB_NO_BOXING -DMRB_USE_DEBUG_HOOK \
   -DMRC_TARGET_MRUBY -DMRC_PRISM_ARENA -DPRISM_BUILD_MINIMAL -I"$compiler/include" -I"$compiler/lib/prism/include" \
   -I"$MRUBY/build/prism/include" \
-  -I"$MRUBY/include" -I"$MRUBY/build/web/include" mruby/host.c mruby/tree.c "$made/negasonic.c" "$MRUBY/build/web/lib/libmruby.a" \
+  -I"$MRUBY/include" -I"$MRUBY/build/web/include" mruby/host.c mruby/tree.c mruby/random.c "$made/negasonic.c" "$MRUBY/build/web/lib/libmruby.a" \
   -o "$1" -sMODULARIZE -sEXPORT_ES6 -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=8MB -sEXPORTED_RUNTIME_METHODS=ccall

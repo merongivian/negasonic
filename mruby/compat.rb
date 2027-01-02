@@ -29,10 +29,6 @@ class Module
   def private_class_method(*) = nil
 end
 
-class Random
-  def self.new_seed = (Time.now.to_f * 1_000_000).to_i
-end
-
 class Float
   # The simplest fraction that is this number.
   def rationalize

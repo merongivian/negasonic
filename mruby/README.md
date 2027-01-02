@@ -7,9 +7,9 @@ another line, and 6 only highlight other pieces.
 - `compat.rb`: what Negasonic uses of Ruby and mruby doesn't have. It also makes Ruby's own syntax tree from Prism's.
 - `tree.c`: gives a song's syntax tree, from the Prism inside mruby, and which call of the song each `play` comes from.
   It also stops endless loops.
+- `random.c`, `random.rb`: the same random numbers as Ruby, for each seed.
 - `after.rb`: the few parts of Negasonic that work in another way.
 - `hash_in_list.patch`: in mruby 4.1.1, `[a: 1]` is `[]`. `build.sh` applies it.
 - `host.c`, `config.rb`, `build.sh`: make the WebAssembly file, with mruby 4.1.1 and Emscripten 4.0.14.
 
-Missing: there is no "did you mean", and mruby's random numbers are others than Ruby's,
-with only small seeds. The comparison used the same simple random numbers in both.
+Missing: there is no "did you mean". The comparison fixed the first seed of each song, the same in both.

@@ -2,7 +2,7 @@
 //   node test/browser/chrome/check.mjs
 // Look for: no PAGE ERROR, a "Did you mean?" in the mistake, manyDots and phrases "Stop" like the others, markedLine 3, silence after stop 0.0000, and kicks about 500 ms apart.
 import http from "http"; import os from "os"; import { fileURLToPath } from "url"; import fs from "fs"; import path from "path"; import { spawn } from "child_process";
-const HERE=fileURLToPath(new URL(".",import.meta.url)),P=path.join(HERE,"../../.."),PROFILE=fs.mkdtempSync(path.join(os.tmpdir(),"negasonic-chrome-")),T={html:"text/html",js:"text/javascript",wasm:"application/wasm",rb:"text/plain"}; let chrome;
+const HERE=fileURLToPath(new URL(".",import.meta.url)),P=path.join(HERE,"../../.."),PROFILE=fs.mkdtempSync(path.join(os.tmpdir(),"negasonic-chrome-")),T={html:"text/html",js:"text/javascript",mjs:"text/javascript",wasm:"application/wasm",rb:"text/plain"}; let chrome;
 // Chrome's temporary profile takes about 50 MB, so it is deleted once Chrome has closed.
 const end=c=>setTimeout(()=>{chrome.on("exit",()=>{fs.rmSync(PROFILE,{recursive:true,force:true,maxRetries:9,retryDelay:100});process.exit(c)});chrome.kill()},500);
 const srv=http.createServer((q,r)=>{const u=new URL(q.url,"http://x"),p=u.pathname;

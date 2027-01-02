@@ -41,7 +41,9 @@ module Negasonic
       rescue NameError => e
         raise DSL::ListChanges.explain(e)
       rescue SystemExit => e
-        raise SongError.new("A song can't use exit. Press Stop to end it.").tap { |one| one.set_backtrace(e.backtrace) }
+        mistake = SongError.new("A song can't use exit. Press Stop to end it.")
+        mistake.set_backtrace(e.backtrace)
+        raise mistake
       end
 
       # Nothing can interrupt Ruby in the browser, so an endless loop has to stop itself.

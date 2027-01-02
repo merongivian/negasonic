@@ -27,17 +27,10 @@ class BrowserTest < Minitest::Test
   def test_the_blocks = node("--test", "test/browser/blocks_test.mjs")
   def test_the_punchcard = node("--test", "test/browser/punchcard_test.mjs")
 
-  def test_the_browser_runs_the_same_ruby_as_the_tests
-    in_browser = File.read("#{ROOT}/browser/main.js")[%r{@ruby/([\d.]+)-wasm-wasi}, 1]
-    in_workflow = File.read("#{ROOT}/.github/workflows/main.yml")[/ruby-version: (\d+\.\d+)/, 1]
-    in_tool_versions = File.read("#{ROOT}/.tool-versions")[/ruby (\d+\.\d+)/, 1]
-
-    assert_equal [in_browser, in_browser], [in_workflow, in_tool_versions]
-  end
-
   # They are in text that JavaScript gives to Ruby, so nothing else would notice a wrong name.
   def test_every_ruby_class_that_the_page_uses_exists
-    names = File.read("#{ROOT}/browser/main.js").scan(/\bNegasonic(?:::[A-Z]\w*)+/).uniq
+    code = %w[browser/main.js mruby/page.rb].map { |file| File.read("#{ROOT}/#{file}") }.join
+    names = code.scan(/\bNegasonic(?:::[A-Z]\w*)+/).uniq
 
     assert_equal 3, names.size
     names.each { |name| assert_kind_of Class, Object.const_get(name) }

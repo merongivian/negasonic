@@ -10,6 +10,9 @@ another line, and 6 only highlight other pieces.
 - `random.c`, `random.rb`: the same random numbers as Ruby, for each seed.
 - `after.rb`: the few parts of Negasonic that work in another way.
 - `hash_in_list.patch`: in mruby 4.1.1, `[a: 1]` is `[]`. `build.sh` applies it.
+- `page.rb`: what the page needs besides Negasonic, such as JSON.
 - `host.c`, `config.rb`, `build.sh`: make the WebAssembly file, with mruby 4.1.1 and Emscripten 4.0.14.
 
 Missing: there is no "did you mean". The comparison fixed the first seed of each song, the same in both.
+
+To open the page with it: `MRUBY=... sh mruby/build.sh browser/ruby.mjs`, and then serve this folder.

@@ -1,10 +1,9 @@
+import startRuby from "./ruby.mjs"; // made by mruby/build.sh
 import { guidesIn, pairAt } from "./blocks.js";
 import { addBar, addRows, drawCard, makeCard } from "./punchcard.js";
 import { placeSliders, showSliders } from "./sliders.js";
 import { suggest } from "./suggestions.js";
 
-const RUBY = "https://cdn.jsdelivr.net/npm/@ruby/4.1-wasm-wasi@2.11.1/dist/ruby+stdlib.wasm";
-const LIB = "../lib/";
 const $ = id => document.getElementById(id);
 const say = (text, bad = false) => { $("status").textContent = text; $("status").className = bad ? "bad" : ""; };
 // The browser may keep an old copy, even after Cmd+Shift+R. "no-cache" makes it ask whether there is a new one.
@@ -26,9 +25,8 @@ const editor = CodeMirror.fromTextArea($("code"), {
 function closeBlock(cm) {
   const cursor = cm.getCursor(), line = cm.getLine(cursor.line), end = { line: cm.lastLine() + 1, ch: 0 };
   if (!words || cm.somethingSelected() || !line.trim() || line.slice(cursor.ch).trim()) return false;
-  window.beforeCursor = cm.getRange({ line: 0, ch: 0 }, cursor);
-  window.afterCursor = cm.getRange(cursor, end);
-  if (!ruby("Negasonic::Editor::MissingEnd.new(JS.global[:beforeCursor].to_s, JS.global[:afterCursor].to_s).here?")) return false;
+  const before = cm.getRange({ line: 0, ch: 0 }, cursor), after = cm.getRange(cursor, end);
+  if (!ruby(`Negasonic::Editor::MissingEnd.new(${inRuby(before)}, ${inRuby(after)}).here?`)) return false;
   const indent = line.match(/^\s*/)[0], inside = indent + " ".repeat(cm.getOption("indentUnit"));
   cm.operation(() => {
     cm.replaceRange(`\n${inside}\n${indent}end`, cursor, { line: cursor.line }, "closeBlock");
@@ -210,26 +208,15 @@ function drawPunchcards(now) {
   cards.forEach(card => drawCard(card, place, sounding));
 }
 
-// negasonic.rb lists the engine's files, so the list lives in one place.
-async function librarySources() {
-  const list = await get(LIB + "negasonic.rb").then(r => r.text());
-  const files = [...list.matchAll(/^require_relative "(.+)"/gm)].map(m => m[1]);
-  return Promise.all(files.map(f => get(`${LIB}${f}.rb`).then(r => r.text())));
-}
-
 async function loadRuby() {
-  const [module, files] = await Promise.all([
-    WebAssembly.compileStreaming(get(window.RUBY_WASM || RUBY)),
-    librarySources(),
-  ]);
-  ({ vm } = await window["ruby-wasm-wasi"].DefaultRubyVM(module));
-  vm.eval(`require "js"; require "json"; require "did_you_mean"`); // desktop Ruby loads did_you_mean by itself
-  files.forEach(source => vm.eval(source));
-  vm.eval("ENGINE = Negasonic::Engine.new");
+  vm = await startRuby();
+  vm.ccall("start", "number", [], []);
   words = ruby("Negasonic::Editor::Words.new.to_h");
 }
 
-const ruby = code => JSON.parse(vm.eval(`JSON.generate(${code})`).toString());
+const ruby = code => JSON.parse(vm.ccall("ask", "string", ["string"], [`JSON.generate(${code})`]));
+// A text as Ruby code.
+const inRuby = text => JSON.stringify(text).replace(/#/g, "\\#");
 
 async function startAudio() {
   const context = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
@@ -263,19 +250,18 @@ async function load(again) {
     audio ??= startAudio();
     const { context, node } = await audio;
     await context.resume();
-    window.songCode = editor.getValue();
-    if (!again) putInAddress(window.songCode);
+    const code = editor.getValue();
+    if (!again) putInAddress(code);
     // Ruby asks for the time once it has read the song. In some browsers currentTime waits for it to finish, so this counts by itself.
-    const asked = context.currentTime, began = performance.now();
-    window.songTime = () => asked + (performance.now() - began) / 1000;
-    const result = ruby(`ENGINE.run(JS.global[:songCode].to_s, again: ${again}) { JS.global.songTime.to_f }`);
+    const behind = performance.now() / 1000 - context.currentTime;
+    const result = ruby(`ENGINE.run(${inRuby(code)}, again: ${again}) { Page.now - ${behind} }`);
     markMistake(result.line);
     if (!result.ok) return void say((result.line ? `Line ${result.line}: ` : "") + result.error, true);
     // All at once, which is faster.
     editor.operation(() => { markPlaces(result.places); showPunchcards(result.punchcard); showSliders(editor, result.sliders, again, sliderMoved); });
     drawOverCode(); // the punchcards move the lines
     send(result.messages, node);
-    playedSong = window.songCode;
+    playedSong = code;
     setPlaying(true);
     say(result.silent ? "Nothing to play" : "");
     return true;

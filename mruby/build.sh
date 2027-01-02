@@ -9,7 +9,7 @@ made=$(mktemp -d)
   sed -n 's/^require_relative "\(.*\)"$/\1/p' lib/negasonic.rb | while read -r file; do
     grep -v '^require ' "lib/$file.rb"
   done
-  cat mruby/after.rb; } > "$made/negasonic.rb"
+  cat mruby/after.rb mruby/page.rb; } > "$made/negasonic.rb"
 if [ -z "$KEEP_MRUBY" ]; then
   patch="$here/mruby/hash_in_list.patch"
   git -C "$MRUBY" apply --check "$patch" 2>/dev/null && git -C "$MRUBY" apply "$patch"

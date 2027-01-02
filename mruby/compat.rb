@@ -30,26 +30,25 @@ class Module
 end
 
 class Float
-  # The simplest fraction that is this number.
+  # The simplest fraction that is this number, found like Ruby does: between the numbers half a step below and above it.
   def rationalize
-    low, high = [self, self].map(&:to_r)
-    text = to_s
-    return to_r if text.include?("e")
+    return -(-self).rationalize if negative?
 
-    whole, part = text.split(".")
-    exact = Rational(whole.to_i.abs * (10**part.size) + part.to_i, 10**part.size)
-    half = Rational(1, 2 * (10**part.size))
-    found = Float.simplest(exact - half, exact + half)
-    found = exact unless found.to_f == abs
-    negative? ? -found : found
+    part, power = Math.frexp(self)
+    digits = (part * (2**53)).to_i
+    return Rational(digits * (2**(power - 53)), 1) if power >= 53
+
+    size = 2**(54 - power)
+    Rational(*Float.simplest((digits * 2) - 1, size, (digits * 2) + 1, size))
   end
 
-  def self.simplest(low, high)
-    whole = low.floor
-    return Rational(whole, 1) if whole == low
-    return Rational(whole + 1, 1) if whole + 1 < high
+  # Between low / low_size and high / high_size.
+  def self.simplest(low, low_size, high, high_size)
+    whole = -(-low).div(low_size)
+    return [whole, 1] if whole * high_size < high
 
-    whole + (1 / simplest(1 / (high - whole), 1 / (low - whole)))
+    over, under = simplest(high_size, high - ((whole - 1) * high_size), low_size, low - ((whole - 1) * low_size))
+    [((whole - 1) * over) + under, over]
   end
 end
 
@@ -88,6 +87,7 @@ class SimpleDelegator < BasicObject
   def eql?(other) = other.equal?(self) || other.eql?(@delegate_sd_obj)
   def !=(other) = !(self == other)
   def ! = !@delegate_sd_obj
+  def is_a?(type) = type === self
   def method_missing(name, *, **, &) = @delegate_sd_obj.__send__(name, *, **, &)
   def respond_to_missing?(name, all = false) = @delegate_sd_obj.respond_to?(name, all)
 end
@@ -113,6 +113,12 @@ class IdentityHash
     other.keys.each { |key| self[key] = other[key] }
     self
   end
+end
+
+# `in [a, b]` asks everything for these, and nil means that it doesn't fit.
+class Object
+  def deconstruct = nil
+  def deconstruct_keys(_) = nil
 end
 
 class Hash
@@ -308,11 +314,17 @@ class Data
   def hash = [self.class, to_h.to_a].hash
 end
 
+# mruby rounds a fraction before it divides by it, and can't divide by a number with many digits.
+class Integer
+  def div(other) = (self / other).floor
+end
+
 class Range
   def cover?(other)
     return include?(other) unless other.is_a?(Range)
 
-    include?(other.begin) && (include?(other.end) || (other.exclude_end? && other.end == self.end))
+    last = other.exclude_end? && other.end.is_a?(Integer) ? other.end - 1 : other.end
+    include?(other.begin) && (include?(last) || (other.exclude_end? && other.end == self.end))
   end
 
   alias minmax_of_each minmax

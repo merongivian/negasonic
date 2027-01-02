@@ -14,6 +14,9 @@ require "rubocop/rake_task"
 
 RuboCop::RakeTask.new
 
+desc "Check that the page's Ruby gives the same as Ruby, once it's built"
+task(:mruby) { ruby "-Ilib", "-Itest", "test/mruby/same_as_ruby.rb" }
+
 desc "Put the songs in examples/ into the README's links"
 task :example_links do
   readme = File.read("README.md")

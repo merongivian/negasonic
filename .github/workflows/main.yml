@@ -30,11 +30,12 @@ jobs:
         "$RUNNER_TEMP/emsdk/emsdk" install 4.0.14
         "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.14
         git clone --depth 1 --branch 4.1.1 https://github.com/mruby/mruby "$RUNNER_TEMP/mruby"
-    - name: Build it, and play the example songs with it
+    - name: Build it, and check that it gives the same as Ruby
       run: |
         . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
         MRUBY="$RUNNER_TEMP/mruby" sh mruby/build.sh browser/ruby.mjs
-        node mruby/check.mjs
+        bundle install
+        bundle exec rake mruby
     - uses: actions/upload-pages-artifact@v3
       with:
         path: .

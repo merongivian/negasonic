@@ -14,8 +14,9 @@ ruby_lib=$(ruby -e 'puts RbConfig::CONFIG["rubylibdir"]')
   done
   cat mruby/after.rb mruby/page.rb; } > "$made/negasonic.rb"
 if [ -z "$KEEP_MRUBY" ]; then
-  patch="$here/mruby/hash_in_list.patch"
-  git -C "$MRUBY" apply --check "$patch" 2>/dev/null && git -C "$MRUBY" apply "$patch"
+  patch="$here/mruby/fixes.patch"
+  # Unless it's already there. If it doesn't fit, this stops.
+  git -C "$MRUBY" apply --reverse --check "$patch" 2>/dev/null || git -C "$MRUBY" apply "$patch"
   (cd "$MRUBY" && MRUBY_CONFIG="$here/mruby/config.rb" rake -m)
 fi
 "$MRUBY/bin/mrbc" -g -Bnegasonic_code -o "$made/negasonic.c" "$made/negasonic.rb"

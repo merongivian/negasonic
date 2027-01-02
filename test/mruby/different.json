@@ -1,0 +1,26 @@
+{
+  "highlights other pieces": [
+    "bpm 120\neval(\"play 60\")",
+    "bpm 120\n[[:fm, 80, :echo, 9], [:analog, 90, :reverb, 7]].each do |synth, volume, effect, wet|\n  fx(effect, wet: wet) do\n    synth(synth, volume: volume) do\n      cycle(every: [1].first, expand: [2].first, sustain: 0.5) { [2].first.times { play 60 } }\n    end\n  end\nend\n",
+    "bpm 120\ntrue ? cycle(punchcard: true) { play 60 } : cycle { play 64 }",
+    "bpm 120\nplay([60, *[62], 64])",
+    "play(:c4); play(:e4) if false\nplay :g4",
+    "bpm 120\nplay([60, 64][[1].first])"
+  ],
+  "says the mistake with other words": [
+    "play(60, 62).take(:c4)",
+    "cycle(sustain: \"long\") { play 64 }",
+    "play 60\ncycle(expand: 0) { play 60 }",
+    "cycle(evry: 2) { play 60 }",
+    "play 60\nplay 64, sustain: 'long'",
+    "[60].each { |n| n.foo }",
+    "rotate(:a) { play :c4, :e4 }",
+    "play(60, 62).sum(0)"
+  ],
+  "says the next line of the loop": [
+    "while true\n  1\nend"
+  ],
+  "stops at so many notes, like at an endless loop": [
+    "bpm 120\nplay [60] * 50_000"
+  ]
+}

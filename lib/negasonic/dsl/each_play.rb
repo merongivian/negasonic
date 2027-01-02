@@ -5,7 +5,7 @@ module Negasonic
     # Lets the plays of a phrase change on their own in a block too: play(riff) { it.reverse(:each) }
     # There `it` is one of Ruby's lists, and its methods don't know :each.
     module EachPlay
-      %i[plus minus up down repeat reverse shuffle rotate palindrome synth fx].each do |name|
+      %i[plus minus up down repeat reverse shuffle rotate palindrome late synth fx].each do |name|
         define_method(name) do |*arguments, **options, &block|
           return super(*arguments, **options, &block) unless arguments.include?(:each) || options.key?(:each)
 

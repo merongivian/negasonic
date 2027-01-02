@@ -15,6 +15,19 @@ module Negasonic
         end
       end
 
+      # A hold is more time for the note before it, which it stays with. Not with slice_before, because all that it
+      # calls could stop Ruby in the browser, inside several blocks.
+      def self.join(notes)
+        joined = []
+        notes.each do |share|
+          before = joined.last
+          next joined << share if !share.hold? || before.nil? || before.hold?
+
+          joined[-1] = before.with(size: before.size + share.size)
+        end
+        joined
+      end
+
       # A cycle gets its lines later.
       def initialize(lines, song, &)
         super([Share.new(lines, 1, song)], &)
@@ -25,7 +38,7 @@ module Negasonic
 
       def notes_in(turn)
         @maybes = 0
-        join(notes_of(Alternate.pick(@notes, turn), turn))
+        Joined.join(notes_of(Alternate.pick(@notes, turn), turn))
       end
 
       def notes_of_example(number) = notes_in(number)
@@ -34,8 +47,8 @@ module Negasonic
       def notes_of(line, turn)
         case line
         when Share then notes_of(line.note, turn)
-        when Array then line.flat_map { |one| Share.fill(notes_of(one, turn), Share.size_of(one)) }
-        when Stack then Share.stack(line.choices.map { |voice| join(notes_of(voice, turn)) })
+        when Array then line.map { |one| Share.fill(notes_of(one, turn), Share.size_of(one)) }.flatten(1)
+        when Stack then Share.stack(line.choices.map { |voice| Joined.join(notes_of(voice, turn)) })
         when Maybe then notes_of_maybe(line, turn)
         else [Share.new(line, 1, @song)]
         end
@@ -51,13 +64,6 @@ module Negasonic
           chance = maybe.chance_of(share, Rational(start, time))
           start += share.size
           luck < chance ? share : share.maybe(0, maybe.dice)
-        end
-      end
-
-      # A hold is more time for the note before it, which it stays with.
-      def join(notes)
-        notes.slice_before { |share| !share.hold? }.flat_map do |share, *holds|
-          share.hold? ? [share, *holds] : [share.with(size: Share.sum([share, *holds]))]
         end
       end
     end

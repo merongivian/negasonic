@@ -113,7 +113,11 @@ module Negasonic
         @version = nil
       end
 
-      def made_by(changes, notes) = changes.reduce(notes) { |list, change| fit(change, list, notes) }
+      def made_by(changes, notes)
+        list = notes
+        changes.each { |change| list = fit(change, list, notes) }
+        list
+      end
 
       # Without notes and a block, the block can still come after another dot.
       def waiting?(notes, song_block) = notes.empty? && !song_block && !@change && check_not_changing.nil?

@@ -7,8 +7,8 @@ module Negasonic
     # play(riff) { it.reverse }
     module Phrases
       NO_PLAYS = "This phrase has no plays. They go in its block: phrase { play :c4, :e4 }"
-      MOST = 3 # inside each other, because more could stop Ruby in the browser
-      TOO_MANY = "Only 3 phrases can be inside each other, and a phrase can't play itself"
+      MOST = 6 # inside each other, because more could stop Ruby in the browser
+      TOO_MANY = "Only 6 phrases can be inside each other, and a phrase can't play itself"
       private_constant :NO_PLAYS, :MOST, :TOO_MANY
 
       # It sounds where the song plays it, like its plays written there.

@@ -8,7 +8,7 @@ class ReverseAroundTest < Minitest::Test
 
   PLAYS = "play :c4, :d4, :e4, :f4\nplay :g4, :a4, :b4, :c5\n"
 
-  ONLY_3 = "Only 3 blocks that change all their notes as one list can be inside each other, such as " \
+  ONLY_4 = "Only 4 blocks that change all their notes as one list can be inside each other, such as " \
            "reverse { play :c4 } or peek(of: 2).plus(12) { play :c4, :e4 }"
 
   def assert_same(wanted, code, cycles: 6)
@@ -102,11 +102,11 @@ class ReverseAroundTest < Minitest::Test
     end
   end
 
-  def test_only_3_inside_each_other
-    assert_same "play :e4, :c4", "#{'reverse { ' * 3}play :c4, :e4#{' }' * 3}"
-    assert_equal ONLY_3,
-                 error_from("#{'reverse { ' * 4}play :c4#{' }' * 4}")[:error]
-    assert_equal ONLY_3, error_from("#{'peek(of: 1).plus(1) { ' * 4}play :c4#{' }' * 4}")[:error]
+  def test_only_4_inside_each_other
+    assert_same "play :c4, :e4", "#{'reverse { ' * 4}play :c4, :e4#{' }' * 4}"
+    assert_equal ONLY_4,
+                 error_from("#{'reverse { ' * 5}play :c4#{' }' * 5}")[:error]
+    assert_equal ONLY_4, error_from("#{'peek(of: 1).plus(1) { ' * 5}play :c4#{' }' * 5}")[:error]
   end
 
   def test_mistakes

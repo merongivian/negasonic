@@ -34,12 +34,13 @@ module Negasonic
         return note if version == starts.size
 
         number = starts[version]
-        note.flat_map do |share|
+        made = note.map do |share|
           next [share] if share.hold?
 
           number += 1
           @at.include?(((number - 1) % @of) + 1) ? yield([share]) : [share]
         end
+        made.flatten(1)
       end
 
       private

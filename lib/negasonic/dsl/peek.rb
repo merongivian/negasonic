@@ -34,10 +34,11 @@ module Negasonic
       def change(version)
         places = shown(version)
         parts = Share.cut(note, @of).each.with_index(1).chunk { |_, place| places.include?(place) }
-        parts.flat_map do |shown, part|
+        made = parts.to_a.map do |shown, part|
           notes = part.flat_map(&:first)
           shown ? yield(notes) : notes
         end
+        made.flatten(1)
       end
 
       private

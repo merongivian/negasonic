@@ -42,7 +42,9 @@ module Negasonic
       def map(&) = self.class.new(@choices.map(&))
 
       # The song's calls behind all its notes. steps can have the same ones many times.
-      def calls = choices.flatten.uniq.flat_map(&:calls)
+      # What goes inside itself, such as this, has no flat_map or reduce: Ruby in the browser stops with about 26 of
+      # them inside each other, and with about 50 maps.
+      def calls = choices.flatten.uniq.map(&:calls).flatten(1)
     end
   end
 end

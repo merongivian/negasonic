@@ -11,7 +11,7 @@ class EachPlayOfAPhraseTest < Minitest::Test
               "up(1, scale: [:c, :major])" => "up(1, :each, scale: [:c, :major])",
               "down(1, scale: [:c, :major])" => "down(1, :each, scale: [:c, :major])", "reverse" => "reverse(:each)",
               "shuffle(seed: 3)" => "shuffle(:each, seed: 3)", "rotate" => "rotate(:each)",
-              "rotate(2)" => "rotate(2, :each)", "synth(:fm)" => "synth(:fm, :each)",
+              "rotate(2)" => "rotate(2, :each)", "late(0.3)" => "late(0.3, :each)", "synth(:fm)" => "synth(:fm, :each)",
               "fx(:reverb)" => "fx(:reverb, :each)" }.freeze
   CONDITIONS = ["", "every(cycle: 2).", "peek(at: 2, of: 2).", "every(notes: 3).", "steps(of: 3).",
                 "every(cycle: 2).peek(of: 2)."].freeze

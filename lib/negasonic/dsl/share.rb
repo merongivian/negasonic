@@ -90,7 +90,7 @@ module Negasonic
         shares.slice_after { |share| ends.include?(time += share.size) }.to_a
       end
 
-      def self.fill(shares, time) = shares.map { |share| share.resize(Rational(time, sum(shares))) }
+      def self.fill(shares, time, all = sum(shares)) = shares.map { |share| share.resize(Rational(time, all)) }
 
       def self.same_size(shares, time) = shares.map { |share| share.with(size: Rational(time, shares.size)) }
 
@@ -152,7 +152,7 @@ module Negasonic
       def pick(turn) = with(note: Alternate.pick(note, turn))
 
       # The song's calls behind all its notes.
-      def calls = [note].flatten.flat_map(&:calls)
+      def calls = [note].flatten.map(&:calls).flatten(1)
 
       private
 

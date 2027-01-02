@@ -311,6 +311,7 @@ These work after a `play`, in the blocks, and on any list, such as `play scale(:
 | `.reverse` | Plays them backwards |
 | `.rotate` | Moves the first one to the end. `rotate(2)` moves two |
 | `.palindrome` | Plays them forwards and then backwards, in the same time: `c4 e4 e4 c4`. After a phrase, the plays and their notes |
+| `.late(0.125)` | Starts them later, by a part of the play's time. What passes the end comes back at the start |
 | `.shuffle` | Another order, at random. It stays until the song reloads |
 | `.take(2)`, `.drop(2)` | Only the first two, or all but those |
 | `* 2` | Plays all of them twice |
@@ -405,6 +406,21 @@ rotate(1) do                  # e4 g4 b4 c4
 end
 ```
 
+With `late` they start later. What passes the end comes back at the start:
+
+```ruby
+late(0.25) do                 # b4 c4 e4 g4
+  play :c4, :e4
+  play :g4, :b4
+end
+```
+
+In a `stack`, it's an echo:
+
+```ruby
+play(:c4, :e4, :g4, :b4).stack { it.late(0.125) + 12 }     # c4 c5 e4 e5 g4 g5 b4 b5
+```
+
 Each `cycle` in these blocks changes on its own, because they sound at the same time.
 
 With `:each`, every play in the block changes on its own, and a phrase counts as one play:
@@ -422,7 +438,7 @@ end
 ```
 
 It goes before the options, as in `up(1, :each, scale: [:c, :major])`, and works in `plus`, `minus`, `up`, `down`,
-`repeat`, `reverse`, `shuffle`, `rotate`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
+`repeat`, `reverse`, `shuffle`, `rotate`, `late`, `synth` and `fx`. `each: true` is the same, and normally it's `false`.
 
 A play can't go inside another play. With notes before the dot, a block changes them, and they are in `it`. Without them, its
 plays go in the block.
@@ -477,7 +493,7 @@ play(low) { it.reverse(:each) }                  # the same as the first one
 
 A phrase can be played many times, with other changes, in another `cycle` or with another `synth` around its `play`. Its
 `shuffle` gives the same melody in all of them. It goes alone in its `play`, and it can have patterns with a block, such as
-`alternate`, and up to 3 phrases inside each other, but no cycles or synths. For a slow part and a fast one at the same time, play a phrase in each
+`alternate`, and up to 6 phrases inside each other, but no cycles or synths. For a slow part and a fast one at the same time, play a phrase in each
 of two cycles:
 
 ```ruby

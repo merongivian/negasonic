@@ -56,7 +56,7 @@ module Negasonic
       def played(turn) = turn
 
       # The song's calls behind all its notes.
-      def calls = [note].flatten.flat_map(&:calls)
+      def calls = [note].flatten.map(&:calls).flatten(1)
     end
   end
 end

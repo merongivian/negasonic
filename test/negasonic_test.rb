@@ -20,9 +20,10 @@ class NegasonicTest < Minitest::Test
   def test_the_dsl_contains_only_what_songs_use
     assert_equal("[:Alternate, :AroundPlays, :Chain, :Change, :Changed, :ChangedPhrase, :Changes, :Choose, " \
                  ":Cycle, :CycleOptions, :Devices, :Dice, :EachPlay, :Effects, :Every, :EveryNotes, :Joined, " \
-                 ":Key, :Layout, :ListChanges, :Maybe, :OnRhythm, :OneNote, :Palindrome, :Patterns, :Peek, :Phrase, " \
-                 ":PhrasePlay, :Phrases, :Plays, :Repeat, :Rhythm, :Scales, :Scope, :Seeds, :Selection, :Share, " \
-                 ":Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, :Turns, :UnfinishedChange]",
+                 ":Key, :Late, :Layout, :ListChanges, :Maybe, :OnRhythm, :OneNote, :Palindrome, :Patterns, " \
+                 ":Peek, :Phrase, :PhrasePlay, :Phrases, :Plays, :Repeat, :Rhythm, :Scales, :Scope, :Seeds, " \
+                 ":Selection, :Share, :Slider, :Song, :SongBlock, :Stack, :Step, :Transpose, :Turns, " \
+                 ":UnfinishedChange]",
                  in_fresh_ruby("p Negasonic::DSL.constants.sort"))
   end
 
@@ -36,7 +37,7 @@ class NegasonicTest < Minitest::Test
   end
 
   def test_editor_contains_only_what_the_page_shows
-    assert_equal("[:MissingEnd, :Mistake, :NoteNames, :NoteOptions, :Punchcard, :Words]",
+    assert_equal("[:ListMethods, :MissingEnd, :Mistake, :NoteNames, :NoteOptions, :Punchcard, :Words]",
                  in_fresh_ruby("p Negasonic::Editor.constants.sort"))
   end
 

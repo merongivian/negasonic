@@ -36,7 +36,7 @@ module Negasonic
       end
 
       # The examples can leave out some of the notes.
-      def calls = @calls ||= @notes.flat_map(&:calls) + super
+      def calls = @calls ||= @notes.map(&:calls).flatten(1) + super
 
       private
 

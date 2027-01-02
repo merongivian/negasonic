@@ -22,6 +22,7 @@ module Negasonic
         reverse: "everything in it backwards, or each play: reverse(:each)",
         shuffle: "everything in it in a random order, or each play: shuffle(:each)",
         rotate: "moves its first notes to the end: rotate(1), or in each play: rotate(1, :each)",
+        late: "starts later, by a part of its time: late(0.125)",
         palindrome: "its notes forwards, and then backwards",
         maybe: "notes that play half of the times",
         every: "plays one time in 4: every(cycle: 4)",
@@ -52,25 +53,6 @@ module Negasonic
 
       PLAY_OPTIONS = { **CYCLE_OPTIONS.slice(:sustain), **ENVELOPE }.freeze
 
-      LIST_METHODS = {
-        reverse: "backwards",
-        shuffle: "in a random order: shuffle(seed: 30) keeps it",
-        up: "higher in its scale: up(2)",
-        down: "lower in its scale: down(2)",
-        plus: "some semitones higher: plus(12)",
-        minus: "some semitones lower: minus(12)",
-        repeat: "each one several times: repeat(2)",
-        rhythm: "plays them on each x: rhythm(\"x..x..x.\") or rhythm(3, of: 8)",
-        rotate: "starts from the second",
-        palindrome: "forwards, and then backwards",
-        take: "the first ones: take(3)",
-        drop: "without the first ones: drop(3)",
-        first: "the first one", last: "the last one",
-        sample: "one at random: sample(seed: 30) keeps it",
-        each: "does something with each one",
-        map: "a list with each one changed"
-      }.freeze
-
       def to_h
         {
           methods: described(METHODS), cycle_options: cycle_options, play_options: described(PLAY_OPTIONS),
@@ -78,7 +60,7 @@ module Negasonic
           synth_options: Sunvox::SYNTHS.transform_values { |synth| synth_options(synth) },
           effects: Sunvox::EFFECTS.keys,
           effect_options: Sunvox::EFFECTS.transform_values { |effect| options(effect.controls.values) },
-          list_methods: described(LIST_METHODS),
+          list_methods: described(ListMethods::ALL),
           note_options: note_options,
           **NoteNames.new.to_h
         }

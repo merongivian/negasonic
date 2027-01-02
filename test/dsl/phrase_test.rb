@@ -142,12 +142,12 @@ class PhraseTest < Minitest::Test
   end
 
   # More could stop Ruby in the browser for good.
-  def test_up_to_3_inside_each_other
+  def test_up_to_6_inside_each_other
     nested = ->(count) { (1..count).reduce("play :c4") { |inside, _| "play phrase { #{inside} }" } }
 
-    assert_equal [[0, 37]], notes(nested.call(3))
-    [nested.call(4), "riff = phrase { play riff }\nplay riff"].each do |code|
-      assert_equal "Only 3 phrases can be inside each other, and a phrase can't play itself", error_from(code)[:error]
+    assert_equal [[0, 37]], notes(nested.call(6))
+    [nested.call(7), "riff = phrase { play riff }\nplay riff"].each do |code|
+      assert_equal "Only 6 phrases can be inside each other, and a phrase can't play itself", error_from(code)[:error]
     end
   end
 

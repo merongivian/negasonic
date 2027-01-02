@@ -56,7 +56,7 @@ module Negasonic
       # A maybe, which changes the notes one by one.
       def change_each((notes, *wrong), song_block, chance)
         one = Maybe.one_by_one(song_block)
-        notes.flat_map { |note| change([[note], *wrong], one) { |list| Maybe.new(list, chance) } }
+        notes.map { |note| change([[note], *wrong], one) { |list| Maybe.new(list, chance) } }.flatten(1)
       end
 
       # A stack: the notes, with others on top.

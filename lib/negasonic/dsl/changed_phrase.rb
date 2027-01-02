@@ -14,7 +14,7 @@ module Negasonic
       def changed_in_it(notes)
         case notes
         when Changed then [notes]
-        when Array then notes.flat_map { |one| changed_in_it(one) }
+        when Array then notes.map { |one| changed_in_it(one) }.flatten(1)
         when Alternate then changed_in_it(notes.choices)
         when Maybe, Share then changed_in_it(notes.note)
         else []

@@ -5,7 +5,10 @@ set -e
 cd "$(dirname "$0")/.."
 here=$(pwd)
 made=$(mktemp -d)
-{ cat mruby/compat.rb mruby/random.rb
+ruby_lib=$(ruby -e 'puts RbConfig::CONFIG["rubylibdir"]')
+{ cat mruby/compat.rb mruby/random.rb mruby/did_you_mean.rb
+  cat "$ruby_lib"/did_you_mean/levenshtein.rb "$ruby_lib"/did_you_mean/jaro_winkler.rb \
+    "$ruby_lib"/did_you_mean/spell_checker.rb | grep -v '^require_relative '
   sed -n 's/^require_relative "\(.*\)"$/\1/p' lib/negasonic.rb | while read -r file; do
     grep -v '^require ' "lib/$file.rb"
   done

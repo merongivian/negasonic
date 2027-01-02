@@ -315,6 +315,25 @@ static mrb_value stack(mrb_state *mrb, mrb_value self)
   return all;
 }
 
+// The variables of the song that the code can use, if it called a name that it wrote alone, like one of them.
+// For Object#method_missing, which is the one that asks.
+static mrb_value locals(mrb_state *mrb, mrb_value self)
+{
+  mrb_callinfo *ci = mrb->c->ci - 2;
+  if (ci < mrb->c->cibase || !ci->proc || MRB_PROC_CFUNC_P(ci->proc)) return mrb_nil_value();
+  const mrb_irep *irep = ci->proc->body.irep;
+  if (!ci->pc || ci->pc < irep->iseq + 3 || ci->pc[-3] != OP_SSEND0 || !in_song(mrb, irep)) return mrb_nil_value();
+
+  mrb_value names = mrb_ary_new(mrb);
+  for (const struct RProc *proc = ci->proc; proc && !MRB_PROC_CFUNC_P(proc) && in_song(mrb, proc->body.irep); proc = proc->upper) {
+    irep = proc->body.irep;
+    for (int i = 0; irep->lv && i < irep->nlocals - 1; i++) {
+      if (irep->lv[i]) mrb_ary_push(mrb, names, mrb_symbol_value(irep->lv[i]));
+    }
+  }
+  return names;
+}
+
 static mrb_int left;
 static mrb_value too_long;
 static const mrb_irep *last;
@@ -353,5 +372,6 @@ void init_tree(mrb_state *mrb)
   struct RClass *text = mrb_define_module(mrb, "SongSyntax");
   mrb_define_module_function(mrb, text, "parse", parse, MRB_ARGS_REQ(1));
   mrb_define_module_function(mrb, text, "stack", stack, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, text, "locals", locals, MRB_ARGS_NONE());
   mrb_define_module_function(mrb, text, "limit", limit, MRB_ARGS_REQ(2) | MRB_ARGS_BLOCK());
 }

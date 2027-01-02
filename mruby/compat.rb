@@ -328,19 +328,3 @@ module Kernel
     raise_plain(kind.new(message).tap { |error| error.set_backtrace(backtrace) })
   end
 end
-
-# mruby's own one doesn't know the receiver.
-class NameError
-  attr_accessor :receiver
-end
-
-class Object
-  def method_missing(name, *)
-    who = case self
-          when nil, true, false then inspect
-          when Module then "#{self.class.name.downcase} #{self}"
-          else "an instance of #{self.class}"
-          end
-    raise NoMethodError.new("undefined method '#{name}' for #{who}", name).tap { |error| error.receiver = self }
-  end
-end

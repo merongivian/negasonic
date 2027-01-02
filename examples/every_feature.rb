@@ -18,8 +18,8 @@ fx :eq, compressor: { volume: 333 } do
       play :snare
     end
 
-    # maybe: how often each note plays. humanize: a little uneven, like a person.
-    cycle(maybe: 0.9, humanize: true) do
+    # maybe: how often each note plays.
+    cycle(maybe: 0.9) do
       8.times { play :rest, :hat }
     end
 

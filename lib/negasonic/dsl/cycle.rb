@@ -3,9 +3,9 @@
 module Negasonic
   module DSL
     # How a cycle plays: cycle(sustain: 1, maybe: 0.5) { ... }
-    CycleOptions = Data.define(:sustain, :maybe, :humanize, :punchcard) do
+    CycleOptions = Data.define(:sustain, :maybe, :punchcard) do
       def initialize(**given)
-        super(sustain: 0.5, maybe: false, humanize: false, punchcard: false, **given)
+        super(sustain: 0.5, maybe: false, punchcard: false, **given)
       end
     end
 
@@ -17,8 +17,6 @@ module Negasonic
       HOLDS = %i[hold h].freeze
 
       LOUDEST = 129
-      HUMAN_DELAY = 0.02 # seconds
-      HUMAN_VELOCITY = 90..LOUDEST
 
       attr_accessor :track
 
@@ -57,7 +55,7 @@ module Negasonic
       def empty? = @slots.empty?
 
       # Whether the editor shows its notes under it.
-      def punchcard? = on?(@options.punchcard)
+      def punchcard? = @options.punchcard && @options.punchcard != 0
 
       # Every note that it could play, with all the choices of an alternate or a choose. The same one with the same
       # length comes only once.
@@ -131,8 +129,8 @@ module Negasonic
       end
 
       def message(step, start, length)
-        { do: step.sounds? ? "note" : "rest", track: track, note: step.note, vel: velocity,
-          **times(step, start + human_delay, length), synth: step.synth, calls: step.calls }
+        { do: step.sounds? ? "note" : "rest", track: track, note: step.note, vel: LOUDEST,
+          **times(step, start, length), synth: step.synth, calls: step.calls }
       end
 
       # When a step starts and ends, in seconds.
@@ -146,15 +144,6 @@ module Negasonic
 
       # How often its notes play. cycle(:maybe) is half of the times.
       def chance = { true => 0.5, false => 1 }.fetch(@options.maybe, @options.maybe)
-
-      # In Ruby, 0 counts as true.
-      def on?(value) = value && value != 0
-
-      def humanize? = on?(@options.humanize)
-
-      def human_delay = humanize? ? rand * HUMAN_DELAY : 0
-
-      def velocity = humanize? ? rand(HUMAN_VELOCITY) : LOUDEST
     end
   end
 end

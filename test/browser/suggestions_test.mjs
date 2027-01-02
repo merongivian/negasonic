@@ -38,7 +38,7 @@ cases("options", [
   ["synth :analog,\n  wave|", ["waveform"]],
   ["synth :analog, reso|", ["f_resonance"]], // from the middle of a name
   ["cycle(su|", ["sustain"]],
-  ["cycle(attack: 2, |) do", ["sustain", "maybe", "humanize", "punchcard", "release"]],
+  ["cycle(attack: 2, |) do", ["sustain", "maybe", "punchcard", "release"]],
 ]);
 
 const FX = words.effects, reverb = words.effect_options.reverb.map(option => option.name);
@@ -67,7 +67,7 @@ test("every option, without the ones already there", () => {
   assert.deepEqual(names("fx reverb: { |"), reverb);
   assert.deepEqual(names("fx reverb: { wet: 50, dry: 1, |"), reverb.filter(name => name !== "wet" && name !== "dry"));
   assert.deepEqual(names("fx :reverb, wet: 50, |"), reverb.filter(name => name !== "wet"));
-  assert.deepEqual(names("cycle(|"), ["sustain", "maybe", "humanize", "punchcard", "attack", "release"]);
+  assert.deepEqual(names("cycle(|"), ["sustain", "maybe", "punchcard", "attack", "release"]);
 });
 
 test("alternate suggests its notes right away, like chord", () => {
@@ -78,7 +78,7 @@ test("alternate suggests its notes right away, like chord", () => {
 });
 
 cases("settings that a name alone turns on", [
-  ["cycle(:|", ["maybe", "humanize", "punchcard"]], ["cycle(:punchcard, :|", ["maybe", "humanize"]], ["cycle(:punchcard, su|", ["sustain"]],
+  ["cycle(:|", ["maybe", "punchcard"]], ["cycle(:punchcard, :|", ["maybe"]], ["cycle(:punchcard, su|", ["sustain"]],
   ["synth(:kicker, :no|", ["no_click"]], ["synth(:drums, :p|", ["punchcard"]], ["synth(:fm, pun|", ["punchcard"]], ["synth(:kicker, :no_click, wave|", ["waveform"]],
   ["fx(:reverb, :fr|", ["freeze"]], ["fx(:reverb, :freeze, we|", ["wet"]], ["fx(:delay, :reverb, :fr|", ["freeze"]],
   ["synth(:fm, fx: [:reverb, :fr|", ["freeze"]], ["fx(:wave_shaper, :dc|", ["dc_blocker"]],
@@ -256,7 +256,7 @@ cases("the names of a value", [
   ["synth(:kicker, waveform: |", ["triangle", "square", "sin"]], ["synth(:kicker, waveform: :s|", ["square", "sin"]], ["synth :kicker, waveform: sq|", ["square"]],
   ["fx :vocal_filter, vowel1: |", ["a", "e", "i", "o", "u"]], ["fx reverb: { freeze: |", ["true", "false"]], ["synth(:fm, fx: { filter: { type: :n|", ["notch"]],
   ["synth(:kicker, waveform: :sin |", []], ["fx :reverb, wet: |", []], ["fx :reverb, freeze: true|", []],
-  ["cycle(humanize: |", ["true", "false"]], ["cycle(sustain: 1, humanize: t|", ["true"]], ["cycle(sustain: |", []],
+  ["cycle(punchcard: |", ["true", "false"]], ["cycle(sustain: 1, punchcard: t|", ["true"]], ["cycle(sustain: |", []],
   ["cycle(punchcard: |", ["true", "false"]],
 ]);
 

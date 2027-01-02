@@ -95,22 +95,6 @@ class CycleTest < Minitest::Test
     assert_equal [["note", 0.0, 0.5], ["rest", 0.5, 0.75], ["rest", 1.0, 1.25], ["note", 1.5, 1.75]], turns
   end
 
-  def test_humanize_stays_close_to_the_beat
-    note_messages("cycle(humanize: true) { 50.times { play 60 } }").each_with_index do |m, i|
-      assert_includes 0.0..0.0201, (m[:at] - @start - (i * CYCLE / 50)).round(6)
-      assert_operator m[:off], :>, m[:at]
-    end
-  end
-
-  def test_humanize_can_be_a_number_too
-    [true, 1].each { |on| assert_operator loudnesses(on).size, :>, 1 }
-    [false, 0].each { |off| assert_equal [129], loudnesses(off) }
-  end
-
-  def loudnesses(humanize)
-    note_messages("cycle(humanize: #{humanize}) { 50.times { play 60 } }").map { |message| message[:vel] }.uniq
-  end
-
   def test_an_option_of_the_wrong_kind_keeps_the_old_song
     start = run!("play 60")[:startsAt]
     error_from('cycle(sustain: "long") { play 64 }')

@@ -39,9 +39,11 @@ module Negasonic
     end
 
     class SongReader
-      # Nothing stops endless loops yet.
-      def watch
-        yield
+      # Of mruby's instructions, also those inside a play. A song with 200 plays takes 700,000.
+      MOST_INSTRUCTIONS = 10_000_000
+
+      def watch(&)
+        SongSyntax.limit(MOST_INSTRUCTIONS, SongError.new("This code never finishes. Is there an endless loop?"), &)
       rescue SyntaxError
         SongText.new(@code) # has a better message
         raise

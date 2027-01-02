@@ -4,6 +4,7 @@
 #include <mruby/array.h>
 #include <mruby/class.h>
 #include <mruby/debug.h>
+#include <mruby/error.h>
 #include <mruby/opcode.h>
 #include <mruby/proc.h>
 #include <mruby/string.h>
@@ -314,9 +315,43 @@ static mrb_value stack(mrb_state *mrb, mrb_value self)
   return all;
 }
 
+static mrb_int left;
+static mrb_value too_long;
+static const mrb_irep *last;
+static mrb_bool last_in_song;
+
+// mruby calls it before each instruction. All of them count, because a play takes many, but it only stops in the song's
+// own code: Negasonic's can't stop in any place.
+static void count_step(mrb_state *mrb, const mrb_irep *irep, const mrb_code *pc, mrb_value *regs)
+{
+  if (--left >= 0) return;
+  if (irep != last) {
+    last = irep;
+    last_in_song = in_song(mrb, irep);
+  }
+  if (last_in_song && pc > irep->iseq) mrb_exc_raise(mrb, too_long);
+}
+
+static mrb_value run_block(mrb_state *mrb, void *block) { return mrb_yield_argv(mrb, *(mrb_value *)block, 0, NULL); }
+
+// Runs the block, and raises the mistake if the song takes more steps than that.
+static mrb_value limit(mrb_state *mrb, mrb_value self)
+{
+  mrb_value block;
+  mrb_bool failed;
+  mrb_get_args(mrb, "io&!", &left, &too_long, &block);
+  last = NULL;
+  mrb->code_fetch_hook = count_step;
+  mrb_value made = mrb_protect_error(mrb, run_block, &block, &failed);
+  mrb->code_fetch_hook = NULL;
+  if (failed) mrb_exc_raise(mrb, made);
+  return made;
+}
+
 void init_tree(mrb_state *mrb)
 {
   struct RClass *text = mrb_define_module(mrb, "SongSyntax");
   mrb_define_module_function(mrb, text, "parse", parse, MRB_ARGS_REQ(1));
   mrb_define_module_function(mrb, text, "stack", stack, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, text, "limit", limit, MRB_ARGS_REQ(2) | MRB_ARGS_BLOCK());
 }

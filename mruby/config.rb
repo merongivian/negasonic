@@ -4,7 +4,7 @@ GEMS = lambda do |conf|
   conf.gembox "stdlib-ext"
   conf.gembox "math"
   conf.gembox "metaprog"
-  conf.cc.defines << "MRB_INT64" << "MRB_UTF8_STRING" << "MRB_CALL_LEVEL_MAX=4096"
+  conf.cc.defines << "MRB_INT64" << "MRB_UTF8_STRING" << "MRB_CALL_LEVEL_MAX=4096" << "MRB_USE_DEBUG_HOOK"
 end
 
 MRuby::Build.new("host", "build-host") do |conf|

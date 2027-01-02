@@ -17,7 +17,7 @@ if [ -z "$KEEP_MRUBY" ]; then
 fi
 "$MRUBY/bin/mrbc" -g -Bnegasonic_code -o "$made/negasonic.c" "$made/negasonic.rb"
 compiler="$MRUBY/mrbgems/mruby-compiler"
-emcc -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -DMRB_INT64 -DMRB_UTF8_STRING -DMRB_NO_BOXING \
+emcc -O2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -DMRB_INT64 -DMRB_UTF8_STRING -DMRB_NO_BOXING -DMRB_USE_DEBUG_HOOK \
   -DMRC_TARGET_MRUBY -DMRC_PRISM_ARENA -DPRISM_BUILD_MINIMAL -I"$compiler/include" -I"$compiler/lib/prism/include" \
   -I"$MRUBY/build/prism/include" \
   -I"$MRUBY/include" -I"$MRUBY/build/web/include" mruby/host.c mruby/tree.c "$made/negasonic.c" "$MRUBY/build/web/lib/libmruby.a" \

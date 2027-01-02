@@ -74,6 +74,6 @@ class ShuffleAroundTest < Minitest::Test
     assert_equal "shuffle needs plays in a block, such as shuffle { play :c4 }, or notes before it, such as " \
                  "play(:c4).shuffle", error_from("shuffle")[:error]
     assert_equal "seed must be a whole number, such as seed: 30", error_from("shuffle(seed: 1.5) { play :c4 }")[:error]
-    assert_match(/\Aeach goes around plays/, error_from("play(:c4, :e4).shuffle(:each)")[:error])
+    assert_match(/\Aeach is for several plays/, error_from("play(:c4, :e4).shuffle(:each)")[:error])
   end
 end

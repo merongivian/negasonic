@@ -23,7 +23,9 @@ module Negasonic
       # Its plays as one line, which lasts as long as all of them. In a freeze, its random things are those of the
       # freeze. The changes around it are for all of it, so its plays don't get them.
       def line_of(phrase)
-        shares = plays_of(phrase).map { |line| line.is_a?(Share) ? line : Share.new(line, 1, self) }
+        shares = plays_of(phrase).map do |line|
+          PhrasePlay.new(line.is_a?(Share) ? line.note : line, Share.size_of(line), self)
+        end
         shares.each(&:calls) # worked out now, because inside the changes of other phrases it takes too much stack
         Share.new(shares, Share.sum(shares), self)
       end

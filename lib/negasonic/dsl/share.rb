@@ -100,7 +100,7 @@ module Negasonic
         @song = song
       end
 
-      def with(note: @note, size: @size) = Share.new(note, size, song)
+      def with(note: @note, size: @size) = self.class.new(note, size, song)
 
       def resize(times) = with(size: size * times)
 

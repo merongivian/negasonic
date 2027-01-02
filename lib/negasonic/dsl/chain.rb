@@ -29,7 +29,7 @@ module Negasonic
         @waiting << change
         return self if change.waiting?
 
-        whole = @waiting.reverse.reduce { |inner, outer| outer.around(inner) }
+        whole = nested(change.each? ? in_plays(*@waiting) : @waiting)
         @waiting = []
         @finish.call(whole)
       end
@@ -38,6 +38,16 @@ module Negasonic
 
       def check_finished
         raise @waiting.last.mistake if @waiting.any?
+      end
+
+      private
+
+      def nested(changes) = changes.reverse.reduce { |inner, outer| outer.around(inner) }
+
+      # After a phrase, with :each. What chooses notes does it in each play, and a sometimes is for all of them.
+      def in_plays(*conditions, change)
+        outer = conditions.take_while { |one| !one.chooses? }
+        [*outer, nested([*conditions.drop(outer.size), change.for_notes]).in_each_play]
       end
     end
   end

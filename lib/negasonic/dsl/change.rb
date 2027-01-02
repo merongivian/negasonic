@@ -11,8 +11,7 @@ module Negasonic
       BY_THE_SONG = [*CONDITIONS, :rhythm, :stack].freeze
       NEEDS_BLOCK = "every, sometimes, maybe, peek and steps need to know what to change, such as " \
                     ".every(cycle: 4) { it.reverse }"
-      ONLY_ONE = "each goes around plays, such as reverse(:each) { play :c4, :e4 }. Here there is only one"
-      private_constant :NEEDS_BLOCK, :ONLY_ONE
+      private_constant :NEEDS_BLOCK
 
       attr_reader :name, :arguments, :options, :block, :dice
 
@@ -35,6 +34,11 @@ module Negasonic
 
       # The same one, without saying so.
       def for_notes = Change.new(@name, @locations, @arguments - [:each], @options.except(:each), @block)
+
+      # The same one, for the notes of each play of a phrase.
+      def in_each_play
+        Change.new(:then, @locations, [], {}, proc { |plays| PhrasePlay.each_of(plays) { |notes| apply(notes) } })
+      end
 
       # The same one, with another as its block, which in a maybe gets one note.
       def around(other)
@@ -63,10 +67,9 @@ module Negasonic
       private
 
       def changed(notes)
-        raise SongError, ONLY_ONE if each?
         return notes.first.song.apply(self, notes) if BY_THE_SONG.include?(@name)
 
-        notes.public_send(@name, *@arguments, **@options, &@block)
+        notes.public_send(@name, *@arguments, **@options.except(:each), &@block)
       end
 
       # As if it ran where it is written, so that a mistake shows its line.

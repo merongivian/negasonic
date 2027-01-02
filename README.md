@@ -449,6 +449,19 @@ end
 
 `reverse`, `rotate`, `shuffle`, `take` and `drop` also work on one of the plays, and change the notes in it.
 
+With `:each`, a change is for each of its plays on its own, as around plays:
+
+```ruby
+low = phrase do
+  play :c3, :e3
+  play :g3, :b3
+end
+
+play(low).reverse(:each)                         # e3 c3, b3 g3
+play(low).peek(at: 2, of: 2).plus(12, :each)     # c3 e4, g3 b4
+play(low) { it.reverse(:each) }                  # the same as the first one
+```
+
 A phrase can be played many times, with other changes, in another `cycle` or with another `synth` around its `play`. Its
 `shuffle` gives the same melody in all of them. It goes alone in its `play`, and it can have patterns with a block, such as
 `alternate`, and up to 3 phrases inside each other, but no cycles or synths. For a slow part and a fast one at the same time, play a phrase in each

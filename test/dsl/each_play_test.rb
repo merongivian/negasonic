@@ -103,7 +103,8 @@ class EachPlayTest < Minitest::Test
   def test_only_around_plays
     ["play(:c4).plus(12, :each)", "play(:c4) { reverse :each }", "play(:c4).every(cycle: 2).synth(:fm, :each)",
      "play(:c4).up(1, each: true)"].each do |code|
-      assert_equal "each goes around plays, such as reverse(:each) { play :c4, :e4 }. Here there is only one",
+      assert_equal "each is for several plays, such as reverse(:each) { play :c4, :e4 }, or " \
+                   "play(riff).reverse(:each) for those of a phrase. Here there is only one",
                    error_from(code)[:error], code
     end
   end

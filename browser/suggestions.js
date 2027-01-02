@@ -152,8 +152,10 @@ function afterDot(object, start, words) {
   return start || /[)\]]/.test(object) ? plain(words.list_methods) : [];
 }
 
-// Whether a change is around plays, and not after one or in its block.
+// Whether a change is for several plays: those in its block, or those of a phrase before it.
 function aroundPlays({ index, afterDot }, code) {
+  const played = [...code.slice(0, index).matchAll(/\bplay[ (]+(\w+)/g)].at(-1);
+  if (played && new RegExp(`\\b${played[1]}\\s*=\\s*phrase\\b`).test(code)) return true;
   const { start, inPlay } = startOf(joined(code.slice(0, index)).replace(/\.$/, ""));
   return !inPlay && (!afterDot || CHANGES.includes(start));
 }

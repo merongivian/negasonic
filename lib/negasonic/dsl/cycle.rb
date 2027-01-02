@@ -4,7 +4,9 @@ module Negasonic
   module DSL
     # How a cycle plays: cycle(every: 2, maybe: 0.5) { ... }
     CycleOptions = Data.define(:expand, :every, :sustain, :maybe, :humanize, :punchcard) do
-      def initialize(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false) = super
+      def initialize(expand: 1, every: 1, sustain: 0.5, maybe: false, humanize: false, punchcard: false)
+        super(expand: expand, every: every, sustain: sustain, maybe: maybe, humanize: humanize, punchcard: punchcard)
+      end
     end
 
     # A pattern of notes that repeats. Every `play` takes an equal share of it.

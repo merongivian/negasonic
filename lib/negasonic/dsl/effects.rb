@@ -27,7 +27,8 @@ module Negasonic
       # Each effect with its settings: [:eq, { echo: { wet: 80 } }] is [[:eq, {}], [:echo, { wet: 80 }]].
       # A setting's name belongs to the effect before it: [:reverb, :freeze] is [[:reverb, { freeze: true }]].
       def effects_in(list)
-        [list].flatten.reduce([]) do |(*before, last), fx|
+        [list].flatten.reduce([]) do |effects, fx|
+          *before, last = effects
           next [*before, more_settings(last, turned_on([fx]))] if last && setting?(fx, last.first)
 
           [*before, *[last].compact, *(fx.is_a?(Hash) ? fx : { fx => {} })]

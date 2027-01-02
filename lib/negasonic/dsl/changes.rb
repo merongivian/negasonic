@@ -30,8 +30,8 @@ module Negasonic
       # is, and then that whole change is the one that stays out.
       def fit(change, notes, first)
         change.apply(notes)
-      rescue DoesNotFit
-        raise if @strict || notes.equal?(first)
+      rescue DoesNotFit => e
+        raise e if @strict || notes.equal?(first)
 
         change.apply(first)
         notes

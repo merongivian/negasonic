@@ -191,7 +191,8 @@ module Negasonic
         scale
       end
 
-      attr_reader :name, :tonic, :num_octaves, :notes
+      # Arrays in mruby can't keep anything else.
+      def notes = to_a
 
       # `intervals` are for a scale without a name.
       def initialize(tonic, name, num_octaves=1, intervals: SCALE[name&.to_sym])
@@ -204,20 +205,9 @@ module Negasonic
           res << current
         end
 
-        @name = name
-        @tonic = tonic
-        @num_octaves = num_octaves
-        @notes = res
         super(res)
       end
 
-      def to_s
-        "#<Negasonic::Scale :#{Note.resolve_note_name(@tonic)} :#{@name} #{@notes}>"
-      end
-
-      def inspect
-        to_s
-      end
     end
   end
 end

@@ -132,7 +132,8 @@ module Negasonic
         return all_chords, all_chords_lookup, all_chords_names.sort
       end.call
 
-      attr_reader :tonic, :notes, :num_octaves
+      # Arrays in mruby can't keep anything else.
+      def notes = to_a
 
       def self.resolve_degree(degree, tonic, name, no_of_notes)
         name = name.to_s
@@ -161,24 +162,9 @@ module Negasonic
           end
         end
 
-        @name = name
-        @tonic = tonic
-        @notes = res
-        @num_octaves = num_octaves
         super(res)
       end
 
-      def name
-        @name.to_s
-      end
-
-      def to_s
-        "#<Negasonic::Chord :#{Note.resolve_note_name(@tonic)} :#{@name} #{@notes}>"
-      end
-
-      def inspect
-        to_s
-      end
     end
   end
 end

@@ -17,7 +17,7 @@ module Negasonic
           made = [block.call(note)].flatten(1)
           Share.list?(made) ? made : raise(SongError, ONE_NOTE)
         rescue NoMethodError => e
-          e.receiver.equal?(note) ? raise(SongError, ONE_NOTE) : raise
+          e.receiver.equal?(note) ? raise(SongError, ONE_NOTE) : raise(e)
         end
       end
 

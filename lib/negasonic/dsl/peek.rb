@@ -33,7 +33,7 @@ module Negasonic
       # The notes, with some of the parts changed. The ones next to each other are one list.
       def change(version)
         places = shown(version)
-        parts = Share.cut(note, @of).each.with_index(1).chunk { |_, place| places.include?(place) }
+        parts = Share.cut(note, @of).each.with_index(1).to_a.chunk { |_, place| places.include?(place) }
         made = parts.to_a.map do |shown, part|
           notes = part.flat_map(&:first)
           shown ? yield(notes) : notes

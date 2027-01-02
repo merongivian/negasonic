@@ -52,7 +52,7 @@ module Negasonic
         SongBlock.new(method(:changed)).change(notes)
       rescue StandardError => e
         e.set_backtrace([*e.backtrace[0...-caller.size], *backtrace]) if e.backtrace_locations
-        raise
+        raise e
       end
 
       # For the editor, to light it up with the notes that it changes.

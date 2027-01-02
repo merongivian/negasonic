@@ -1,0 +1,32 @@
+// Negasonic in mruby, for a page: start() once, and then ask(code), which gives back a string.
+#include <emscripten.h>
+#include <mruby.h>
+#include <mruby/compile.h>
+#include <mruby/irep.h>
+#include <mruby/string.h>
+#include <mruby/variable.h>
+
+extern const uint8_t negasonic_code[];
+static mrb_state *mrb;
+
+EMSCRIPTEN_KEEPALIVE int start(void)
+{
+  mrb = mrb_open();
+  if (!mrb) return 1;
+  mrb_load_irep(mrb, negasonic_code);
+  if (mrb->exc) { mrb_print_error(mrb); return 2; }
+  return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE const char *ask(const char *code)
+{
+  int arena = mrb_gc_arena_save(mrb);
+  mrb_value made = mrb_load_string(mrb, code);
+  if (mrb->exc) {
+    made = mrb_inspect(mrb, mrb_obj_value(mrb->exc));
+    mrb->exc = NULL;
+  }
+  mrb_gv_set(mrb, mrb_intern_lit(mrb, "$answer"), made);
+  mrb_gc_arena_restore(mrb, arena);
+  return mrb_string_cstr(mrb, mrb_obj_as_string(mrb, made));
+}

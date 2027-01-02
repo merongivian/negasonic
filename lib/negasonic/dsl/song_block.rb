@@ -29,7 +29,7 @@ module Negasonic
       def made_from(shares)
         @block.call(shares.dup) # the song could change the list itself, with reverse!
       rescue NoMethodError => e
-        e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise
+        e.receiver.is_a?(Share) ? raise(SongError, ONLY_UP_OR_DOWN) : raise(e)
       end
 
       def check_list(made)
